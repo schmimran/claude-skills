@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.1 goes to `stage` by PR. Phases 0-3 built; Phase 3 approved on a real outline. Next: Slice 2b (motion), planned with the owner before any edit, on a new branch from `integration`. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Next: Slice 2b (motion), planned with the owner before any edit, on a new branch from `integration`. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -160,7 +160,6 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | The engine is rewritten, not copied; scenes are Python files in the video folder | Old code mixed one brand into the engine; scene functions are reused for animation |
 | 2026-11-28 | One adjustable character ships; a brand's characters are settings in its workspace. No fonts ship | Public repo; answers two open questions |
 | 2026-11-28 | Branch from and PR into `integration`; promote to `stage` in bulk by PR (replaces PRs straight into `stage`) | Owner's rule; settles the open question about the `integration` branch |
-| 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
 
 ## Open questions
 

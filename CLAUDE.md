@@ -193,24 +193,28 @@ plugins/
       check_page_downloads.py     # Real-Chromium run of the review page's download JavaScript with a stubbed `downloads` capability (cap / declined / no capability); run by check_fixtures.py (Playwright)
       fixtures/                   # Two approved Oct 31 posts, the Nov 5 Update companion, their calls, and an offline design-system snapshot (tests only)
     README.md                     # Plugin-specific documentation
-  schmimzab-animations/           # Plugin: animated 2D explainer videos — per-brand workspace, ground truth, outline (storyboard and animation phases not built yet)
+  schmimzab-animations/           # Plugin: animated 2D explainer videos — per-brand workspace set up from existing artifacts, ground truth, outline (storyboard and animation phases not built yet)
     .claude-plugin/
       plugin.json                 # Plugin manifest
     commands/
-      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b scaffold a brand, 1 ground truth, 2 outline; stops cleanly at Phases 3-7
+      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline; stops cleanly at Phases 3-7
     agents/
-      schmimzab-researcher.md     # Phase 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
+      schmimzab-researcher.md     # Phases 0b + 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
+      schmimzab-artifact-reader.md # Phase 0b: reads local documents, logos, images and videos (via video_frames.py); tags every value exact or approximate; no web
     references/
       workspace-spec.md           # Brand workspace layout, brand.json and state.json fields, decision policy, naming, workspace.py commands
       pipeline-protocol.md        # Phase contract and gates, question rules, override scope (permanent / one-off / ask-each-run), headless rules
       ground-truth-guide.md       # Order of sources, provenance, logos, people, topic-brief shape, where findings are written
+      artifact-intake-guide.md    # The one ask, the sources log, exact vs approximate, how to read each artifact kind, what an existing video does and does not establish
       outline-guide.md            # Themes → structure → beat table; captions; reading time; open questions live inside the outline
       lessons-learned.md          # Brand-neutral rules from earlier videos: method, story, timing, characters, colour, layout, sound, delivery
       templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
     scripts/
-      workspace.py                # status | init | new-video | set-phase | inventory — never overwrites; status and inventory never write (stdlib)
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read — never overwrites; status and inventory never write (stdlib)
+      video_frames.py             # probe | frames — measures a video and pulls evenly spaced stills + a contact sheet (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
-      check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, prior-run inventory (stdlib)
+      check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
+      check_video_frames.py       # Tests video_frames.py on clips it makes with ffmpeg; skips when ffmpeg is absent
     README.md                     # Plugin-specific documentation
 ```
 
@@ -387,10 +391,14 @@ When adding a new plugin that files issues, give it its own `<type> - ready for 
 
 No build commands. Most plugins are pure markdown.
 
-Exception: `schmimzab-animations` ships a stdlib Python script with a test. Run it after any change to its `scripts/` or `references/templates/` (no dependencies; it works in a temp dir):
+Exception: `schmimzab-animations` ships stdlib Python scripts with tests. Run them after any change to its `scripts/` or `references/templates/`. They work in a temp dir and need no packages; the second needs ffmpeg/ffprobe and skips without them:
 
 ```bash
 python3 -B plugins/schmimzab-animations/tests/check_workspace.py
+```
+
+```bash
+python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 ```
 
 Exception: `dead-air` ships Python scripts with fixture tests. Run them after any change to its `scripts/` or `tests/fixtures/`:

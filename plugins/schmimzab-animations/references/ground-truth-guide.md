@@ -5,7 +5,7 @@ How Phase 1 establishes what is true about a brand and a topic. The goal is narr
 ## Order of sources
 
 1. **What is already in the workspace.** Read `config/` first. Do not re-research what is recorded with a source.
-2. **The business's own site and materials.** Process steps, wording and tone come from here.
+2. **The business's own site and materials.** Process steps, wording and tone come from here. Artifacts the owner supplies (existing videos, documents, logos) are read as [artifact-intake-guide.md](artifact-intake-guide.md) describes; values seen in pixels are approximate and stay unconfirmed.
 3. **The owner**, for what no source can settle: who appears, what goes on the end card, what must not be said.
 4. **Outside sources**, for explainer topics only.
 

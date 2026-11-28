@@ -40,7 +40,7 @@ A marketing tool that makes animated 2D explainer videos (cut-out cartoon style)
 | # | Phase | Output | Gate |
 |---|---|---|---|
 | 0 | Assess inputs | Status report | none |
-| 0b | Scaffold a brand | `config/` tree | brand name given |
+| 0b | Set up a brand from existing artifacts | `config/` tree, filled from site, videos, documents | brand name given |
 | 1 | Ground truth and research | `grounding/`, `style-guide.md`, `open-items.md` | gaps for this video closed or listed |
 | 2 | Outline, questions embedded | `outline.md` | owner approves the outline |
 | 3 | Sketch storyboard | `storyboard/` | owner approves the sketch |
@@ -81,7 +81,15 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [ ] **Live run of Phases 0–2 with the owner against the empty sandbox workspace. Nothing in the command or agent has been exercised by a real run yet; expect wording fixes.**
 - [ ] Pre-merge checklist from the global rules: `/simplify`, PR into `stage`, `/code-review`, `/security-review`
 
-### Slice 2 (0.3.0, provisional): engine port
+### Slice 1b (0.3.0): Phase 0b learns from existing artifacts
+- [x] 0b asks once for the brand name and for links or files that show the brand
+- [x] `workspace.py add-source` / `source-read`, `config/sources/` and its log
+- [x] `scripts/video_frames.py` (`probe`, `frames` + contact sheet) and `tests/check_video_frames.py`
+- [x] `agents/schmimzab-artifact-reader.md`, `references/artifact-intake-guide.md`
+- [x] Exact versus approximate rule; observed video traits become `ask-each-run` defaults
+- [ ] **Live test by the owner: new brand with a site, a video and a document. Not yet exercised.**
+
+### Slice 2 (0.4.0, provisional): engine port
 - [ ] Owner approves `skia-python`, `numpy`, `scipy` in a venv outside the repo; decide the venv location and the env var that points at it
 - [ ] Confirm `skia-python` installs on this machine's Python (3.9.6 at the time of writing) or pick another interpreter
 - [ ] `scripts/engine/`: primitives, palette and brand loading from `brand.json`, layout with named formats, text fitting, captions
@@ -126,6 +134,10 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | `inventory <dir>` instead of the planned `import-handoff`; it only lists and proposes | Copying is a judgement per brand and needs the owner's yes, so the command does it, not the script |
 | 2026-11-28 | Added `set-phase` and the `<!-- schmimzab:unfilled -->` marker | State changes and "is this file still a blank template" should be mechanical, not judged |
 | 2026-11-28 | The researcher writes grounding files only; the orchestrator writes `brand.json` and `style-guide.md` | One writer for the data the renderer will read, and the report is checked before it is recorded |
+| 2026-11-28 | Phase 0b extracts from existing artifacts (site, videos, documents, logos) | Owner's request: a new brand rarely starts from nothing |
+| 2026-11-28 | Values seen in pixels are approximate and stay unconfirmed; an existing video sets defaults, never permanent values | A compressed frame is not the brand colour, and one old video is not policy |
+| 2026-11-28 | A separate `schmimzab-artifact-reader` with no web tools, rather than a third researcher mode | Local artifacts need ffmpeg and file access, not the network; keeps each agent's Bash rule narrow |
+| 2026-11-28 | ffmpeg is optional in this slice | Only video artifacts need it; without it they are logged and reported unread |
 | 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
 
 ## Open questions
@@ -142,5 +154,6 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - 2026-11-28: The prior engine's `eng.py`, `movie.py`, `scenes_a.py` and `scenes_b.py` are byte-identical across the three film folders, so `bvb-video/` is the one to port from. `music2.py` differs per film (section bounds).
 - 2026-11-28: The prior `audio.py` keeps its own copy of scene lengths and transition durations (`LEN`, `TRD`) that mirror the film's scene list by hand. This is the "every timeline must change together" trap; the port needs one source.
 - 2026-11-28: The system `python3` here is 3.9.6 with Pillow but without `skia` or `numpy`; ffmpeg and ffprobe are at `/opt/homebrew/bin`.
+- 2026-11-28: `video_frames.py frames` with 12 stills on a 78-second portrait film gives a sheet where the opening card, end card and caption style are all legible. It is also the tool to reuse for pulling check frames from renders in later slices.
 - 2026-11-28: `claude plugin validate` advises adding a `/plugin install <name> --marketplace <owner>/<repo>` line to the plugin README. No other plugin in this repo has one; left as is.
 - 2026-11-28: `${CLAUDE_PLUGIN_ROOT}` may not expand in command bodies, so the command resolves `SZA_ROOT` itself (env override `SCHMIMZAB_ANIMATIONS_ROOT`, then the variable, then `installed_plugins.json`). For local testing before install, set `SCHMIMZAB_ANIMATIONS_ROOT` to the plugin folder or run `claude --plugin-dir`.

@@ -33,7 +33,7 @@ You operate in one of two modes, selected by the `MODE:` line at the top of your
 
 **Trigger:** `MODE: brand`
 
-You receive: `WORKSPACE` (path), `BRAND` (name), `SITE` (the brand's web address), and `GAPS` (what this video needs).
+You receive: `WORKSPACE` (path), `BRAND` (name), `SITE` (the brand's web address), and `GAPS` (what is needed). When a brand is first set up there is no video yet and `GAPS` is the brand basics: name and display lines, web address, handles, colours, fonts, voice, and the customer's process.
 
 ### Steps
 

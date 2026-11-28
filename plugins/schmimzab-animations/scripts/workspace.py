@@ -5,6 +5,8 @@
     workspace.py init <dir> --brand "<name>"               scaffold a brand workspace
     workspace.py new-video <dir> <slug> [--title T] [--date YYYY-MM-DD]
     workspace.py set-phase <dir> <video-dir-name> <phase> <status>
+    workspace.py add-source <dir> <path-or-url> [--reference]   log (and copy) an artifact the owner supplied
+    workspace.py source-read <dir> <id> "<note>"            mark a logged source as read
     workspace.py inventory <dir>                           list prior-run material and where it would go
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
@@ -12,9 +14,11 @@ The layout and field meanings are documented in references/workspace-spec.md.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 
 SCHEMA = 1
@@ -24,7 +28,7 @@ UNFILLED = '<!-- schmimzab:unfilled -->'
 IGNORED = {'.DS_Store', 'Thumbs.db'}
 
 CONFIG_DIRS = ['grounding', 'grounding/topics', 'assets/logos', 'assets/fonts', 'assets/audio',
-               'assets/reference', 'characters']
+               'assets/reference', 'characters', 'sources']
 # (path under config/, template file)
 CONFIG_FILES = [
     ('README.md', 'config-readme.md'),
@@ -114,6 +118,14 @@ BUCKETS = [
     ('other', '(unclassified)', 'look before deciding'),
 ]
 IMG = {'.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif'}
+SOURCE_KINDS = [
+    ('video', {'.mp4', '.mov', '.webm', '.m4v', '.avi', '.mkv'}),
+    ('audio', {'.mp3', '.wav', '.m4a', '.aiff', '.flac', '.ogg'}),
+    ('image', IMG | {'.heic', '.tif', '.tiff', '.bmp'}),
+    ('document', {'.pdf', '.md', '.txt', '.rtf', '.doc', '.docx', '.ppt', '.pptx', '.key', '.pages', '.html', '.htm', '.json', '.csv'}),
+    ('font', {'.ttf', '.otf', '.woff', '.woff2'}),
+]
+COPY_LIMIT_MB = 200.0
 
 
 def classify(rel):
@@ -252,6 +264,12 @@ def status(path):
         p = os.path.join(cfg, d)
         assets[d] = len(entries(p)) if os.path.isdir(p) else 0
     out['config'] = dict(present=present, missing=missing, unfilled=unfilled, brand_json_gaps=brand_gaps, counts=assets)
+    try:
+        out['sources'] = [dict(id=e.get('id'), kind=e.get('kind'), mode=e.get('mode'), origin=e.get('origin'),
+                               stored=e.get('stored'), read=bool(e.get('read')))
+                          for e in load_sources(path)['sources']]
+    except (ValueError, OSError, KeyError, AttributeError) as e:
+        out['sources_error'] = f'config/sources/sources.json: {e}'
     vroot = os.path.join(path, 'videos')
     vids = []
     if os.path.isdir(vroot):
@@ -351,6 +369,98 @@ def set_phase(path, video, phase, st):
     return dict(video=f'videos/{video}', phase=phase, status=st)
 
 
+# ---------------------------------------------------------------- sources
+
+def sources_path(ws):
+    return os.path.join(ws, 'config', 'sources', 'sources.json')
+
+
+def load_sources(ws):
+    p = sources_path(ws)
+    if not os.path.isfile(p):
+        return dict(schema=SCHEMA, sources=[])
+    return read_json(p)
+
+
+def save_sources(ws, log):
+    os.makedirs(os.path.dirname(sources_path(ws)), exist_ok=True)
+    write_json(sources_path(ws), log, new=False)
+
+
+def source_kind(name):
+    ext = os.path.splitext(name.lower())[1]
+    for kind, exts in SOURCE_KINDS:
+        if ext in exts:
+            return kind
+    return 'other'
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def add_source(path, src, reference=False, copy_limit_mb=COPY_LIMIT_MB):
+    ws = require_workspace(path)
+    log = load_sources(ws)
+    items = log.setdefault('sources', [])
+    nid = max([e.get('id', 0) for e in items] or [0]) + 1
+    src = src.strip()
+    if re.match(r'^https?://', src, re.I):
+        for e in items:
+            if e.get('origin') == src:
+                return dict(e, duplicate=True)
+        entry = dict(id=nid, kind='website', mode='url', origin=src, stored=None, size=None, sha256=None, added=today(), read=None, note='')
+    else:
+        real = os.path.realpath(os.path.expanduser(src))
+        if not os.path.exists(real):
+            raise Refuse(f'{src} does not exist')
+        sdir = os.path.realpath(os.path.join(ws, 'config', 'sources'))
+        if real == sdir or real.startswith(sdir + os.sep):
+            raise Refuse(f'{src} is already inside config/sources/')
+        if os.path.isdir(real):
+            for e in items:
+                if e.get('origin') == real:
+                    return dict(e, duplicate=True)
+            entry = dict(id=nid, kind='folder', mode='reference', origin=real, stored=None, size=None, sha256=None, added=today(), read=None,
+                         note='a folder is never copied; run inventory on it')
+        else:
+            digest, size = sha256_of(real), os.path.getsize(real)
+            for e in items:
+                if e.get('sha256') == digest:
+                    return dict(e, duplicate=True)
+            entry = dict(id=nid, kind=source_kind(real), mode='reference', origin=real, stored=None, size=size, sha256=digest, added=today(), read=None, note='')
+            too_big = size > copy_limit_mb * 1024 * 1024
+            if too_big:
+                entry['note'] = f'over {copy_limit_mb:g} MB; referenced, not copied'
+            if not reference and not too_big:
+                os.makedirs(sdir, exist_ok=True)
+                stem, ext = os.path.splitext(os.path.basename(real))
+                name, n = stem + ext, 1
+                while os.path.exists(os.path.join(sdir, name)) or name == 'sources.json':
+                    n += 1
+                    name = f'{stem}-{n}{ext}'
+                shutil.copy2(real, os.path.join(sdir, name))
+                entry.update(mode='copied', stored='config/sources/' + name)
+    items.append(entry)
+    save_sources(ws, log)
+    return entry
+
+
+def source_read(path, sid, note):
+    ws = require_workspace(path)
+    log = load_sources(ws)
+    for e in log.get('sources', []):
+        if str(e.get('id')) == str(sid):
+            e.update(read=today(), note=note.strip())
+            save_sources(ws, log)
+            return e
+    raise Refuse(f'no source with id {sid}')
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -360,6 +470,9 @@ def main(argv=None):
     p.add_argument('--title'); p.add_argument('--date')
     p = sub.add_parser('set-phase'); p.add_argument('dir'); p.add_argument('video'); p.add_argument('phase'); p.add_argument('status')
     p = sub.add_parser('inventory'); p.add_argument('dir')
+    p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
+    p.add_argument('--reference', action='store_true'); p.add_argument('--copy-limit-mb', type=float, default=COPY_LIMIT_MB)
+    p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'status':
@@ -370,6 +483,10 @@ def main(argv=None):
             out = new_video(a.dir, a.slug, a.title, a.date)
         elif a.cmd == 'set-phase':
             out = set_phase(a.dir, a.video, a.phase, a.status)
+        elif a.cmd == 'add-source':
+            out = add_source(a.dir, a.source, a.reference, a.copy_limit_mb)
+        elif a.cmd == 'source-read':
+            out = source_read(a.dir, a.id, a.note)
         else:
             if not os.path.isdir(a.dir):
                 raise Refuse(f'{a.dir} is not a directory')

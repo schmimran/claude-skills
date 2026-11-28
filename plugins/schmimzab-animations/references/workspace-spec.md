@@ -21,6 +21,7 @@ A **workspace** is one folder holding everything the pipeline knows about one br
     assets/
       logos/  fonts/  audio/  reference/
     characters/<name>/    character sheet, reference stills, rig code
+    sources/              artifacts the owner supplied, as given, plus sources.json (below)
   videos/
     <YYYY-MM-DD>-<slug>/
       state.json          phase status and one-off overrides (below)
@@ -90,6 +91,30 @@ Phase `status` is one of `pending`, `in-progress`, `awaiting-approval`, `approve
 
 An override entry is `{"decision": "orientation", "value": "portrait", "config_value": "landscape", "date": "2026-01-31"}`.
 
+## `sources/sources.json`
+
+The log of everything the owner handed over. Written only by `workspace.py add-source` and `source-read`.
+
+```json
+{
+  "schema": 1,
+  "sources": [
+    {"id": 1, "kind": "document", "mode": "copied", "origin": "/path/as/given/guide.pdf",
+     "stored": "config/sources/guide.pdf", "size": 48213, "sha256": "…", "added": "2026-01-31",
+     "read": "2026-01-31", "note": "colours and voice taken"}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `kind` | `website`, `document`, `image`, `video`, `audio`, `font`, `folder`, `other` (from the link or file extension) |
+| `mode` | `copied` (a copy is in `sources/`), `reference` (logged by path only: over 200 MB, a folder, or added with `--reference`), `url` |
+| `origin` | The path or link as supplied. The original is never moved or changed. |
+| `stored` | The copy's path relative to the workspace, or `null` |
+| `read` | The date it was read, or `null` |
+| `note` | What was taken from it, or why it was not copied |
+
 ## Naming
 
 - Video folders: `<YYYY-MM-DD>-<slug>`, the date the video was started. The slug is lowercase letters, digits and single hyphens, and is unique within the workspace.
@@ -105,5 +130,9 @@ An override entry is `{"decision": "orientation", "value": "portrait", "config_v
 | `new-video <dir> <slug> [--title T] [--date D]` | Creates the video folder with `state.json`, `brief.md`, `outline.md` and the output folders. Refuses a duplicate slug | new files only |
 | `set-phase <dir> <video> <phase> <status>` | Updates one phase in `state.json` | `state.json` |
 | `inventory <dir>` | Lists what a prior-run folder holds, by kind, with a proposed destination for each | nothing |
+| `add-source <dir> <path-or-url> [--reference]` | Logs an artifact and copies a file into `config/sources/` (not folders, not files over 200 MB). A repeat is reported as a duplicate | `sources/` |
+| `source-read <dir> <id> "<note>"` | Marks a logged source as read | `sources.json` |
+
+`scripts/video_frames.py` reads videos: `probe <file>` reports length, size, orientation, frame rate and whether there is sound; `frames <file> --out <empty dir> [--count N]` pulls evenly spaced stills and a contact sheet. It needs `ffmpeg` and `ffprobe`, and exits with code 3 when they are missing.
 
 All output is JSON on stdout. A refusal exits with code 2 and prints `{"error": ...}` on stderr.

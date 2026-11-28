@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.2.0).** The pipeline runs from an empty folder to an approved outline. Storyboards, animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
+**Status: in development (0.3.0).** The pipeline runs from an empty folder to an approved outline. Storyboards, animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
 
 ---
 
@@ -13,7 +13,7 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | Phase | Name | Status | What happens |
 |-------|------|--------|-------------|
 | 0 | Assess inputs | built | Reads the workspace: what the config holds, what is blank, which videos exist and where each stands. Recognises a folder of prior-run material and proposes where each piece would go. |
-| 0b | Scaffold a brand | built | For a missing or empty folder: asks for the brand name, nothing else, and creates the workspace. |
+| 0b | Set up a brand | built | For a missing or empty folder: asks once for the brand name and whatever already shows the brand (a website, existing videos, documents, logos), then fills the workspace from them. |
 | 1 | Ground truth | built | Lists the gaps *this video* needs, reads the brand's own site (exact colours and fonts from the live CSS, wording, process), researches the topic with citations, and records everything with its source. |
 | 2 | Outline | built | Writes themes, a structure, and a beat table (time, beat, caption, what we see). Open questions sit inside the outline, each with a proposed default. |
 | 3 | Sketch storyboard | planned | A cheap sketch for approval. |
@@ -40,7 +40,11 @@ Point it at an empty folder and say what the video is about:
 /schmimzab-animations ~/videos/acme A 60-second explainer on how drop-off works
 ```
 
-It asks for the brand name, scaffolds the workspace, then starts on ground truth.
+It asks for the brand name and for anything that already shows the brand, fills the workspace from what you give it, then starts on ground truth. You can put the links and files in the request to skip the question:
+
+```bash
+/schmimzab-animations ~/videos/acme Acme Tools. Site: https://example.com, old video ~/Movies/acme-promo.mp4, guide ~/Documents/acme-brand.pdf. Make a 60-second explainer on how drop-off works
+```
 
 ### Later runs
 
@@ -56,7 +60,7 @@ It asks for the brand name, scaffolds the workspace, then starts on ground truth
 | `--video <slug>` | Which video to work on. |
 | `--phase <0\|1\|2>` | Enter at this phase. Phase 0 always runs first. |
 | `--headless` | Nobody is available to answer: use recorded defaults, stop cleanly at anything that needs a person. |
-| anything else | What the video is about. |
+| anything else | What the video is about, plus any links or files that show the brand. |
 
 ---
 
@@ -76,12 +80,24 @@ One folder per brand. Brands never share one.
     grounding/         brand.md, company.md, people.md, topics/<slug>.md
     assets/            logos/ fonts/ audio/ reference/
     characters/        one folder per established character
+    sources/           what you supplied, kept as given, with a log
   videos/<YYYY-MM-DD>-<slug>/
     state.json  brief.md  outline.md
     storyboard/ animatic/ source/ audio/ renders/ final/ variants/
 ```
 
-The config fills in as videos need it. Nothing is asked up front beyond the brand name. The full field reference is in [references/workspace-spec.md](references/workspace-spec.md).
+The config fills in as videos need it. Nothing is asked up front beyond the brand name and what already shows the brand. The full field reference is in [references/workspace-spec.md](references/workspace-spec.md).
+
+### Setting up from existing material
+
+| You give | What is taken | How it is treated |
+|---|---|---|
+| A website | Name, colours and fonts from the live CSS, wording, the customer's process, handles | Exact |
+| Documents (PDF, text) | Stated colours and fonts, taglines, voice, people, process | Exact where the document states it |
+| Logos and images | The mark described; colours read from SVG, or judged by eye from other images | SVG exact, others approximate |
+| Existing videos | Orientation, size, length, whether there is sound; from pulled stills: opening, ending, captions, characters, look | Measurements exact, everything seen approximate |
+
+Approximate values are recorded as unconfirmed until you confirm them. What an old video shows becomes a default to ask about, never a fixed rule. Your files are copied into `config/sources/` (files over 200 MB are only referenced) and the originals are never changed. Sound cannot be heard by the plugin, so music and voices in an existing video are left as questions for you.
 
 ### Decisions and their scope
 
@@ -99,11 +115,12 @@ When a run contradicts the config, the command does what was asked and then asks
 
 | Agent | Phase | Role |
 |---|---|---|
-| `schmimzab-researcher` | 1 | `MODE: brand` reads the brand's own site. `MODE: topic` writes a cited brief with claims to soften and flags for the owner. It writes only grounding files; the orchestrator checks its report before recording anything in the config. |
+| `schmimzab-researcher` | 0b, 1 | `MODE: brand` reads the brand's own site. `MODE: topic` writes a cited brief with claims to soften and flags for the owner. It writes only grounding files; the orchestrator checks its report before recording anything in the config. |
+| `schmimzab-artifact-reader` | 0b | Reads local documents, logos, images and videos, and tags every value exact or approximate. No web access. Writes only grounding files. |
 
 ## Scripts
 
-`scripts/workspace.py` (Python standard library only) does the scaffolding and state changes so they are the same every time:
+Both scripts use only the Python standard library. `scripts/workspace.py` does the scaffolding and state changes so they are the same every time:
 
 | Command | Does |
 |---|---|
@@ -112,15 +129,25 @@ When a run contradicts the config, the command does what was asked and then asks
 | `new-video <dir> <slug>` | Creates a video folder with its state, brief and outline. |
 | `set-phase <dir> <video> <phase> <status>` | Updates one phase's status. |
 | `inventory <dir>` | Lists prior-run material by kind with a proposed destination. Writes nothing. |
+| `add-source <dir> <path-or-url>` | Logs an artifact you supplied and copies it into `config/sources/`. |
+| `source-read <dir> <id> "<note>"` | Marks a logged source as read. |
+
+`scripts/video_frames.py` reads existing videos:
+
+| Command | Does |
+|---|---|
+| `probe <file>` | Length, size, orientation, frame rate, whether there is sound. |
+| `frames <file> --out <dir>` | Evenly spaced stills and a contact sheet. |
 
 ---
 
 ## Prerequisites
 
 - Python 3.9 or later on `PATH` as `python3`.
-- Web access for Phase 1 research.
+- Web access for reading a brand's site and for research.
+- `ffmpeg` and `ffprobe`, only if you want existing videos read. Without them a video is logged and reported as unread.
 
-No packages to install in this version. The animation phases will add a Python environment (Skia, numpy, scipy) and ffmpeg.
+No Python packages to install in this version. The animation phases will add a Python environment (Skia, numpy, scipy).
 
 ## Labels
 
@@ -136,7 +163,14 @@ Brand, client and personal content lives in the workspace on your disk. Nothing 
 python3 -B plugins/schmimzab-animations/tests/check_workspace.py
 ```
 
+```bash
+python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
+```
+
+The second needs ffmpeg and skips without it.
+
 ## Limits
 
-- The pipeline stops after the outline in 0.2.0.
+- The pipeline stops after the outline in 0.3.0.
+- Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. When the animation phases exist, picture will be checked from pulled frames and sound by measurement, and every delivery will say so.

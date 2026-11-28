@@ -7,7 +7,7 @@ The contract every phase follows. Layout and field names are in [workspace-spec.
 | # | Phase | Starts when | Produces | Gate to leave |
 |---|---|---|---|---|
 | 0 | Assess inputs | always | a status report | none |
-| 0b | Scaffold a brand | the folder is missing or empty | `config/` tree | a brand name |
+| 0b | Set up a brand | the folder is missing or empty, or new artifacts are handed over | `config/` tree, filled from the brand's existing site, videos and documents | a brand name |
 | 1 | Ground truth and research | a video folder exists | `grounding/`, `style-guide.md`, `brand.json`, `open-items.md` | gaps for **this video** are closed or listed as open items |
 | 2 | Outline | Phase 1 approved or skipped | `outline.md` | the owner approves the outline |
 | 3 | Sketch storyboard | outline approved | `storyboard/` | the owner approves the sketch |
@@ -31,7 +31,7 @@ A run may start at any phase with `--phase`. Phase 0 always runs first, because 
 ## Questions
 
 - Ask only what the task at hand needs. Never open with a list of questions.
-- Phase 0b asks for one thing: the brand name.
+- Phase 0b asks once, for two things: the brand name, and any links or files that already show the brand. "None" is a complete answer. It ends with a summary of what was found, not with questions about what is blank.
 - Phase 1 works from sources first. Ask the owner only for what no source can settle.
 - Phase 2 questions are written **into the outline**, each with a proposed default, and are asked together with the request for feedback on the outline. They are never asked before the outline exists.
 - The owner prefers choosing between options to reacting to one proposal. When a decision is about look or sound, show labelled options.
@@ -66,7 +66,7 @@ The config is a living record. During any phase:
 - Proposed defaults in the outline stand as decided, and are listed as stand-ins.
 - Phase gates that need the owner's approval are **not** passed. The run does everything up to the gate, marks the phase `awaiting-approval`, and stops.
 - If something has no value and no default, stop cleanly: write what is missing to `open-items.md` and report it. Never invent a value to keep going.
-- A missing or empty workspace cannot be scaffolded headless, because the brand name must come from a person.
+- A missing or empty workspace cannot be scaffolded headless, because the brand name must come from a person. Artifacts named in a headless request for an existing workspace are logged and read as usual.
 
 ## Ending a run
 

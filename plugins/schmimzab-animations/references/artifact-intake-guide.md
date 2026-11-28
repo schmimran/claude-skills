@@ -6,7 +6,7 @@ How a brand's existing material becomes ground truth. Used when a new brand is s
 
 A new brand needs one message with two parts: the brand's name, and what already shows the brand. Ask for links or files: a website, existing videos, documents, a brand guide, logos. "None" is a complete answer. Do not follow up with a list of questions.
 
-## Log every artifact first
+## Log every artifact first (orchestrator)
 
 Before reading anything, log each item with `workspace.py add-source <workspace> <path-or-url>`.
 
@@ -17,14 +17,26 @@ Before reading anything, log each item with `workspace.py add-source <workspace>
 
 When an artifact has been read, mark it with `workspace.py source-read <workspace> <id> "<what was taken from it>"`.
 
-## Exact and approximate
+## What wins: earlier videos for branding
+
+For everything about **branding** (colours, fonts, logo treatment, tagline, voice, captions, opening and ending, characters, look), the brand's earlier videos come first. A website, document or logo file fills only what the videos do not show.
+
+- The videos' values go in `brand.json` `palette`, `world_palette`, `fonts` and the other top-level fields.
+- A different set from another source is kept whole as a named look: `looks.<name>` (for example `looks.website`), with its own provenance. It is used only when the owner asks for it.
+- A value from a video is still approximate. Winning does not make it confirmed. An exact value that plainly describes **the same colour or font** (a brand guide stating the hex of the colour seen) replaces the estimate.
+- Facts that are not branding (web address, handles, services, process, people) come from the best source: exact text beats pixels.
+- With no videos, the order is: brand guide or logo file, then website.
+- Mention a difference once, in the summary. Do not ask the owner to choose.
+
+## Exact, read from a frame, and approximate
 
 This distinction decides what may be used without the owner's confirmation.
 
 | | How the value was obtained | Examples | Recorded as |
 |---|---|---|---|
 | **Exact** | Read as text or measured | A hex colour in CSS or an SVG, a font name in a brand guide, a web address printed in a document, a video's resolution and length | The value, with its source |
-| **Approximate** | Seen in pixels | A colour sampled from a logo image or a video frame, a font guessed from its shape, a character's look | The value, with its source, **and listed in `unconfirmed`** |
+| **Read from a frame** | Legible text in a video or image | A web address or line on an end card | Verbatim, with its source, **and listed in `unconfirmed`** until a text source or the owner confirms it |
+| **Approximate** | Judged from pixels | A colour sampled from a logo image or a video frame, a font guessed from its shape, a character's look | The value, with its source, **and listed in `unconfirmed`** |
 
 Never present an approximate value as exact. A colour taken from a compressed video frame is a starting point, not the brand's colour.
 
@@ -53,7 +65,7 @@ A document that cannot be read with the tools available is reported as unread, w
 - Record whether each logo file looks like an original or a screenshot. Screenshots are reference only.
 - A picture of a person or character: record the few details that make the likeness. Do not identify a real person from their face; use the name the owner or the file supplies.
 
-Logo files go to `config/assets/logos/`; character and look references to `config/assets/reference/`.
+Logo files go to `config/assets/logos/`; character and look references to `config/assets/reference/`. The orchestrator does this; the reader only reports what to extract (file and time).
 
 ### Videos
 
@@ -95,7 +107,7 @@ The sources are not kept, so take what later phases need while they are availabl
 - a still of each opening and ending, and one showing each recurring character clearly, into `config/assets/reference/` (`video_frames.py still`);
 - the logo: the original file when one exists, otherwise a full-resolution crop from a video, into `config/assets/logos/`. A crop is reference only and listed in `unconfirmed`.
 
-## What existing videos do and do not establish
+## What existing videos do and do not establish (orchestrator)
 
 One existing video is evidence of what was done once, not a rule. Record what it shows as follows:
 
@@ -107,16 +119,18 @@ One existing video is evidence of what was done once, not a rule. Record what it
 
 Never record an observed value as `permanent`. Only the owner makes a decision permanent.
 
-## Where things go
+When videos differ, the `default` is what most of them do, and a tie goes to the highest version of the most recent one. For orientation, where a video made in both counts for both, the default may be a list. Note the variation in `style-guide.md`.
+
+## Where things go (orchestrator)
 
 | Extracted | Goes to |
 |---|---|
-| Name, lines, URL, handles, colours, fonts | `brand.json`, each with a `provenance` entry naming the artifact |
-| Approximate values | the same place, plus `unconfirmed` |
+| Name, lines, URL, handles, colours, fonts | `brand.json`, each with a `provenance` entry naming the artifact; another source's differing set under `looks` |
+| Approximate and read-from-a-frame values | the same place, plus `unconfirmed` |
 | Voice, look, captions, opening and ending, in words | `style-guide.md`, with the provenance table |
 | What the brand is and what the business does | `grounding/brand.md`, `grounding/company.md` |
 | People | `grounding/people.md` |
-| Established characters | `style-guide.md` "Characters", and `brand.json` `characters` once a folder exists |
+| Established characters (including cartoon ones) | `style-guide.md` "Characters", and `brand.json` `characters` once a folder exists. `grounding/people.md` is for real people only and stays unfilled when none is known |
 | Things only the owner can settle | `open-items.md` |
 
 ## The summary

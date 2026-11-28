@@ -11,6 +11,10 @@ Tone, sentence length, case rules for captions and labels, words to use and avoi
 
 Each colour with its hex value and what it is for. Say which are the brand's and which were made for the cartoon world. The world around the brand must share its colour temperature.
 
+## Other looks
+
+Named looks that differ from the one above (for example the website's), with where each comes from. Used only on request.
+
 ## Type
 
 Display, body and label faces, weights, case. Note whether font files are in `assets/fonts/`.

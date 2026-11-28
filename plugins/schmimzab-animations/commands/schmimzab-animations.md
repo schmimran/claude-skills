@@ -106,10 +106,10 @@ Then read, in full:
    - each **website** → `schmimzab-researcher`, `MODE: brand`, with the workspace path, the brand name, the link, and `GAPS: brand basics` (name and display lines, web address, handles, colours, fonts, voice, the customer's process);
    - **documents, images and videos** → one `schmimzab-artifact-reader`, with the workspace path, the brand name, `PLUGIN ROOT: <SZA_ROOT>`, and the list of logged sources (id, kind, and `origin` as the path to read).
 
-5. **Check the reports before recording.** A report is a lead. Open the grounding files the agents wrote. For every value that will be drawn on screen (colours, font names, web address, handles), confirm the quoted source supports it; look at a still or re-read a passage yourself where a report is thin. Where two artifacts disagree, keep both and list the conflict for the owner. Do not pick one.
+5. **Check the reports before recording.** A report is a lead. Open the grounding files the agents wrote. For every value that will be drawn on screen (colours, font names, web address, handles), confirm the quoted source supports it; look at a still or re-read a passage yourself where a report is thin. Where artifacts disagree about branding, the earlier videos win and the other set is kept as a named look; for facts, exact text beats pixels. Mention each difference once. Where two sources of the same standing disagree, keep both and list it for the owner.
 
 6. **Record**, following "Where things go" and "What existing videos do and do not establish" in the intake guide:
-   - `brand.json`: values with a `provenance` entry naming the artifact; every approximate value also in `unconfirmed`; anything observed in an existing video as `ask-each-run` with the observed value as `default`, never `permanent`.
+   - `brand.json`: values with a `provenance` entry naming the artifact; every approximate or read-from-a-frame value also in `unconfirmed`; a differing look from another source under `looks`; anything observed in an existing video as `ask-each-run` with the observed value as `default`, never `permanent`.
    - `style-guide.md`: voice, look, captions, opening and ending, characters, in words, with the provenance table.
    - `open-items.md`: conflicts, anything about sound, and what only the owner can settle.
    - **Extract what later phases need into `config/assets/`**, since the sources are not kept: logo files into `assets/logos/`, character and look references into `assets/reference/`. A logo that exists only inside a video is cut out with `video_frames.py still <video> --at <seconds> --crop X,Y,W,H --out <workspace>/config/assets/logos/<name>-from-video.png`, and recorded as reference only until an original is supplied. Look at every file you extract.
@@ -127,16 +127,16 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 1. Run `workspace.py set-phase <workspace> <video> 1-ground-truth in-progress`.
 
-2. **List the gaps for this video.** Do not repeat what the intake already established. From the request and the config, write under "Gaps found for this video" in `brief.md` what must be known before an outline can be written: brand basics (name lines, web address, handles, colours, fonts, voice), the process or subject the video shows, who appears, and any topic that needs research. A gap is something this video needs and the config does not hold with a source. If there are none, mark the phase `skipped` with the reason and go to Phase 2.
+2. **List the gaps for this video.** Do not repeat what the intake already established. From the request and the config, write under "Gaps found for this video" in `brief.md` what must be known before an outline can be written: brand basics (name lines, web address, handles, colours, fonts, voice), the process or subject the video shows, who appears, and any topic that needs research. A gap is something this video needs that the config does not hold, or holds only as `unconfirmed` when a text source could settle it. If there are none, mark the phase `skipped` with the reason and go to Phase 2.
 
 3. **Find what a source can settle.** Ask the owner only for a starting point that cannot be found, such as the brand's web address when the config has none (one question; headless: record it in `open-items.md` and stop).
 
-   Launch the `schmimzab-researcher` agent, once per job, in parallel when there are several:
+   Launch the `schmimzab-researcher` agent, once per job. When both are needed, run `MODE: brand` first and the topic after it, so the topic research knows what the business offers.
 
    - `MODE: brand` when brand basics or the business's process are missing. Give it: the workspace path, the brand name, the site address, and the list of gaps.
    - `MODE: topic` when the video explains a subject. Give it: the workspace path, the topic, the topic slug, the audience and target length, and what the brand's own material already says.
 
-4. **Check the report before recording it.** The agent's report is a lead. Open the files it wrote. For values that will be drawn on screen (colours, font names, the web address, handles), confirm each against what the agent quoted from the source, and re-fetch when a value has no quoted source. Anything you cannot confirm goes to `unconfirmed`.
+4. **Check the report before recording it.** The agent's report is a lead. Open the files it wrote (copy filled grounding files to a temporary folder before launching, so a merge that lost something shows). For values that will be drawn on screen (colours, font names, the web address, handles), confirm each against what the agent quoted from the source, and re-fetch when a value has no quoted source. Anything you cannot confirm goes to `unconfirmed`. A look the site shows that differs from the earlier videos goes under `looks`, not over the top-level values.
 
 5. **Record.** Following the table "What Phase 1 writes" in the ground-truth guide: update `brand.json` (values, `provenance`, `unconfirmed`), `style-guide.md` (in words, with the provenance table), and `open-items.md` (stand-ins, flags for the owner). Remove unfilled markers only from files that now hold real content. Keep `brand.json` valid JSON; re-run `workspace.py status` to confirm it still reads.
 

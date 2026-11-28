@@ -40,8 +40,8 @@ Every scaffolded markdown file starts with the line `<!-- schmimzab:unfilled -->
 |---|---|
 | `schema` | Layout version. Currently `1`. |
 | `name` | Brand name as written in full. |
-| `short_mark` | Initials or short form used on a mark, if any. |
-| `lines` | The name broken into display lines for title cards. |
+| `short_mark` | Initials or short form of the name, if the brand uses one, on a mark or in speech. |
+| `lines` | The name as it is set on title cards, one entry per line (a one-line wordmark is one entry). |
 | `tagline` | Recurring line, if the brand has one. |
 | `url` | Web address as it should appear on screen. |
 | `handles` | Social handles by platform, e.g. `{"instagram": "@example"}`. |
@@ -51,6 +51,7 @@ Every scaffolded markdown file starts with the line `<!-- schmimzab:unfilled -->
 | `fonts` | `display`, `body`, `label` → font family or file name in `assets/fonts/`. |
 | `video_defaults` | One entry per recurring decision (below). |
 | `characters` | Names of folders under `characters/`. |
+| `looks` | Named alternative looks that differ from the top-level one, e.g. `{"website": {"palette": {}, "fonts": {}, "provenance": ""}}`. The top-level palette and fonts are the default; a named look is used only when the owner asks. |
 | `provenance` | Field or colour name → where the value came from and when. |
 | `unconfirmed` | Field or colour names not yet checked with the owner. |
 

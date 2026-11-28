@@ -23,6 +23,7 @@
     "end_card": {"value": null, "policy": "ask-each-run"}
   },
   "characters": [],
+  "looks": {},
   "provenance": {},
   "unconfirmed": []
 }

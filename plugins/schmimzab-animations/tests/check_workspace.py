@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f'init: made {rel}/', os.path.isdir(os.path.join(ws, rel)))
     b = json.load(open(os.path.join(ws, 'config/brand.json')))
     check('init: brand name survives quoting', b['name'] == brand and b['schema'] == 1)
+    check('init: brand.json starts with no alternative looks', b['looks'] == {})
     readme = open(os.path.join(ws, 'config/README.md')).read()
     check('init: placeholders replaced', '{{' not in readme and brand in readme)
 

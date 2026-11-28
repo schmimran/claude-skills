@@ -94,7 +94,8 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] Earlier videos lead on branding; other sources kept as named `looks`; read-from-a-frame level; logo download needs a yes
 - [x] Brand research before topic research; agent page, finding and report limits; merge into filled grounding files
 - [x] One stop fewer: topic asked with the brand; Phase 1 flags join the outline
-- [ ] **Rerun intake on a fresh folder from the same source files and compare with the first workspace**
+- [x] Rerun intake on a fresh folder from the same source files and compare with the first workspace (2026-11-28)
+- [ ] From the rerun: name `still` in the artifact reader's steps; loosen its word limit; add "read from a frame" to its colour table; no upgrade path for a 0.3.0 workspace (migrated by hand)
 - [ ] `--plugin-dir` run: agent frontmatter (tools, model) and `${CLAUDE_PLUGIN_ROOT}` expansion are still unexercised
 - [ ] Not built: colour sampling from stills; automatic extra opening stills
 - [ ] Not exercised: documents, logo files, headless, the Phase 3 stop
@@ -168,6 +169,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - 2026-11-28 (live test): a brand's site and its videos can disagree completely (palette, fonts, tagline).
 - 2026-11-28 (live test): three agents used about 500k tokens (reader 150k, brand 160k with 94 pages, topic 190k with 26 findings). Check whether the new limits hold.
 - 2026-11-28 (live test): researchers run in parallel did not see each other's findings.
+- 2026-11-28 (rerun, 0.4.0): the folder intake, no-copy sources, and logo and still extraction worked as written. The fresh workspace is 3.8 MB against 51 MB before. The reader's limit shortened the report to about 750 words but not its cost (about 179k tokens, 154k before).
+- 2026-11-28 (rerun): the second read found partner logos and speaker-labelled captions that the first missed: the reader chose extra stills this time, so one pass does not establish everything.
+- 2026-11-28: the owner keeps a continuing workspace and numbered fresh ones for comparing intake changes; both live outside the repo.
 - 2026-11-28 (live test): agents were stood in by general-purpose subagents told to read the agent file.
 - 2026-11-28: The prior engine's `eng.py`, `movie.py`, `scenes_a.py` and `scenes_b.py` are byte-identical across the three film folders, so `bvb-video/` is the one to port from. `music2.py` differs per film (section bounds).
 - 2026-11-28: The prior `audio.py` keeps its own copy of scene lengths and transition durations (`LEN`, `TRD`) that mirror the film's scene list by hand. This is the "every timeline must change together" trap; the port needs one source.

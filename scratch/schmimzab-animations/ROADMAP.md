@@ -78,7 +78,7 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] `commands/schmimzab-animations.md`: root resolution, arguments, Phases 0–2, clean stop for 3–7
 - [x] `agents/schmimzab-researcher.md`: `MODE: brand` and `MODE: topic`
 - [x] Version 0.2.0 in `plugin.json`, `marketplace.json`, root README; plugin README; `CLAUDE.md` tree and test command
-- [ ] **Live run of Phases 0–2 with the owner against the empty sandbox workspace. Nothing in the command or agent has been exercised by a real run yet; expect wording fixes.**
+- [x] Live run of Phases 0–2 with the owner against the sandbox workspace (2026-11-28; orchestrated by hand, see slice 1c)
 - [ ] Pre-merge checklist from the global rules: `/simplify`, PR into `stage`, `/code-review`, `/security-review`
 
 ### Slice 1b (0.3.0): Phase 0b learns from existing artifacts
@@ -87,9 +87,19 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] `scripts/video_frames.py` (`probe`, `frames` + contact sheet) and `tests/check_video_frames.py`
 - [x] `agents/schmimzab-artifact-reader.md`, `references/artifact-intake-guide.md`
 - [x] Exact versus approximate rule; observed video traits become `ask-each-run` defaults
-- [ ] **Live test by the owner: new brand with a site, a video and a document. Not yet exercised.**
+- [x] Live test: new brand from a folder of videos, then its website (2026-11-28). Documents and supplied logo files not exercised
 
-### Slice 2 (0.4.0, provisional): engine port
+### Slice 1c (0.4.0): fixes from the live test
+- [x] Sources read in place, never copied; a folder is read as latest cuts plus logos and documents; `inventory --full`; `video_frames.py still` with crop
+- [x] Earlier videos lead on branding; other sources kept as named `looks`; read-from-a-frame level; logo download needs a yes
+- [x] Brand research before topic research; agent page, finding and report limits; merge into filled grounding files
+- [x] One stop fewer: topic asked with the brand; Phase 1 flags join the outline
+- [ ] **Rerun intake on a fresh folder from the same source files and compare with the first workspace**
+- [ ] `--plugin-dir` run: agent frontmatter (tools, model) and `${CLAUDE_PLUGIN_ROOT}` expansion are still unexercised
+- [ ] Not built: colour sampling from stills; automatic extra opening stills
+- [ ] Not exercised: documents, logo files, headless, the Phase 3 stop
+
+### Slice 2 (0.5.0, provisional): engine port
 - [ ] Owner approves `skia-python`, `numpy`, `scipy` in a venv outside the repo; decide the venv location and the env var that points at it
 - [ ] Confirm `skia-python` installs on this machine's Python (3.9.6 at the time of writing) or pick another interpreter
 - [ ] `scripts/engine/`: primitives, palette and brand loading from `brand.json`, layout with named formats, text fitting, captions
@@ -138,6 +148,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | Values seen in pixels are approximate and stay unconfirmed; an existing video sets defaults, never permanent values | A compressed frame is not the brand colour, and one old video is not policy |
 | 2026-11-28 | A separate `schmimzab-artifact-reader` with no web tools, rather than a third researcher mode | Local artifacts need ffmpeg and file access, not the network; keeps each agent's Bash rule narrow |
 | 2026-11-28 | ffmpeg is optional in this slice | Only video artifacts need it; without it they are logged and reported unread |
+| 2026-11-28 | Sources are not kept; the workspace holds extracted facts and assets only | Owner: copies waste space. Replaces the copy-into-`config/sources/` design |
+| 2026-11-28 | Earlier videos beat the website on all branding; other looks are stored by name | Owner's preference |
+| 2026-11-28 | Phase 1 and 2 share one approval when nothing blocks | The live run asked the same questions twice |
 | 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
 
 ## Open questions
@@ -151,6 +164,11 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 
 (Add dated notes here: things that surprised you, dead ends, and anything a later session would otherwise rediscover.)
 
+- 2026-11-28 (live test): handing over a whole folder of videos is the natural first move; 0.3.0 sent it down the prior-run route and read nothing.
+- 2026-11-28 (live test): a brand's site and its videos can disagree completely (palette, fonts, tagline).
+- 2026-11-28 (live test): three agents used about 500k tokens (reader 150k, brand 160k with 94 pages, topic 190k with 26 findings). Check whether the new limits hold.
+- 2026-11-28 (live test): researchers run in parallel did not see each other's findings.
+- 2026-11-28 (live test): agents were stood in by general-purpose subagents told to read the agent file.
 - 2026-11-28: The prior engine's `eng.py`, `movie.py`, `scenes_a.py` and `scenes_b.py` are byte-identical across the three film folders, so `bvb-video/` is the one to port from. `music2.py` differs per film (section bounds).
 - 2026-11-28: The prior `audio.py` keeps its own copy of scene lengths and transition durations (`LEN`, `TRD`) that mirror the film's scene list by hand. This is the "every timeline must change together" trap; the port needs one source.
 - 2026-11-28: The system `python3` here is 3.9.6 with Pillow but without `skia` or `numpy`; ffmpeg and ffprobe are at `/opt/homebrew/bin`.

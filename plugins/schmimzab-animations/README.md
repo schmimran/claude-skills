@@ -40,7 +40,7 @@ Point it at an empty folder and say what the video is about:
 /schmimzab-animations ~/videos/acme A 60-second explainer on how drop-off works
 ```
 
-It asks for the brand name and for anything that already shows the brand, fills the workspace from what you give it, then starts on ground truth. You can put the links and files in the request to skip the question:
+It asks for the brand name and for anything that already shows the brand (earlier videos lead on look and voice), fills the workspace from what you give it, then starts on ground truth. You can put the links and files in the request to skip the question:
 
 ```bash
 /schmimzab-animations ~/videos/acme Acme Tools. Site: https://example.com, old video ~/Movies/acme-promo.mp4, guide ~/Documents/acme-brand.pdf. Make a 60-second explainer on how drop-off works

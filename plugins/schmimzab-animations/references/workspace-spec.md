@@ -64,7 +64,7 @@ Each entry is `{"value": <any>, "policy": "permanent" | "ask-each-run", "default
 
 The scaffold starts every entry as `{"value": null, "policy": "ask-each-run"}`. Entries: `orientation`, `length_seconds`, `sound`, `music`, `opening_card`, `end_card`. Add entries as new recurring decisions appear.
 
-A **one-off** override is not written to `brand.json`. It goes in the video's `state.json` under `overrides`.
+A **one-off** override is not written to `brand.json`. It goes in the video's `state.json` under `overrides`. An answer that contradicts nothing recorded (an `ask-each-run` decision, an accepted default) is not an override: it goes in `brief.md` under "Decided for this video".
 
 ## `state.json`
 

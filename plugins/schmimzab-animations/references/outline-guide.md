@@ -2,6 +2,10 @@
 
 How Phase 2 writes `outline.md`. The outline is words only: no drawings, no timings finer than a second or two. It is cheap to change, so it is where the story is settled.
 
+## Read first
+
+The video's brief, its topic brief when there is one, the style guide and the open items. Every caption and label has to hold up against the topic brief's "Claims to soften".
+
 ## Order of work
 
 1. **Themes.** Two to four things the viewer should take away. If there are more, it is two videos.
@@ -23,8 +27,8 @@ A neutral second character gives a host someone to talk to and delivers the payo
 ## Captions
 
 - Captions carry the story. Most social video plays muted, so the outline must make sense read as captions alone.
-- About eight words each. One idea per caption.
-- Follow the brand's voice and case rule from `style-guide.md`.
+- About eight words each. One idea per caption. Accuracy and natural wording beat the word count: add a word or split the caption rather than clip a claim.
+- Follow the brand's voice and case rule from `style-guide.md`. A title card carries the title.
 - When characters talk, they make wordless beeps; the caption is what the viewer reads. Write the caption, not a script.
 
 ## Time
@@ -55,6 +59,8 @@ Every outline states the first and the last thing on screen. If the config does 
 - the end card: what appears (web address, handle, a line) and what must not (a button, a price);
 - any visual or audio lead-in, sign-off or catch phrase to work in.
 
+When the video names another company's product, ask how it may be shown (default: names as text, no logos).
+
 ## Open questions
 
 Questions belong **in the outline**, not before it. Write the outline as if each question had its proposed default, so it reads whole, then list the questions:
@@ -64,7 +70,7 @@ Questions belong **in the outline**, not before it. Write the outline as if each
 | 1 | Who appears? | The established host character |
 | 2 | Which formats? | Landscape for the site, portrait for social |
 
-Ask only what this video needs and the config does not answer: who appears, which formats, target length, sound or silent, the opening and end card, missing branding. Keep the list short. If the config answers a question, do not ask it.
+Include any Phase 1 flag still open. Ask only what this video needs and the config does not answer: who appears, which formats, target length, sound or silent, the opening and end card, missing branding. Keep the list short. If the config answers a question, do not ask it.
 
 ## What to leave out of an outline
 

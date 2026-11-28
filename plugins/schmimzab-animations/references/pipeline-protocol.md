@@ -9,7 +9,7 @@ The contract every phase follows. Layout and field names are in [workspace-spec.
 | 0 | Assess inputs | always | a status report | none |
 | 0b | Set up a brand | the folder is missing or empty, or new artifacts are handed over | `config/` tree, filled from the brand's existing site, videos and documents | a brand name |
 | 1 | Ground truth and research | a video folder exists | `grounding/`, `style-guide.md`, `brand.json`, `open-items.md` | gaps for **this video** are closed or listed as open items |
-| 2 | Outline | Phase 1 approved or skipped | `outline.md` | the owner approves the outline |
+| 2 | Outline | Phase 1 approved, skipped, or awaiting approval with nothing blocking | `outline.md` | the owner approves the outline |
 | 3 | Sketch storyboard | outline approved | `storyboard/` | the owner approves the sketch |
 | 4 | Animation storyboard | sketch approved | `animatic/`, music options | the owner approves the stills and the music |
 | 5 | First full draft | stills approved | `renders/`, `source/`, `audio/` | the owner is happy with a draft |
@@ -31,8 +31,8 @@ A run may start at any phase with `--phase`. Phase 0 always runs first, because 
 ## Questions
 
 - Ask only what the task at hand needs. Never open with a list of questions.
-- Phase 0b asks once, for two things: the brand name, and any links or files that already show the brand. "None" is a complete answer. It ends with a summary of what was found, not with questions about what is blank.
-- Phase 1 works from sources first. Ask the owner only for what no source can settle.
+- Phase 0b asks once: the brand name and its short forms, any links, files or folders that already show the brand, and, when the request names no video, what the first one is about. "None" is a complete answer. It ends with a summary of what was found, not with questions about what is blank.
+- Phase 1 works from sources first. It stops for the owner only when an answer is needed before an outline can exist; everything else joins the outline's open questions, and one approval covers both phases.
 - Phase 2 questions are written **into the outline**, each with a proposed default, and are asked together with the request for feedback on the outline. They are never asked before the outline exists.
 - The owner prefers choosing between options to reacting to one proposal. When a decision is about look or sound, show labelled options.
 

@@ -4,7 +4,7 @@ How a brand's existing material becomes ground truth. Used when a new brand is s
 
 ## The ask
 
-A new brand needs one message with two parts: the brand's name, and what already shows the brand. Ask for links or files: a website, existing videos, documents, a brand guide, logos. "None" is a complete answer. Do not follow up with a list of questions.
+A new brand needs one message: the brand's name and its short forms; what already shows the brand (links, files or a folder with a website, existing videos, documents, a brand guide, logos); and, only when the request names no video, what the first one is about. "None" is a complete answer. Do not follow up with a list of questions.
 
 ## Log every artifact first (orchestrator)
 

@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is built and self-reviewed (0.8.1) on `feature/schmimzab-motion`, committed locally, not pushed. The owner chose the calm music; no verdict on movement. Next: agree the shortest path to an MVP. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is built and self-reviewed (0.8.1) on `feature/schmimzab-motion`, committed locally, not pushed. The owner chose the calm music; no verdict on movement. The owner chose the full roadmap with light testing: all phases are now built (0.9.0). The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -129,26 +129,26 @@ The goal is the plugin, not the test video; iteration on the Intune video has st
 - [ ] Not built in sound: voice moods, effects beyond transitions and arrivals, musical stops cut to actions
 - [x] Fixture film with sound (inside `check_motion.py`)
 
-### Slice 3 (provisional): Phase 4
-- [ ] Option sheets: faces, outfits, palettes
-- [ ] Animation storyboard stills from real scene code
-- [ ] Two or three music options as audio files, unless the config fixes the music
-- [ ] Agents as needed (storyboarder, animator)
+### Slice 3: Phase 4 (0.9.0)
+- [x] Option sheets for characters (`produce.py options`); palettes and looks through `storyboard.py --look`
+- [x] Animation storyboard stills from real scene code (`produce.py stills`)
+- [x] Music options as audio before any draft
+- [ ] Agents (storyboarder, animator): not built; the command does the work
 
-### Slice 4 (provisional): Phase 5
-- [ ] Scene code per video in `videos/<slug>/source/`
-- [ ] Dialogue schedule driving mouths and voices
-- [ ] Music arrangement that follows scene energy
-- [ ] Mechanical checks: caption dwell, reading rate, label overflow, frame-edge clipping, audio levels
-- [ ] Review rounds: frames from the finished file, what changed, rough spots, open items
-- [ ] Commit run output to the workspace; write new learnings and config updates with override scope
+### Slice 4: Phase 5 (0.9.0)
+- [x] Scene code per video in `videos/<video>/source/`; speech schedule drives mouths and voices; music follows per-beat energy
+- [x] Checks: caption dwell, reading rate, text fit, frame edges, audio levels; review pack (`produce.py review`)
+- [x] Review rounds, learnings and commit-on-yes described in `production-guide.md` (not run through the command)
 
-### Slice 5 (provisional): Phases 6–7 and headless
-- [ ] Polish: retime, speed up, slow down, aesthetic edits without touching storyboards
-- [ ] Music check; three audio-only options on a non-specific change request
-- [ ] Final render bundle
-- [ ] Variants: orientations, resolutions, colours per platform
-- [ ] `--headless` contract and its clean-stop report
+### Slice 5: Phases 6-7 and headless (0.9.0)
+- [x] Retime with history; sound-only options; release with manifest; smaller-size variants; formats and looks through a new draft
+- [x] Headless limits and clean-stop report (described; not run)
+- [ ] Not built: sizes above 1080p, three sound options as one command
+
+### Left before an MVP can be called tested
+- [ ] One end-to-end run of the command, installed or with `--plugin-dir`, from a fresh workspace
+- [ ] Owner's verdict on movement
+- [ ] `/simplify` and a full security review before the pull request
 
 ### After the current build: video intake and characters from photos
 Deferred by the owner (2026-11-28) until the slices above are finished. Proposals only; plan with the owner first.
@@ -181,6 +181,7 @@ Deferred by the owner (2026-11-28) until the slices above are finished. Proposal
 | 2026-11-28 | Stills first: engine and Phase 3 before motion and sound | The owner sees the look on a real outline soonest |
 | 2026-11-28 | The engine is rewritten, not copied; scenes are Python files in the video folder | Old code mixed one brand into the engine; scene functions are reused for animation |
 | 2026-11-28 | One adjustable character ships; a brand's characters are settings in its workspace. No fonts ship | Public repo; answers two open questions |
+| 2026-11-28 | Build the full roadmap with light testing before quality rounds | Owner's choice; reach a beta, then targeted improvements |
 | 2026-11-28 | Motion split: pipeline first, then character motion, then sound | Owner took the recommendation |
 | 2026-11-28 | Scenes play end to end and a transition sits in the new scene's first moments | The film's length and beat times stay the outline's; no overlap arithmetic for sound to mirror |
 | 2026-11-28 | The motion output is a "motion test", not Phase 4 or 5, and sets no phase status | Looks are still approved as stills before the real draft |

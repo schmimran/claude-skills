@@ -22,6 +22,7 @@ TRANSITIONS = ('cut', 'dissolve', 'slide', 'wipe', 'iris')
 DEFAULT_TRANSITION = ('dissolve', 0.35)
 MIN_CAPTION_SECONDS = 3.0
 CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
+MAX_WORDS_PER_SECOND = 3.0
 
 
 class TimelineError(ValueError):
@@ -159,6 +160,16 @@ class Timeline:
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             raise TimelineError(f'the timeline is not readable JSON: {e}')
         return cls(data)
+
+    def fast_captions(self, captions):
+        """captions maps a beat to its words on screen. Returns (beat, words per second) that read too fast."""
+        out = []
+        for s in self.scenes:
+            words = sum(len(c.split()) for c in captions.get(s.beat, []))
+            rate = words / (s.caption_out - s.caption_in)
+            if rate > MAX_WORDS_PER_SECOND:
+                out.append((s.beat, round(rate, 1)))
+        return out
 
     def short_captions(self, beats_with_captions):
         """Beats whose caption is fully visible for less than the minimum."""

@@ -30,7 +30,7 @@ A **workspace** is one folder holding everything the pipeline knows about one br
       storyboard/  animatic/  source/  audio/  renders/  final/  variants/
 ```
 
-For a motion test, `source/` holds `scenes.py`, `timeline.json` and optionally `sound.json`, and each `renders/draft-v<N>/` holds the films, `segments/`, copies of the scenes and timeline, `report.json`, and any `music-options-v<M>/` and `sound-v<M>/` folders. Formats are in [motion-guide.md](motion-guide.md).
+From Phase 4, `source/` holds `scenes.py`, `timeline.json` and optionally `sound.json`, and each `renders/draft-v<N>/` holds the films, `segments/`, copies of the scenes and timeline, `report.json`, and any `music-options-v<M>/`, `sound-v<M>/` and `review-v<M>/` folders. `source/history/` keeps earlier timelines; `animatic/stills-v<N>/`, `audio/music-options-v<N>/`, `final/release-v<N>/` and `variants/set-v<N>/` hold the other outputs. Formats are in [motion-guide.md](motion-guide.md) and [production-guide.md](production-guide.md).
 
 ## The unfilled marker
 

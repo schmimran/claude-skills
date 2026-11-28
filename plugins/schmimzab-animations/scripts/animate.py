@@ -5,7 +5,7 @@
     animate.py check <workspace> <video> [--formats ...]               timing and layout, nothing rendered
     animate.py render <workspace> <video> [--formats ...] [--look NAME] [--jobs N]
                       [--only 3,4 --from N]                            re-render some beats, reuse the rest of draft N
-    animate.py music <workspace> <video> --draft N                     each music style alone, to choose from
+    animate.py music <workspace> <video> [--draft N]                   each music style alone, to choose from
     animate.py sound <workspace> <video> --draft N [--music NAME]      mix and add to copies of draft N's films
 
 Every run writes a new numbered folder and never overwrites an earlier one.
@@ -35,7 +35,8 @@ from engine import characters as C                  # noqa: E402
 from engine.brand import Brand                      # noqa: E402
 from engine.draw import EngineError                 # noqa: E402
 from engine.film import Film                        # noqa: E402
-from engine.timeline import DEFAULT_TRANSITION, MIN_CAPTION_SECONDS, Timeline, TimelineError  # noqa: E402
+from engine.timeline import (DEFAULT_TRANSITION, MAX_WORDS_PER_SECOND, MIN_CAPTION_SECONDS,  # noqa: E402
+                             Timeline, TimelineError)
 
 TIME_RE = re.compile(r'^\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*s?\b')
 DRAFT = 'draft-v'
@@ -129,7 +130,7 @@ def check(workspace, video, formats=('landscape', 'portrait'), look=None):
     check_formats(formats)
     ws, vdir = video_dir(workspace, video)
     brand = Brand.load(ws, look)
-    issues, captioned, timeline = [], set(), None
+    issues, captioned, timeline = [], {}, None
     for fmt in formats:
         film = load(vdir, brand, fmt)
         timeline = film.timeline
@@ -137,12 +138,15 @@ def check(workspace, video, formats=('landscape', 'portrait'), look=None):
             last = sc.frames - 1                        # the end, where everything has arrived
             stage = guarded(film, i, last, lambda: film.scene(i, last / timeline.fps))
             if stage.captions:
-                captioned.add(sc.beat)
+                captioned[sc.beat] = stage.captions
             issues += [dict(beat=sc.beat, format=fmt, issue=m) for m in stage.issues]
             sample_frame(film, i, 0)
     for beat, secs in timeline.short_captions(captioned):
         issues.append(dict(beat=beat, format='all',
                            issue=f'caption shows for {secs:g} s, under {MIN_CAPTION_SECONDS:g} s'))
+    for beat, rate in timeline.fast_captions(captioned):
+        issues.append(dict(beat=beat, format='all',
+                           issue=f'caption reads at {rate:g} words a second, over {MAX_WORDS_PER_SECOND:g}'))
     return dict(seconds=timeline.seconds, frames=timeline.frames, fps=timeline.fps,
                 beats=[dict(beat=s.beat, start=round(s.start, 3), seconds=s.seconds,
                             transition=s.transition) for s in timeline.scenes],
@@ -389,13 +393,17 @@ def music_options(workspace, video, number):
     if not ffmpeg:
         raise MissingTool('ffmpeg is not on PATH')
     S = sound_tools()
-    ws, vdir, folder, _ = draft(workspace, video, number)
+    if number is None:                      # before any draft, e.g. at the animation storyboard
+        ws, vdir = video_dir(workspace, video)
+        folder, parent = 'source', os.path.join(vdir, 'audio')
+    else:
+        ws, vdir, folder, _ = draft(workspace, video, number)
+        parent = os.path.join(vdir, folder)
     settings = sound_settings(vdir)
     try:
         timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
     except TimelineError as e:
         raise EngineError(str(e))
-    parent = os.path.join(vdir, folder)
     _, out = new_folder(parent, 'music-options-v')
     partial = out + '.partial'
     try:
@@ -498,7 +506,7 @@ def main(argv=None):
     p.add_argument('--jobs', type=int); p.add_argument('--only'); p.add_argument('--from', dest='source', type=int)
     for name in ('music', 'sound'):
         q = sub.add_parser(name); q.add_argument('workspace'); q.add_argument('video')
-        q.add_argument('--draft', type=int, required=True)
+        q.add_argument('--draft', type=int, required=name == 'sound')
     q.add_argument('--music')
     a = ap.parse_args(argv)
     try:

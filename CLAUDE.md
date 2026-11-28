@@ -216,7 +216,7 @@ plugins/
       requirements.txt            # Pinned drawing/sound packages (venv outside the repo; SCHMIMZAB_ANIMATIONS_PYTHON)
       storyboard.py               # render (one still per beat + sheets, new version each run) | characters (sheet) (Skia)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) (Skia + ffmpeg)
-      engine/                     # draw, layout, brand, text, stage, characters, timeline (stdlib; shared with sound later), film — brand data comes from the workspace
+      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib; shared with sound later), film — brand data comes from the workspace
       workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read — never overwrites; status and inventory never write (stdlib)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/

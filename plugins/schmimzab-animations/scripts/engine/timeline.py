@@ -5,16 +5,20 @@ Standard library only, so anything can read it without the drawing packages.
     {"version": 1, "fps": 30,
      "scenes": [{"beat": 1, "seconds": 4},
                 {"beat": 2, "seconds": 5, "transition": {"type": "dissolve", "seconds": 0.5},
-                 "caption": {"in": 0.5, "out": 5}}]}
+                 "caption": {"in": 0.5, "out": 5},
+                 "speech": [{"who": "host", "at": 1, "seconds": 2}]}]}
 
 Scenes play end to end, so the film's length is the sum of "seconds". A scene's transition happens in
 its own first moments, over the scene before it. "caption" times are seconds into the scene.
+"who" is a character's folder name; "at" and "seconds" are within the scene.
 """
 import json
 import math
 
+from . import speech as S
+
 FPS_CHOICES = (24, 25, 30, 50, 60)
-TRANSITIONS = ('cut', 'dissolve', 'slide')
+TRANSITIONS = ('cut', 'dissolve', 'slide', 'wipe', 'iris')
 DEFAULT_TRANSITION = ('dissolve', 0.35)
 MIN_CAPTION_SECONDS = 3.0
 CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
@@ -25,7 +29,7 @@ class TimelineError(ValueError):
 
 
 class Scene:
-    def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out):
+    def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out, speech=()):
         self.beat = beat
         self.seconds = seconds
         self.start_frame = start_frame
@@ -37,6 +41,10 @@ class Scene:
         self.transition_seconds = trans_frames / fps
         self.caption_in = cap_in
         self.caption_out = cap_out
+        self.speech = list(speech)          # (who, at, seconds), in order of "at"
+        self.syllables = {}
+        for who, at, length in self.speech:
+            self.syllables.setdefault(who, []).extend(S.syllables(beat, who, at, length))
 
     def caption_alpha(self, t):
         """0 to 1 at t seconds into the scene. A caption that runs to the scene's end stays solid
@@ -52,7 +60,7 @@ class Scene:
     def key(self):
         """What a rendered segment of this scene depends on, besides the drawing code and brand."""
         return [self.beat, self.start_frame, self.frames, self.transition, self.transition_frames,
-                round(self.caption_in, 4), round(self.caption_out, 4)]
+                round(self.caption_in, 4), round(self.caption_out, 4), [list(x) for x in self.speech]]
 
 
 class Timeline:
@@ -75,7 +83,7 @@ class Timeline:
                 raise TimelineError(f'scene {i + 1} needs a whole number "beat"')
             beat = e['beat']
             where = f'beat {beat}'
-            _known(e, ('beat', 'seconds', 'transition', 'caption'), where)
+            _known(e, ('beat', 'seconds', 'transition', 'caption', 'speech'), where)
             if beat in seen:
                 raise TimelineError(f'{where} appears twice')
             seen.add(beat)
@@ -96,7 +104,8 @@ class Timeline:
             cap_out = _number(cap.get('out', frames / fps), f'{where} caption "out"', 0, seconds + 1 / fps)
             if cap_out <= cap_in:
                 raise TimelineError(f'{where}: the caption ends before it starts')
-            self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out))
+            speech = self._speech(e.get('speech'), frames / fps, where)
+            self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out, speech))
         self.frames = frame
         self.seconds = frame / fps
 
@@ -115,6 +124,30 @@ class Timeline:
         if index == 0:
             raise TimelineError(f'{where} is first, so it has nothing to {kind} from')
         return kind, _number(value.get('seconds', DEFAULT_TRANSITION[1]), f'{where} transition "seconds"', 0.1, 5)
+
+    @staticmethod
+    def _speech(value, length, where):
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise TimelineError(f'{where} "speech" must be a list')
+        out = []
+        for e in value:
+            if not isinstance(e, dict) or not isinstance(e.get('who'), str) or not e['who']:
+                raise TimelineError(f'{where}: each speech entry needs "who", a character name')
+            _known(e, ('who', 'at', 'seconds'), f'{where} speech')
+            at = _number(e.get('at'), f'{where} speech "at"', 0, length)
+            seconds = _number(e.get('seconds'), f'{where} speech "seconds"', 0.2, 60)
+            if at + seconds > length + 1e-6:
+                raise TimelineError(f'{where}: {e["who"]} is still talking when the scene ends')
+            out.append((e['who'], at, seconds))
+        out.sort(key=lambda x: x[1])
+        busy = {}
+        for who, at, seconds in out:
+            if at < busy.get(who, 0) - 1e-6:
+                raise TimelineError(f'{where}: {who} has two speech entries at once')
+            busy[who] = at + seconds
+        return out
 
     @classmethod
     def load(cls, path):

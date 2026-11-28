@@ -20,6 +20,7 @@ sys.path.insert(0, SCRIPTS)
 FAILS = []
 
 # engine/__init__ is empty of imports, so the timeline loads without the drawing packages
+from engine import speech as S                           # noqa: E402
 from engine.timeline import Timeline, TimelineError      # noqa: E402
 
 
@@ -71,9 +72,30 @@ refuses('timeline: length not a number', line({'beat': 1, 'seconds': '2'}), 'mus
 refuses('timeline: not finite', line({'beat': 1, 'seconds': float('nan')}), 'must be a number')
 refuses('timeline: odd frame rate', line({'beat': 1, 'seconds': 2}, fps=29), 'fps')
 refuses('timeline: first scene cannot dissolve', line({'beat': 1, 'seconds': 2, 'transition': {'type': 'dissolve'}}), 'nothing to dissolve')
-refuses('timeline: unknown transition', line({'beat': 1, 'seconds': 2}, {'beat': 2, 'seconds': 2, 'transition': {'type': 'wipe'}}), 'transition type')
+refuses('timeline: unknown transition', line({'beat': 1, 'seconds': 2}, {'beat': 2, 'seconds': 2, 'transition': {'type': 'swirl'}}), 'transition type')
 refuses('timeline: transition longer than the scene', line({'beat': 1, 'seconds': 2}, {'beat': 2, 'seconds': 1, 'transition': {'type': 'slide', 'seconds': 2}}), 'as long as')
 refuses('timeline: caption ends before it starts', line({'beat': 1, 'seconds': 4, 'caption': {'in': 3, 'out': 2}}), 'ends before')
+
+
+def said(*entries):
+    return line({'beat': 1, 'seconds': 4, 'speech': list(entries)})
+
+
+refuses('speech: needs a speaker', said({'at': 0, 'seconds': 1}), 'needs "who"')
+refuses('speech: must end inside the scene', said({'who': 'a', 'at': 3, 'seconds': 2}), 'still talking')
+refuses('speech: one voice at a time', said({'who': 'a', 'at': 0, 'seconds': 2}, {'who': 'a', 'at': 1, 'seconds': 1}), 'at once')
+one = Timeline(said({'who': 'a', 'at': 0.5, 'seconds': 2}, {'who': 'b', 'at': 1, 'seconds': 1})).scenes[0]
+two = Timeline(said({'who': 'a', 'at': 0.5, 'seconds': 2}, {'who': 'b', 'at': 1, 'seconds': 1})).scenes[0]
+check('speech: the same timeline gives the same syllables', one.syllables == two.syllables and one.syllables['a'] != one.syllables['b'])
+check('speech: syllables stay inside the utterance and never overlap',
+      all(0.5 <= x['t'] and x['t'] + x['d'] <= 2.5 + 1e-3 for x in one.syllables['a'])
+      and all(x['t'] + x['d'] <= y['t'] for x, y in zip(one.syllables['a'], one.syllables['a'][1:])))
+first = one.syllables['a'][0]
+check('speech: the mouth opens mid-syllable and is shut outside speech',
+      S.openness(one.syllables['a'], first['t'] + first['d'] / 2) > 0.3 and S.openness(one.syllables['a'], 3.5) == 0)
+shut = [t / 100 for t in range(2000) if S.blink('a', t / 100)]
+check('blink: now and then, briefly', 40 < len(shut) < 120, str(len(shut)))
+check('speech: changes the segment key', one.key() != Timeline(line({'beat': 1, 'seconds': 4})).scenes[0].key())
 
 try:
     import skia
@@ -81,6 +103,7 @@ except ImportError:
     print('SKIP: skia-python is not installed in this Python; film and render are not tested')
     finish()
 
+from engine import draw as D             # noqa: E402
 from engine.brand import Brand           # noqa: E402
 from engine.draw import EngineError      # noqa: E402
 from engine.film import Film             # noqa: E402
@@ -147,6 +170,60 @@ with tempfile.TemporaryDirectory() as tmp:
     except EngineError as e:
         check('film: a beat missing from the scenes is refused', '9' in str(e))
 
+    # ---- movement
+    from engine import characters as C
+    from engine.stage import Stage
+    cdir = os.path.join(ws, 'config', 'characters', 'host')
+    os.makedirs(cdir)
+    json.dump({'name': 'Host'}, open(os.path.join(cdir, 'character.json'), 'w'))
+    talk = Timeline(line({'beat': 1, 'seconds': 4, 'speech': [{'who': 'host', 'at': 0.5, 'seconds': 2}]})).scenes[0]
+
+    def person(t, motion, **pose):
+        s = Stage(brand, 'square', t, motion=motion)
+        s.character('host', 540, 900, **pose)
+        return s.surface.makeImageSnapshot().tobytes()
+
+    mouth = talk.syllables['host'][0]
+    mid_t = mouth['t'] + mouth['d'] / 2
+    check('motion: a talking character differs from a silent one',
+          person(mid_t, talk) != person(mid_t, Timeline(line({'beat': 1, 'seconds': 4})).scenes[0]))
+    check('motion: a sketch still is unaffected by time', person(0.2, None) == person(2.7, None))
+    still = Stage(brand, 'square', 0.0)
+    moving = Stage(brand, 'square', 0.5, motion=talk)
+    check('motion: a still shows everything settled', still.progress(3) == 1 and still.move(0, 10, at=3) == 10)
+    check('motion: easing runs from 0 to 1', moving.progress(0.5) == 0 and 0 < moving.progress(0.3, 0.4) < 1 and moving.progress(0) == 1)
+
+    def box(t, how):
+        s = Stage(brand, 'square', t, motion=talk)
+        s.ground('#000000')
+        with s.appear(1.0, 540, 540, how):
+            D.rect(s.c, 440, 440, 200, 200, '#FFFFFF')
+        return pixel(s.surface.makeImageSnapshot(), 540, 540), s
+    for how in ('pop', 'rise', 'fade'):
+        check(f'motion: appear ({how}) is absent before, partial during, whole after',
+              box(0.9, how)[0] == (0, 0, 0) and 0 < box(1.15, how)[0][0] < 255 and box(2.0, how)[0] == (255, 255, 255))
+    late = Stage(brand, 'square', 1.0, motion=talk)
+    with late.appear(9):
+        pass
+    check('motion: appearing after the scene ends is reported', any('after the scene' in i for i in late.issues))
+    check('motion: arms ease between poses',
+          C._blend_arms(('down', 'raise', 0.5), 1) != C._blend_arms(('down', 'raise', 0.0), 1))
+    ends = dict(sum(C._blend_arms(('down', 'raise', 1.0), 1), []))
+    check('motion: a finished gesture matches the named pose', ends == dict(sum(C._arm_targets('raise', 1), [])), str(ends))
+    try:
+        C.draw(Stage(brand, 'square').c, {}, 0, 0, arms=('down', 'flap', 0.5))
+        check('motion: an unknown pose in a gesture is refused', False)
+    except EngineError:
+        check('motion: an unknown pose in a gesture is refused', True)
+    silent = Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 2, 'speech': [{'who': 'host', 'at': 0, 'seconds': 1}]})), ns['BEATS'])
+    check('motion: speech for an undrawn character is reported', any('does not draw' in i for i in silent.scene(0, 0.5).issues))
+    for kind in ('wipe', 'iris'):
+        f2 = Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 2}, {'beat': 2, 'seconds': 2, 'transition': {'type': kind, 'seconds': 1}})), ns['BEATS'])
+        img = f2.frame(1, 14)[0]
+        inside, outside = ((20, 20), (1060, 20)) if kind == 'wipe' else ((540, 540), (5, 5))
+        check(f'film: {kind} reveals the new scene over the old',
+              pixel(img, *inside) == (0, 0, 255) and pixel(img, *outside) == (255, 0, 0), f'{pixel(img, *inside)} {pixel(img, *outside)}')
+
     if not (shutil.which('ffmpeg') and shutil.which('ffprobe')):
         print('SKIP: ffmpeg or ffprobe is missing; rendering is not tested')
         finish()
@@ -197,9 +274,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check('render: --only needs --from', rc == 2 and 'go together' in err, err)
     rc, _, err = run('animate.py', 'render', ws, video, '--jobs', '0')
     check('render: refuses zero jobs', rc == 2, err)
+    good = open(os.path.join(vdir, 'source', 'scenes.py')).read()
+    open(os.path.join(vdir, 'source', 'scenes.py'), 'a').write('\ndef broken(s):\n    raise KeyError("early")\nBEATS[0]["draw"] = broken\n')
+    rc, _, err = run('animate.py', 'check', ws, video, '--formats', 'square')
+    check('check: a broken scene is named, not a traceback', rc == 2 and 'beat 1' in err and 'Traceback' not in err, err)
+    open(os.path.join(vdir, 'source', 'scenes.py'), 'w').write(good)
     before = sorted(os.listdir(os.path.join(vdir, 'renders')))
     open(os.path.join(vdir, 'source', 'scenes.py'), 'a').write(
-        '\ndef late(s):\n    if s.t > 0.8:\n        raise ValueError("boom")\nBEATS[2]["draw"] = late\n')
+        '\ndef late(s):\n    if 0.4 < s.t < 0.6:\n        raise ValueError("boom")\nBEATS[2]["draw"] = late\n')
     for jobs in ('1', '2'):
         rc, _, err = run('animate.py', 'render', ws, video, '--formats', 'square', '--jobs', jobs)
         check(f'render: a scene failing mid-render is named ({jobs} jobs)', rc == 2 and 'beat 3' in err and 'boom' in err, err)

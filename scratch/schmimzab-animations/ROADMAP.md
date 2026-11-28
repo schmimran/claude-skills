@@ -111,7 +111,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 
 ### Slice 2b (provisional): motion
 - [x] 0.6.0: `source/timeline.json`, cut/dissolve/slide, caption fades, per-scene render and concat, `--only`/`--from` reuse, `animate.py`, `tests/check_motion.py`; silent Intune motion test rendered (about 17 s for 78 s in two formats, 4 workers)
-- [ ] 0.7.0: character motion (blinks, mouths, entrances, arm easing) and richer transitions
+- [x] 0.7.0: `engine/speech.py` (one syllable and blink schedule), `speech` in the timeline, breathing, talking, `appear`/`gesture`/`move`, wipe and iris; animated Intune draft v3
+- [ ] Not built in motion: walking, mood changes mid-scene, camera push-in or shake, characters turning
+- [ ] Owner to watch a draft: movement has been checked from still frames only
 - [x] One timeline source for picture (`engine/timeline.py` is stdlib-only so sound can read it)
 - [ ] Sound reads the same timeline
 - [ ] Sound: synth, beep voices, effects, section-aware music, ducking, mix, measurement report

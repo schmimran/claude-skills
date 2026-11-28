@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.6.0).** The pipeline runs from an empty folder to a sketch storyboard, and an approved sketch can be rendered as a silent motion test. Refined animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
+**Status: in development (0.7.0).** The pipeline runs from an empty folder to a sketch storyboard, and an approved sketch can be rendered as a silent motion test. Refined animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
 
 ---
 
@@ -17,7 +17,7 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | 1 | Ground truth | built | Lists the gaps *this video* needs, reads the brand's own site (exact colours and fonts from the live CSS, wording, process), researches the topic with citations, and records everything with its source. |
 | 2 | Outline | built | Writes themes, a structure, and a beat table (time, beat, caption, what we see). Open questions sit inside the outline, each with a proposed default. |
 | 3 | Sketch storyboard | built | Draws one still per beat in each format with the brand's colours, fonts and characters, and flags text that does not fit. |
-| after 3 | Motion test | built | Optional. Plays the approved sketch to time with transitions and fading captions, in each format. Silent; characters hold still. |
+| after 3 | Motion test | built | Optional. Plays the approved sketch to time in each format, with transitions, fading captions, things arriving on cue, and characters that gesture, blink and talk. Silent. |
 | 4 | Animation storyboard | planned | Refined stills, plus music options as audio. |
 | 5 | First full draft | planned | Animation with sound matched to each section; review rounds. |
 | 6 | Polish | planned | Timing and look edits, music check, release candidate. |
@@ -200,6 +200,6 @@ The second needs ffmpeg, the third the drawing environment, and the fourth both 
 
 ## Limits
 
-- The pipeline stops after the silent motion test in 0.6.0.
+- The pipeline stops after the silent motion test in 0.7.0.
 - Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. When the animation phases exist, picture will be checked from pulled frames and sound by measurement, and every delivery will say so.

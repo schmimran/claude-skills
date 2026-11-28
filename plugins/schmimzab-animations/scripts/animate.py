@@ -106,14 +106,19 @@ def load(vdir, brand, fmt, folder='source'):
     return Film(brand, fmt, timeline, SB.load_beats(scenes))
 
 
-def sample_frame(film, index, n):
+def guarded(film, index, n, draw):
+    """Run draw(), naming the beat, format and time when the scene file fails."""
     sc = film.timeline.scenes[index]
     try:
-        return film.frame(index, n)
+        return draw()
     except EngineError as e:
         raise EngineError(f'beat {sc.beat} ({film.fmt}): {e}')
     except Exception as e:
         raise EngineError(f'beat {sc.beat} ({film.fmt}) failed at {n / film.timeline.fps:.2f} s: {type(e).__name__}: {e}')
+
+
+def sample_frame(film, index, n):
+    return guarded(film, index, n, lambda: film.frame(index, n))
 
 
 def check(workspace, video, formats=('landscape', 'portrait'), look=None):
@@ -126,7 +131,8 @@ def check(workspace, video, formats=('landscape', 'portrait'), look=None):
         film = load(vdir, brand, fmt)
         timeline = film.timeline
         for i, sc in enumerate(timeline.scenes):
-            stage = film.scene(i, sc.frames / timeline.fps / 2)
+            last = sc.frames - 1                        # the end, where everything has arrived
+            stage = guarded(film, i, last, lambda: film.scene(i, last / timeline.fps))
             if stage.captions:
                 captioned.add(sc.beat)
             issues += [dict(beat=sc.beat, format=fmt, issue=m) for m in stage.issues]

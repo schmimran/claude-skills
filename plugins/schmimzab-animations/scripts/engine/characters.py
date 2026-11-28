@@ -63,12 +63,15 @@ def names(workspace):
 
 
 # ---------------------------------------------------------------- drawing
-def draw(c, spec, x, y, s=1.0, face=0, mood='neutral', arms='down', talk=0.0, blink=0.0, shadow=True):
-    """face: -1 looks left, 0 ahead, 1 looks right. arms: a name from ARMS, mirrored when face is -1."""
+def draw(c, spec, x, y, s=1.0, face=0, mood='neutral', arms='down', talk=0.0, blink=0.0, shadow=True,
+         stretch=1.0, tilt=0.0):
+    """face: -1 looks left, 0 ahead, 1 looks right. arms: a name from ARMS, mirrored when face is -1, or
+    (from, to, p) to sit part way between two. stretch (breathing) and tilt (head, degrees) are for motion."""
     if mood not in MOODS:
         raise EngineError(f'mood must be one of: {", ".join(MOODS)}')
-    if arms not in ARMS:
-        raise EngineError(f'arms must be one of: {", ".join(ARMS)}')
+    blend = arms if isinstance(arms, (tuple, list)) else (arms, arms, 1.0)
+    if len(blend) != 3 or blend[0] not in ARMS or blend[1] not in ARMS:
+        raise EngineError(f'arms must be one of: {", ".join(ARMS)}, or (from, to, p) with two of those')
     p = merge(spec)
     skin = D.rgb(p['skin'])
     skin_dk = D.mix(skin, '#000000', 0.16)
@@ -80,20 +83,36 @@ def draw(c, spec, x, y, s=1.0, face=0, mood='neutral', arms='down', talk=0.0, bl
         D.shadow(c, x, y, 210 * s)
     c.save()
     c.translate(x, y)
-    c.scale(s, s)
+    c.scale(s, s * stretch)
     # legs and shoes
     for side in (-1, 1):
         D.rrect(c, side * 32 - 24, -150, 48, 130, 18, p['pants'])
         D.rrect(c, side * 36 - 36, -30, 72, 30, 15, p['shoes'])
     mirror = -1 if face < 0 else 1
-    back_arms, front_arms = _arm_targets(arms, mirror)
+    back_arms, front_arms = _blend_arms(blend, mirror)
     for side, hand in back_arms:
         _arm(c, p, side, hand, top, skin)
     _torso(c, p, top, top_dk, skin_dk)
     for side, hand in front_arms:
         _arm(c, p, side, hand, top, skin)
+    if tilt:
+        c.rotate(tilt, 0, -330)
     _head(c, p, skin, skin_dk, hair, ink, face, mood, talk, blink)
     c.restore()
+
+
+def _blend_arms(blend, mirror):
+    """The arm positions p of the way from one named pose to another. Layering follows the nearer pose."""
+    a, b, p = blend
+    p = max(0.0, min(1.0, float(p)))
+    ends = [dict((side, t) for group in _arm_targets(name, mirror) for side, t in group) for name in (a, b)]
+    back, front = [], []
+    near = _arm_targets(b if p >= 0.5 else a, mirror)
+    for group, out in zip(near, (back, front)):
+        for side, _ in group:
+            mixed = tuple(tuple(u + (v - u) * p for u, v in zip(j0, j1)) for j0, j1 in zip(ends[0][side], ends[1][side]))
+            out.append((side, mixed))
+    return back, front
 
 
 def _arm_targets(arms, mirror):

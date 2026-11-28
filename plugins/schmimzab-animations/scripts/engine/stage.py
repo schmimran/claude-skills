@@ -1,15 +1,19 @@
 """The object a scene draws on: canvas, layout, brand, and measured helpers that record what does not fit."""
+import contextlib
+import math
+
 import skia
 
 from . import characters as C
 from . import draw as D
+from . import speech as S
 from . import text as T
 from .draw import EngineError
 from .layout import Layout
 
 
 class Stage:
-    def __init__(self, brand, fmt, t=1.0, hold_captions=False):
+    def __init__(self, brand, fmt, t=1.0, hold_captions=False, motion=None):
         self.brand = brand
         self.L = Layout(fmt)
         self.t = t                      # seconds into the beat; stills use a settled moment
@@ -19,6 +23,8 @@ class Stage:
         self.captions = []
         self.hold_captions = hold_captions  # a film draws captions itself, above transitions
         self.held = []
+        self.motion = motion                # the timeline's scene in a film, None for a still
+        self.drawn_names = set()
         self.text_boxes = []            # (box, text) for the overlap check
         self.caption_boxes = []
         self.character_boxes = []
@@ -147,12 +153,66 @@ class Stage:
 
     # ------------------------------------------------------------ characters
     def character(self, name, x, y, scale=None, **pose):
-        """A workspace character with its feet at (x, y). pose: face, mood, arms, talk, blink, shadow."""
+        """A workspace character with its feet at (x, y). pose: face, mood, arms, talk, blink, shadow.
+        In a film it breathes, blinks and talks when the timeline says so, unless the pose sets those."""
         k = self.L.k if scale is None else scale
+        self.drawn_names.add(name)
+        if self.motion is not None:
+            film_t = self.motion.start + self.t
+            voice = self.motion.syllables.get(name, [])
+            talk = S.openness(voice, self.t)
+            pose.setdefault('talk', talk)
+            pose.setdefault('blink', S.blink(name, film_t))
+            phase = (sum(map(ord, name)) % 17) / 17 * 2 * math.pi
+            pose.setdefault('stretch', 1 + 0.006 * math.sin(2 * math.pi * film_t / 3.4 + phase) + 0.008 * talk)
+            if any(a <= self.t < a + n for w, a, n in self.motion.speech if w == name):
+                pose.setdefault('tilt', 2.4 * math.sin(2 * math.pi * self.t * 0.9 + phase))
         C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
         head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
         self.check_box(head, f'the head of {name}')
         self.character_boxes.append((head, name))
+
+    # ------------------------------------------------------------ movement
+    def progress(self, at=0.0, seconds=0.4):
+        """0 before `at`, easing to 1 over `seconds`. A still is always settled, so it returns 1."""
+        if self.motion is None:
+            return 1.0
+        p = max(0.0, min(1.0, (self.t - at) / max(seconds, 1e-6)))
+        return p * p * (3 - 2 * p)
+
+    def move(self, start, end, at=0.0, seconds=0.4):
+        """A value that eases from start to end. A still shows the end."""
+        return start + (end - start) * self.progress(at, seconds)
+
+    def gesture(self, name_from, name_to, at, seconds=0.35):
+        """An arms pose that eases from one named pose to another, for s.character(arms=...)."""
+        return (name_from, name_to, self.progress(at, seconds))
+
+    @contextlib.contextmanager
+    def appear(self, at, cx=None, cy=None, how='pop', seconds=0.35):
+        """Everything drawn inside arrives at `at` seconds: 'pop' grows from (cx, cy), 'rise' moves up
+        into place, 'fade' only fades. Layout checks see the settled position."""
+        if how not in ('pop', 'rise', 'fade'):
+            raise EngineError("how must be 'pop', 'rise' or 'fade'")
+        if self.motion is not None and at >= self.motion.end_seconds:
+            self.issue(f'something is set to appear at {at:g} s, after the scene has ended')
+        p = self.progress(at, seconds)
+        if p >= 1:
+            yield
+            return
+        self.c.saveLayerAlpha(None, int(round(255 * p)))
+        if how == 'pop':
+            x, y = self.L.cx if cx is None else cx, self.L.cy if cy is None else cy
+            scale = 0.7 + 0.3 * p + 0.12 * math.sin(math.pi * p)      # a small overshoot
+            self.c.translate(x, y)
+            self.c.scale(scale, scale)
+            self.c.translate(-x, -y)
+        elif how == 'rise':
+            self.c.translate(0, (1 - p) * 60)
+        try:
+            yield
+        finally:
+            self.c.restore()
 
     def overlaps(self):
         """Report text or faces hidden behind a caption bar, and text over a face. Run after the whole beat is drawn."""

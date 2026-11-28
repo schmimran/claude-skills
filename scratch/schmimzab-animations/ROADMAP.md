@@ -4,8 +4,10 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
+**State at 2026-11-28:** 0.5.1 goes to `stage` by PR. Phases 0-3 built; Phase 3 approved on a real outline. Next: Slice 2b (motion), planned with the owner before any edit, on a new branch from `stage`. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
-2. Branch: `feature/schmimzab-animations` (PRs go to `stage`). Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
+2. Branch from `stage` (PRs go to `stage`). Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
 3. `scratch/schmimzab-animations/handoff/` holds the prior-run material if this clone has it (see `README.md` beside this file). If it is missing, the engine port cannot proceed from this clone.
 4. Sandbox for trying the plugin: an empty brand workspace folder outside the repo (the owner attaches it to the session).
 5. Find the first unticked box under "Slices" and plan from there.

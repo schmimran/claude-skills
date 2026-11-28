@@ -67,6 +67,25 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, _, err = run('frames', land, '--out', fdir)
     check('frames: refuses a folder that already holds frames', rc == 2 and 'already holds' in err)
 
+    shot = os.path.join(tmp, 'shots', 'full.png')
+    rc, out, err = run('still', land, '--at', '1', '--out', shot)
+    check('still: full-resolution png', rc == 0 and os.path.getsize(shot) > 0, err)
+    rc, _, err = run('still', land, '--at', '1', '--out', shot)
+    check('still: refuses to overwrite', rc == 2 and 'overwrite' in err)
+    crop = os.path.join(tmp, 'shots', 'crop.png')
+    rc, out, err = run('still', land, '--at', '1', '--out', crop, '--crop', '10,20,101,51')
+    size = None
+    if rc == 0:
+        with open(crop, 'rb') as fh:
+            head = fh.read(24)
+        size = (int.from_bytes(head[16:20], 'big'), int.from_bytes(head[20:24], 'big'))
+    check('still: crop has the asked size', size == (101, 51), f'{size} {err}')
+    for bad in ('600,0,100,50', '0,0,0,10', 'a,b,c,d'):
+        rc, _, _ = run('still', land, '--at', '1', '--out', os.path.join(tmp, 'shots', 'bad.png'), '--crop', bad)
+        check(f'still: refuses crop {bad}', rc == 2)
+    rc, _, _ = run('still', land, '--at', '9', '--out', os.path.join(tmp, 'shots', 'late.png'))
+    check('still: refuses a time past the end', rc == 2)
+
     txt = os.path.join(tmp, 'notes.mp4')
     open(txt, 'w').write('not a video')
     rc, _, _ = run('probe', txt)

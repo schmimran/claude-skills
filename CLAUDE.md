@@ -211,7 +211,7 @@ plugins/
       templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
     scripts/
       workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read — never overwrites; status and inventory never write (stdlib)
-      video_frames.py             # probe | frames — measures a video and pulls evenly spaced stills + a contact sheet (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
+      video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
       check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
       check_video_frames.py       # Tests video_frames.py on clips it makes with ffmpeg; skips when ffmpeg is absent

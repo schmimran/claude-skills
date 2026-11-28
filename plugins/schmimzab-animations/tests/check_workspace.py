@@ -124,28 +124,23 @@ with tempfile.TemporaryDirectory() as tmp:
     open(os.path.join(art, 'old.mp4'), 'w').write('not really a video')
     open(os.path.join(art, 'logo.svg'), 'w').write('<svg/>')
     rc, out, err = run('add-source', ws, os.path.join(art, 'guide.pdf'))
-    check('add-source: copies a document', rc == 0 and out['kind'] == 'document' and out['mode'] == 'copied'
-          and os.path.isfile(os.path.join(ws, out['stored'])) and len(out['sha256']) == 64, err)
+    check('add-source: logs a document by path', rc == 0 and out['kind'] == 'document' and out['mode'] == 'reference'
+          and out['origin'] == os.path.realpath(os.path.join(art, 'guide.pdf')) and len(out['sha256']) == 64, err)
     rc, out, _ = run('add-source', ws, os.path.join(art, 'guide.pdf'))
     check('add-source: same file again is a duplicate', rc == 0 and out.get('duplicate') is True and out['id'] == 1)
-    os.makedirs(os.path.join(art, 'v2'))
-    open(os.path.join(art, 'v2', 'guide.pdf'), 'w').write('a different guide')
-    rc, out, _ = run('add-source', ws, os.path.join(art, 'v2', 'guide.pdf'))
-    check('add-source: same name, different content gets a new name', rc == 0 and out['stored'] == 'config/sources/guide-2.pdf')
-    rc, out, _ = run('add-source', ws, os.path.join(art, 'old.mp4'), '--reference')
-    check('add-source: --reference does not copy', rc == 0 and out['kind'] == 'video' and out['mode'] == 'reference' and out['stored'] is None)
-    rc, out, _ = run('add-source', ws, os.path.join(art, 'logo.svg'), '--copy-limit-mb', '0.000001')
-    check('add-source: over the size limit is referenced', rc == 0 and out['kind'] == 'image' and out['mode'] == 'reference' and 'referenced' in out['note'])
+    for name, kind in (('old.mp4', 'video'), ('logo.svg', 'image')):
+        rc, out, _ = run('add-source', ws, os.path.join(art, name))
+        check(f'add-source: kind of {name}', rc == 0 and out['kind'] == kind and out['mode'] == 'reference')
     rc, out, _ = run('add-source', ws, 'https://example.com/')
     check('add-source: URL logged as website', rc == 0 and out['kind'] == 'website' and out['mode'] == 'url')
     rc, out, _ = run('add-source', ws, 'https://example.com/')
     check('add-source: same URL is a duplicate', out.get('duplicate') is True)
     rc, out, _ = run('add-source', ws, art)
-    check('add-source: a folder is referenced, never copied', rc == 0 and out['kind'] == 'folder' and out['mode'] == 'reference')
+    check('add-source: a folder is logged', rc == 0 and out['kind'] == 'folder' and out['mode'] == 'reference')
+    check('add-source: nothing is copied into the workspace',
+          sorted(os.listdir(os.path.join(ws, 'config/sources'))) == ['sources.json'])
     rc, _, err = run('add-source', ws, os.path.join(art, 'nope.pdf'))
     check('add-source: refuses a missing file', rc == 2 and 'does not exist' in err)
-    rc, _, _ = run('add-source', ws, os.path.join(ws, 'config/sources/guide.pdf'))
-    check('add-source: refuses a file already in sources/', rc == 2)
     rc, _, _ = run('add-source', junk, 'https://example.com/')
     check('add-source: refuses a non-workspace', rc == 2)
     check('add-source: originals untouched', open(os.path.join(art, 'guide.pdf')).read() == 'brand guide')
@@ -155,7 +150,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check('source-read: refuses an unknown id', rc == 2)
     rc, out, _ = run('status', ws)
     srcs = out.get('sources', [])
-    check('status: lists sources and read state', len(srcs) == 6 and srcs[0]['read'] is True and srcs[1]['read'] is False, str(srcs))
+    check('status: lists sources and read state', len(srcs) == 5 and srcs[0]['read'] is True and srcs[1]['read'] is False, str(srcs))
+    check('status: present files exist, a URL is not checked', srcs[0]['exists'] is True and srcs[3]['exists'] is None, str(srcs))
+    os.remove(os.path.join(art, 'old.mp4'))
+    rc, out, _ = run('status', ws)
+    check('status: reports a source whose file is gone', out['sources'][1]['exists'] is False)
 
     prior = os.path.join(tmp, 'prior')
     for rel in ('brands/acme/README.md', 'brands/acme/tokens.json', 'brands/acme/logos/mark.jpg', 'docs/session-handoff.md',
@@ -171,6 +170,8 @@ with tempfile.TemporaryDirectory() as tmp:
     kinds = {b['kind']: b['count'] for b in out['buckets']}
     check('inventory: buckets', kinds == {'brand-books': 2, 'logos': 1, 'fonts': 1, 'lessons-docs': 1, 'research-docs': 1,
                                           'audio': 1, 'source-code': 1, 'videos': 1, 'example-images': 1}, str(kinds))
+    rc, out, _ = run('inventory', prior, '--full')
+    check('inventory: --full lists every file', sum(len(b['files']) for b in out['buckets']) == out['files'])
     check('inventory: read-only', snapshot(prior) == before)
 
     pyc = [r for r, d, _ in os.walk(os.path.dirname(HERE)) if '__pycache__' in d]

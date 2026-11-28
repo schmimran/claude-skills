@@ -4,6 +4,8 @@
     video_frames.py probe <file>                         duration, size, fps, orientation, has_audio as JSON
     video_frames.py frames <file> --out <dir> [--count N] [--width W]
                                                          N evenly spaced stills (first and last included) and a contact sheet
+    video_frames.py still <file> --at SECONDS --out <new .png> [--crop X,Y,W,H]
+                                                         one full-resolution still, or a crop of it (a logo, a character)
 
 Never writes next to the video: stills go only into --out. Exit code 3 means ffmpeg or ffprobe is not installed.
 """
@@ -109,15 +111,49 @@ def frames(path, out, count=12, width=960):
                 note='Frames show picture only. Sound cannot be judged from them.')
 
 
+def still(path, at, out, crop=None):
+    info = probe(path)
+    dur = info['duration_seconds']
+    if not 0 <= at < dur:
+        raise Fail(f'--at must be between 0 and {dur} seconds')
+    if not out.lower().endswith('.png'):
+        raise Fail('--out must be a .png file')
+    if os.path.exists(out):
+        raise Fail(f'refusing to overwrite {out}')
+    vf = []
+    if crop:
+        try:
+            x, y, w, h = (int(n) for n in crop.split(','))
+        except ValueError:
+            raise Fail('--crop is X,Y,W,H in whole pixels')
+        if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > info['width'] or y + h > info['height']:
+            raise Fail(f'--crop must sit inside the {info["width"]}x{info["height"]} picture')
+        vf = ['-vf', f'format=rgb24,crop={w}:{h}:{x}:{y}']
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    p = subprocess.run([tool('ffmpeg'), '-n', '-loglevel', 'error', '-ss', f'{at}', '-i', path, '-frames:v', '1', *vf, out],
+                       capture_output=True, text=True)
+    if p.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) == 0:
+        raise Fail(f'ffmpeg pulled no still from {path} at {at}s: {p.stderr.strip()[:300]}')
+    return dict(file=os.path.abspath(out), source=info['file'], time_seconds=at, crop=crop,
+                note='Taken from compressed video: reference quality, colours approximate.')
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('probe'); p.add_argument('file')
     p = sub.add_parser('frames'); p.add_argument('file'); p.add_argument('--out', required=True)
     p.add_argument('--count', type=int, default=12); p.add_argument('--width', type=int, default=960)
+    p = sub.add_parser('still'); p.add_argument('file'); p.add_argument('--at', type=float, required=True)
+    p.add_argument('--out', required=True); p.add_argument('--crop')
     a = ap.parse_args(argv)
     try:
-        out = probe(a.file) if a.cmd == 'probe' else frames(a.file, a.out, a.count, a.width)
+        if a.cmd == 'probe':
+            out = probe(a.file)
+        elif a.cmd == 'frames':
+            out = frames(a.file, a.out, a.count, a.width)
+        else:
+            out = still(a.file, a.at, a.out, a.crop)
     except Fail as e:
         print(json.dumps(dict(error=str(e))), file=sys.stderr)
         return e.code

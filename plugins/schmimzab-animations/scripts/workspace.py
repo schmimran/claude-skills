@@ -5,9 +5,9 @@
     workspace.py init <dir> --brand "<name>"               scaffold a brand workspace
     workspace.py new-video <dir> <slug> [--title T] [--date YYYY-MM-DD]
     workspace.py set-phase <dir> <video-dir-name> <phase> <status>
-    workspace.py add-source <dir> <path-or-url> [--reference]   log (and copy) an artifact the owner supplied
+    workspace.py add-source <dir> <path-or-url>                 log an artifact the owner supplied (never copied)
     workspace.py source-read <dir> <id> "<note>"            mark a logged source as read
-    workspace.py inventory <dir>                           list prior-run material and where it would go
+    workspace.py inventory <dir> [--full]                  list a folder's material by kind (--full: every file)
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
 The layout and field meanings are documented in references/workspace-spec.md.
@@ -18,7 +18,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 
 SCHEMA = 1
@@ -113,7 +112,7 @@ BUCKETS = [
     ('research-docs', 'config/grounding/topics/', 'copy as a topic file, keeping sources'),
     ('audio', 'config/assets/audio/', 'copy chosen music and lead-ins; note which was chosen'),
     ('source-code', 'videos/<date>-<slug>/source/ or config/characters/<name>/', 'decide per file; engine copies are not needed'),
-    ('videos', 'videos/<date>-<slug>/final/', 'copy finals only'),
+    ('videos', '(read, not kept)', 'read the latest cut of each; extract stills and logos'),
     ('example-images', '(reference only)', 'storyboards, option sheets and key frames; copy only if still useful'),
     ('other', '(unclassified)', 'look before deciding'),
 ]
@@ -125,7 +124,6 @@ SOURCE_KINDS = [
     ('document', {'.pdf', '.md', '.txt', '.rtf', '.doc', '.docx', '.ppt', '.pptx', '.key', '.pages', '.html', '.htm', '.json', '.csv'}),
     ('font', {'.ttf', '.otf', '.woff', '.woff2'}),
 ]
-COPY_LIMIT_MB = 200.0
 
 
 def classify(rel):
@@ -157,7 +155,7 @@ def classify(rel):
     return 'other'
 
 
-def inventory(path):
+def inventory(path, full=False):
     found = {k: [] for k, _, _ in BUCKETS}
     total = 0
     for root, dirs, files in os.walk(path):
@@ -178,8 +176,10 @@ def inventory(path):
         if found[key]:
             buckets.append(dict(kind=key, count=len(found[key]), proposed_destination=dest, action=action,
                                 sample=found[key][:8]))
+            if full:
+                buckets[-1]['files'] = found[key]
     return dict(path=os.path.abspath(path), files=total, brands_found=sorted(set(brands)), buckets=buckets,
-                note='Inventory only. Nothing was copied. Copy a bucket only after the owner agrees.')
+                note='Inventory only. Nothing was copied. The command reads what it needs; anything kept in the workspace is extracted or agreed first.')
 
 
 def looks_like_prior_run(path):
@@ -266,7 +266,8 @@ def status(path):
     out['config'] = dict(present=present, missing=missing, unfilled=unfilled, brand_json_gaps=brand_gaps, counts=assets)
     try:
         out['sources'] = [dict(id=e.get('id'), kind=e.get('kind'), mode=e.get('mode'), origin=e.get('origin'),
-                               stored=e.get('stored'), read=bool(e.get('read')))
+                               exists=None if e.get('mode') == 'url' else os.path.exists(e.get('origin') or ''),
+                               read=bool(e.get('read')))
                           for e in load_sources(path)['sources']]
     except (ValueError, OSError, KeyError, AttributeError) as e:
         out['sources_error'] = f'config/sources/sources.json: {e}'
@@ -403,48 +404,34 @@ def sha256_of(path):
     return h.hexdigest()
 
 
-def add_source(path, src, reference=False, copy_limit_mb=COPY_LIMIT_MB):
+def add_source(path, src):
+    """Log an artifact by its path or link. The artifact is never copied, moved or changed."""
     ws = require_workspace(path)
     log = load_sources(ws)
     items = log.setdefault('sources', [])
     nid = max([e.get('id', 0) for e in items] or [0]) + 1
     src = src.strip()
+    entry = dict(id=nid, kind='website', mode='url', origin=src, size=None, sha256=None, added=today(), read=None, note='')
     if re.match(r'^https?://', src, re.I):
         for e in items:
             if e.get('origin') == src:
                 return dict(e, duplicate=True)
-        entry = dict(id=nid, kind='website', mode='url', origin=src, stored=None, size=None, sha256=None, added=today(), read=None, note='')
     else:
         real = os.path.realpath(os.path.expanduser(src))
         if not os.path.exists(real):
             raise Refuse(f'{src} does not exist')
-        sdir = os.path.realpath(os.path.join(ws, 'config', 'sources'))
-        if real == sdir or real.startswith(sdir + os.sep):
-            raise Refuse(f'{src} is already inside config/sources/')
+        entry.update(mode='reference', origin=real)
         if os.path.isdir(real):
             for e in items:
                 if e.get('origin') == real:
                     return dict(e, duplicate=True)
-            entry = dict(id=nid, kind='folder', mode='reference', origin=real, stored=None, size=None, sha256=None, added=today(), read=None,
-                         note='a folder is never copied; run inventory on it')
+            entry.update(kind='folder', note='run inventory on it, then log the files that are read')
         else:
-            digest, size = sha256_of(real), os.path.getsize(real)
+            digest = sha256_of(real)
             for e in items:
                 if e.get('sha256') == digest:
                     return dict(e, duplicate=True)
-            entry = dict(id=nid, kind=source_kind(real), mode='reference', origin=real, stored=None, size=size, sha256=digest, added=today(), read=None, note='')
-            too_big = size > copy_limit_mb * 1024 * 1024
-            if too_big:
-                entry['note'] = f'over {copy_limit_mb:g} MB; referenced, not copied'
-            if not reference and not too_big:
-                os.makedirs(sdir, exist_ok=True)
-                stem, ext = os.path.splitext(os.path.basename(real))
-                name, n = stem + ext, 1
-                while os.path.exists(os.path.join(sdir, name)) or name == 'sources.json':
-                    n += 1
-                    name = f'{stem}-{n}{ext}'
-                shutil.copy2(real, os.path.join(sdir, name))
-                entry.update(mode='copied', stored='config/sources/' + name)
+            entry.update(kind=source_kind(real), size=os.path.getsize(real), sha256=digest)
     items.append(entry)
     save_sources(ws, log)
     return entry
@@ -469,9 +456,8 @@ def main(argv=None):
     p = sub.add_parser('new-video'); p.add_argument('dir'); p.add_argument('slug')
     p.add_argument('--title'); p.add_argument('--date')
     p = sub.add_parser('set-phase'); p.add_argument('dir'); p.add_argument('video'); p.add_argument('phase'); p.add_argument('status')
-    p = sub.add_parser('inventory'); p.add_argument('dir')
+    p = sub.add_parser('inventory'); p.add_argument('dir'); p.add_argument('--full', action='store_true')
     p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
-    p.add_argument('--reference', action='store_true'); p.add_argument('--copy-limit-mb', type=float, default=COPY_LIMIT_MB)
     p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
     a = ap.parse_args(argv)
     try:
@@ -484,13 +470,13 @@ def main(argv=None):
         elif a.cmd == 'set-phase':
             out = set_phase(a.dir, a.video, a.phase, a.status)
         elif a.cmd == 'add-source':
-            out = add_source(a.dir, a.source, a.reference, a.copy_limit_mb)
+            out = add_source(a.dir, a.source)
         elif a.cmd == 'source-read':
             out = source_read(a.dir, a.id, a.note)
         else:
             if not os.path.isdir(a.dir):
                 raise Refuse(f'{a.dir} is not a directory')
-            out = inventory(a.dir)
+            out = inventory(a.dir, a.full)
     except Refuse as e:
         print(json.dumps(dict(error=str(e)), ensure_ascii=False), file=sys.stderr)
         return 2

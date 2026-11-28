@@ -10,8 +10,8 @@ A new brand needs one message with two parts: the brand's name, and what already
 
 Before reading anything, log each item with `workspace.py add-source <workspace> <path-or-url>`.
 
-- Files are copied to `config/sources/` and recorded in `config/sources/sources.json` with their origin, size and checksum. The original is never moved or changed.
-- Files over 200 MB, anything added with `--reference`, and folders are recorded but not copied.
+- Each item is recorded in `config/sources/sources.json` with its path or link, size and checksum. **Nothing is copied.** The original is read where it is and never moved or changed.
+- Once the facts and assets are extracted, the workspace must stand on its own: the owner may move or delete the originals. A source whose file is gone shows `exists: false` in `status`; ask for it again only if something still has to be read from it.
 - Links are recorded as they were given.
 - The same file or link twice is reported as a duplicate and not logged again.
 
@@ -53,11 +53,11 @@ A document that cannot be read with the tools available is reported as unread, w
 - Record whether each logo file looks like an original or a screenshot. Screenshots are reference only.
 - A picture of a person or character: record the few details that make the likeness. Do not identify a real person from their face; use the name the owner or the file supplies.
 
-Logos are also copied to `config/assets/logos/`; character and look references to `config/assets/reference/`.
+Logo files go to `config/assets/logos/`; character and look references to `config/assets/reference/`.
 
 ### Videos
 
-Run `video_frames.py probe <file>` for the measured facts, then `video_frames.py frames <file> --out <an empty temporary folder>` and look at the contact sheet and the individual stills.
+Run `video_frames.py probe <file>` for the measured facts, then `video_frames.py frames <file> --out <an empty temporary folder, one per video>` and look at the contact sheet and the individual stills. Stills are 960 px wide by default (`--width` changes it, `--count` the number). Use `video_frames.py still <file> --at <seconds> --out <file.png>` for full resolution, and around 1 to 2 seconds in when the first still catches an opening mid-fade.
 
 Measured (exact): orientation, resolution, length, frame rate, whether there is a sound track.
 
@@ -74,9 +74,26 @@ The reader cannot hear. Report that a video has sound and nothing more about it.
 
 If `video_frames.py` exits with code 3, ffmpeg is not installed: the video stays logged and is reported as unread.
 
-### A folder of prior-run material
+### A folder
 
-Run `workspace.py inventory <folder>` and route its contents as Phase 0 describes for a `prior-run` folder.
+Run `workspace.py inventory <folder> --full`, then choose. Read a representative set, not everything:
+
+| In the folder | Read |
+|---|---|
+| Videos | The latest cut of each video, in each orientation it has: the file in `final/`, otherwise the highest version number. Skip earlier drafts and music-option renders. |
+| Logos, brand books, tokens, documents | All of them |
+| Reference pictures | Those a character or look is based on |
+| Lessons documents | Distil what applies into `config/learnings.md`; never paste whole |
+| Audio, fonts, source code | Not read. Note what is there; copy a lead-in, chosen music or a font into `config/assets/` only if the owner agrees |
+
+Say which files were chosen and why a video's latest cut was judged so when there is no `final/` folder.
+
+### What to extract
+
+The sources are not kept, so take what later phases need while they are available:
+
+- a still of each opening and ending, and one showing each recurring character clearly, into `config/assets/reference/` (`video_frames.py still`);
+- the logo: the original file when one exists, otherwise a full-resolution crop from a video, into `config/assets/logos/`. A crop is reference only and listed in `unconfirmed`.
 
 ## What existing videos do and do not establish
 

@@ -20,6 +20,6 @@ Anything every video for this brand must do or avoid.
 | `grounding/` | Facts about the brand, the company, its people, and topics researched for videos |
 | `assets/` | Logos, fonts, audio (lead-ins, chosen music), reference pictures |
 | `characters/` | One folder per established character |
-| `sources/` | Material you supplied (documents, videos, logos), kept as given, with a log of what was taken from each |
+| `sources/` | A log of the material you supplied and what was taken from each. The files themselves are not kept |
 | `learnings.md` | Dated lessons from past runs |
 | `open-items.md` | Stand-in content and questions for the owner |

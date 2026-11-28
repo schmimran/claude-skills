@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.3.0).** The pipeline runs from an empty folder to an approved outline. Storyboards, animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
+**Status: in development (0.4.0).** The pipeline runs from an empty folder to an approved outline. Storyboards, animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
 
 ---
 
@@ -80,7 +80,7 @@ One folder per brand. Brands never share one.
     grounding/         brand.md, company.md, people.md, topics/<slug>.md
     assets/            logos/ fonts/ audio/ reference/
     characters/        one folder per established character
-    sources/           what you supplied, kept as given, with a log
+    sources/           a log of what you supplied (files are not copied)
   videos/<YYYY-MM-DD>-<slug>/
     state.json  brief.md  outline.md
     storyboard/ animatic/ source/ audio/ renders/ final/ variants/
@@ -97,7 +97,7 @@ The config fills in as videos need it. Nothing is asked up front beyond the bran
 | Logos and images | The mark described; colours read from SVG, or judged by eye from other images | SVG exact, others approximate |
 | Existing videos | Orientation, size, length, whether there is sound; from pulled stills: opening, ending, captions, characters, look | Measurements exact, everything seen approximate |
 
-Approximate values are recorded as unconfirmed until you confirm them. What an old video shows becomes a default to ask about, never a fixed rule. Your files are copied into `config/sources/` (files over 200 MB are only referenced) and the originals are never changed. Sound cannot be heard by the plugin, so music and voices in an existing video are left as questions for you.
+Approximate values are recorded as unconfirmed until you confirm them. What an old video shows becomes a default to ask about, never a fixed rule. Your files are read where they are: only a log and the extracted assets (logos, reference stills) go into the workspace, and the originals are never changed. Point it at a whole folder and it reads the latest cut of each video plus any logos and documents. Sound cannot be heard by the plugin, so music and voices in an existing video are left as questions for you.
 
 ### Decisions and their scope
 
@@ -128,8 +128,8 @@ Both scripts use only the Python standard library. `scripts/workspace.py` does t
 | `init <dir> --brand "<name>"` | Scaffolds a workspace. Refuses an existing workspace or any other non-empty folder. |
 | `new-video <dir> <slug>` | Creates a video folder with its state, brief and outline. |
 | `set-phase <dir> <video> <phase> <status>` | Updates one phase's status. |
-| `inventory <dir>` | Lists prior-run material by kind with a proposed destination. Writes nothing. |
-| `add-source <dir> <path-or-url>` | Logs an artifact you supplied and copies it into `config/sources/`. |
+| `inventory <dir> [--full]` | Lists a folder's material by kind with a proposed destination. Writes nothing. |
+| `add-source <dir> <path-or-url>` | Logs an artifact you supplied. Copies nothing. |
 | `source-read <dir> <id> "<note>"` | Marks a logged source as read. |
 
 `scripts/video_frames.py` reads existing videos:
@@ -138,6 +138,7 @@ Both scripts use only the Python standard library. `scripts/workspace.py` does t
 |---|---|
 | `probe <file>` | Length, size, orientation, frame rate, whether there is sound. |
 | `frames <file> --out <dir>` | Evenly spaced stills and a contact sheet. |
+| `still <file> --at <s> --out <png>` | One full-resolution still, or a crop of it with `--crop`. |
 
 ---
 
@@ -171,6 +172,6 @@ The second needs ffmpeg and skips without it.
 
 ## Limits
 
-- The pipeline stops after the outline in 0.3.0.
+- The pipeline stops after the outline in 0.4.0.
 - Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. When the animation phases exist, picture will be checked from pulled frames and sound by measurement, and every delivery will say so.

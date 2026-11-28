@@ -1,20 +1,21 @@
 # Motion guide
 
-How `scripts/animate.py` turns an approved sketch into a **silent motion test**: the sketch's scenes played to time, with transitions, fading captions and character movement. It is for judging pace, order and movement. It is not the animation storyboard or the first full draft: the look has not been refined, and there is no sound.
+How `scripts/animate.py` turns an approved sketch into a **motion test**: the sketch's scenes played to time, with transitions, fading captions and character movement, silent first and then with sound. It is for judging pace, order, movement and mood. It is not the animation storyboard or the first full draft: the look has not been refined.
 
-It needs the drawing environment (see [engine-guide.md](engine-guide.md)) and `ffmpeg` on `PATH`. Ask before installing either.
+It needs the drawing environment (see [engine-guide.md](engine-guide.md), which includes the sound packages) and `ffmpeg` on `PATH`. Ask before installing either.
 
 ## Order of work
 
 1. `animate.py init <workspace> <video>` copies the latest sketch version's scenes to `source/scenes.py` and writes `source/timeline.json` from each beat's `time` ("4-9 s"). `--sketch N` picks another version; use the one the owner approved. It never overwrites.
-2. `animate.py check <workspace> <video>` draws the middle of every scene and reports layout faults and captions that show for under 3 s.
+2. `animate.py check <workspace> <video>` draws the end of every scene, where everything has arrived, and reports layout faults and captions that show for under 3 s.
 3. `animate.py render <workspace> <video>` writes `renders/draft-v<N>/`: one film per format, one file per scene under `segments/`, copies of the scenes and timeline, and `report.json`.
 4. **Check the film itself.** Pull stills with `video_frames.py frames`, and `still` at a transition or two. Frames show picture only; nobody has watched it play, so say so.
-5. **Present** the films with their length, that they are silent, what is rough, and what stays to be built.
+5. **Present** the films with their length, what is rough, and what stays to be built.
+6. **Sound**, once the picture is worth hearing it on: see "Sound" below.
 
 ## The timeline
 
-`source/timeline.json` is the one place timing lives. Later sound work reads the same file; never keep a second copy of scene lengths.
+`source/timeline.json` is the one place timing lives. Sound reads the same file; never keep a second copy of scene lengths.
 
 ```json
 {
@@ -36,7 +37,7 @@ It needs the drawing environment (see [engine-guide.md](engine-guide.md)) and `f
 | `beat` | The beat number in `scenes.py` |
 | `transition` | `cut`, `dissolve`, `slide`, `wipe` or `iris`, happening in the scene's first moments over the one before. The first scene can only cut; later ones dissolve for 0.35 s unless set. |
 | `caption` | `in` and `out`, in seconds into the scene. Default: from the end of the transition to the end of the scene. |
-| `speech` | Who talks when: `who` (a character's folder name), `at` and `seconds` within the scene. Mouths follow it; beep voices will read the same entries. |
+| `speech` | Who talks when: `who` (a character's folder name), `at` and `seconds` within the scene. Mouths follow it; beep voices read the same entries. |
 
 Changing a beat's length moves everything after it and changes the film's length; the outline's times then change too.
 
@@ -74,6 +75,26 @@ animate.py render <workspace> <video> --only 4,7 --from 2
 ```
 
 renders beats 4 and 7, redraws any scene that transitions from them, and copies the rest from draft 2. It refuses when a copied scene's timing has changed. It **cannot** tell that the code, characters or brand behind a copied scene changed: use it only when the edit is confined to the listed beats, and render everything before presenting a draft as final.
+
+## Sound
+
+Everything is synthesised: original music, wordless beep voices, quiet effects. No samples, so no rights questions.
+
+1. `animate.py music <workspace> <video> --draft N` writes each music style as audio alone (`calm`, `bright`, `steady`). Send all of them and let the owner choose. Headless: use the choice in `source/sound.json`, else stop here.
+2. `animate.py sound <workspace> <video> --draft N --music calm` mixes and writes copies of the draft's films with sound, in `renders/draft-vN/sound-vM/`. Picture is copied, never re-encoded.
+3. Read `report.json`: peak, loudness (LUFS), how far the voices sit over the music while talking (aim 10 to 16 dB), and any issue.
+
+Voices follow the timeline's `speech`. Effects come from wipe, slide and iris transitions and from each `s.appear`. A character's voice pitch is derived from its name, or set with `voice_pitch` (a MIDI note, 36 to 84) in its `character.json`.
+
+`source/sound.json`, all optional:
+
+```json
+{"music": "calm", "energy": {"3": "low", "10": "high"}, "effects": true}
+```
+
+`energy` (`low`, `mid`, `high`) sets how full the music is during a beat; the first and last beats are `low` unless set. Changing sound settings needs only a new `sound` run. Changing the timeline needs a new render first, because sound follows the draft's own copy.
+
+**Nobody making the video can hear it.** Say so every time. The numbers show that levels and timing are in range, not that it sounds good.
 
 ## What the checks do not cover
 

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Make a silent moving draft from a video's scene file and timeline. Run with the plugin's Python environment.
+"""Make a moving draft from a video's scene file and timeline, then add sound to it. Run with the plugin's Python environment.
 
     animate.py init <workspace> <video> [--sketch N] [--formats ...]   source/ from a sketch version
     animate.py check <workspace> <video> [--formats ...]               timing and layout, nothing rendered
     animate.py render <workspace> <video> [--formats ...] [--look NAME] [--jobs N]
                       [--only 3,4 --from N]                            re-render some beats, reuse the rest of draft N
+    animate.py music <workspace> <video> --draft N                     each music style alone, to choose from
+    animate.py sound <workspace> <video> --draft N [--music NAME]      mix and add to copies of draft N's films
 
-Each render writes a new renders/draft-v<N>/ and never overwrites an earlier one.
+Every run writes a new numbered folder and never overwrites an earlier one.
 The scene file is Python and is executed: only run a file written for this workspace.
 Exit code 2 is a refusal; 3 means the drawing packages or ffmpeg are missing. See references/motion-guide.md.
 """
@@ -29,6 +31,7 @@ sys.path.insert(0, HERE)
 
 import storyboard as SB                             # noqa: E402  (exits 3 when the packages are missing)
 import skia                                         # noqa: E402
+from engine import characters as C                  # noqa: E402
 from engine.brand import Brand                      # noqa: E402
 from engine.draw import EngineError                 # noqa: E402
 from engine.film import Film                        # noqa: E402
@@ -122,7 +125,7 @@ def sample_frame(film, index, n):
 
 
 def check(workspace, video, formats=('landscape', 'portrait'), look=None):
-    """Draw the middle of every scene, to catch broken scenes and layout faults before a render."""
+    """Draw the end of every scene, to catch broken scenes and layout faults before a render."""
     check_formats(formats)
     ws, vdir = video_dir(workspace, video)
     brand = Brand.load(ws, look)
@@ -308,6 +311,162 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
                 sound=False, brand_warnings=report['brand_warnings'], issues=issues)
 
 
+def sound_tools():
+    try:
+        from engine import sound
+    except ImportError as e:
+        raise MissingTool(f'sound packages are missing in this Python ({e}). See references/engine-guide.md')
+    return sound
+
+
+def sound_settings(vdir):
+    """source/sound.json, all optional: {"music": "calm", "energy": {"3": "low"}, "effects": true}."""
+    path = os.path.join(vdir, 'source', 'sound.json')
+    if not os.path.exists(path):
+        return dict(music=None, energy={}, effects=True)
+    try:
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+        unknown = sorted(set(data) - {'music', 'energy', 'effects'})
+        energy = {int(k): v for k, v in (data.get('energy') or {}).items()}
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        raise EngineError(f'source/sound.json is not usable: {e}')
+    if unknown:
+        raise EngineError(f'source/sound.json has unknown settings: {", ".join(unknown)}')
+    if not isinstance(data.get('effects', True), bool):
+        raise EngineError('source/sound.json "effects" must be true or false')
+    return dict(music=data.get('music'), energy=energy, effects=data.get('effects', True))
+
+
+def loudness(ffmpeg, path):
+    p = subprocess.run([ffmpeg, '-nostdin', '-hide_banner', '-i', path, '-af', 'ebur128', '-f', 'null', '-'],
+                       capture_output=True, text=True)
+    found = re.findall(r'\bI:\s*(-?\d+(?:\.\d+)?) LUFS', p.stderr)
+    return float(found[-1]) if p.returncode == 0 and found else None
+
+
+def draft(workspace, video, number):
+    ws, vdir = video_dir(workspace, video)
+    folder = os.path.join('renders', f'{DRAFT}{number}')
+    try:
+        with open(os.path.join(vdir, folder, 'report.json'), encoding='utf-8') as fh:
+            report = json.load(fh)
+    except (OSError, ValueError):
+        raise EngineError(f'there is no finished draft {number}')
+    return ws, vdir, folder, report
+
+
+def new_folder(parent, prefix):
+    n = SB.next_version(parent, prefix)
+    out = os.path.join(parent, f'{prefix}{n}')
+    try:
+        os.makedirs(out + '.partial')
+    except FileExistsError:
+        raise EngineError(f'{out}.partial is left from an interrupted run; remove it first')
+    return n, out
+
+
+def music_options(workspace, video, number):
+    """Each music style alone, as audio, so one can be chosen before it goes on picture."""
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        raise MissingTool('ffmpeg is not on PATH')
+    S = sound_tools()
+    ws, vdir, folder, _ = draft(workspace, video, number)
+    settings = sound_settings(vdir)
+    try:
+        timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
+    except TimelineError as e:
+        raise EngineError(str(e))
+    parent = os.path.join(vdir, folder)
+    _, out = new_folder(parent, 'music-options-v')
+    partial = out + '.partial'
+    try:
+        options = []
+        for name, style in S.STYLES.items():
+            bed = S.music(timeline, name, settings['energy'])
+            bed = bed * (10 ** (-3 / 20) / max(abs(bed).max(), 1e-9))
+            wav = os.path.join(partial, f'music-{name}.wav')
+            S.save(wav, bed)
+            m4a = os.path.join(partial, f'music-{name}.m4a')
+            p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '192k', m4a],
+                               capture_output=True, text=True)
+            if p.returncode:
+                raise EngineError(f'ffmpeg could not encode {name}: {p.stderr[-400:]}')
+            os.unlink(wav)
+            options.append(dict(music=name, about=style['about'], file=f'music-{name}.m4a'))
+        os.rename(partial, out)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
+    rel = os.path.relpath(out, ws)
+    return dict(folder=rel, options=[dict(o, file=os.path.join(rel, o['file'])) for o in options])
+
+
+def add_sound(workspace, video, number, music=None):
+    """Mix sound for a finished draft and put it on a copy of each film. Picture is not re-encoded."""
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        raise MissingTool('ffmpeg is not on PATH')
+    S = sound_tools()
+    ws, vdir, folder, report = draft(workspace, video, number)
+    settings = sound_settings(vdir)
+    music = music or settings['music']
+    if music not in S.STYLES:
+        raise EngineError(f'choose the music with --music or in source/sound.json: {", ".join(S.STYLES)}')
+    brand = Brand.load(ws, report.get('look'))
+    film = load(vdir, brand, report['formats'][0], folder)      # the draft's own copies, so sound matches picture
+    timeline = film.timeline
+    cues = {}
+    for i, sc in enumerate(timeline.scenes):
+        last = sc.frames - 1
+        cues[sc.beat] = guarded(film, i, last, lambda: film.scene(i, last / timeline.fps)).cues
+    speakers = sorted({who for s in timeline.scenes for who in s.syllables})
+    pitches = {who: S.voice_pitch(who, C.load(ws, who)['voice_pitch']) for who in speakers}
+    bed = S.music(timeline, music, settings['energy'])
+    voice, spans = S.voices(timeline, pitches)
+    fx, effect_count = S.effects(timeline, cues if settings['effects'] else {})
+    if not settings['effects']:
+        fx, effect_count = fx * 0, 0
+    total, measured = S.mix(bed, voice, fx, spans)
+    parent = os.path.join(vdir, folder)
+    n, out = new_folder(parent, 'sound-v')
+    partial = out + '.partial'
+    try:
+        wav = os.path.join(partial, f'mix-{music}.wav')
+        S.save(wav, total)
+        films = []
+        for fmt in report['formats']:
+            picture = os.path.join(parent, f'{video}-{fmt}.mp4')
+            name = f'{video}-{fmt}-{music}.mp4'
+            p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', picture, '-i', wav,
+                                '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                                '-movflags', '+faststart', os.path.join(partial, name)], capture_output=True, text=True)
+            if p.returncode:
+                raise EngineError(f'ffmpeg could not add sound to the {fmt} film: {p.stderr[-400:]}')
+            films.append(name)
+        measured['loudness_lufs'] = loudness(ffmpeg, wav)
+        issues = []
+        if spans and not 10 <= measured['voice_over_music_db'] <= 16:
+            issues.append(f'voices sit {measured["voice_over_music_db"]} dB over the music; aim for 10 to 16')
+        if measured['loudness_lufs'] is None:
+            issues.append('loudness could not be measured')
+        elif not -22 <= measured['loudness_lufs'] <= -12:
+            issues.append(f'loudness is {measured["loudness_lufs"]} LUFS, outside -22 to -12')
+        result = dict(version=n, draft=number, music=music, energy=S.energies(timeline, settings['energy']),
+                      voices=pitches, effects=effect_count, seconds=timeline.seconds, measured=measured,
+                      films=films, issues=issues, heard=False)
+        with open(os.path.join(partial, 'report.json'), 'x', encoding='utf-8') as fh:
+            json.dump(result, fh, indent=2, ensure_ascii=False)
+            fh.write('\n')
+        os.rename(partial, out)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
+    rel = os.path.relpath(out, ws)
+    return dict(result, folder=rel, films=[os.path.join(rel, f) for f in films])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -316,10 +475,18 @@ def main(argv=None):
         p = sub.add_parser(name); p.add_argument('workspace'); p.add_argument('video')
         p.add_argument('--formats', default='landscape,portrait'); p.add_argument('--look')
     p.add_argument('--jobs', type=int); p.add_argument('--only'); p.add_argument('--from', dest='source', type=int)
+    for name in ('music', 'sound'):
+        q = sub.add_parser(name); q.add_argument('workspace'); q.add_argument('video')
+        q.add_argument('--draft', type=int, required=True)
+    q.add_argument('--music')
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'init':
             out = init(a.workspace, a.video, a.sketch)
+        elif a.cmd == 'music':
+            out = music_options(a.workspace, a.video, a.draft)
+        elif a.cmd == 'sound':
+            out = add_sound(a.workspace, a.video, a.draft, a.music)
         else:
             formats = [x.strip() for x in a.formats.split(',') if x.strip()]
             if a.cmd == 'check':

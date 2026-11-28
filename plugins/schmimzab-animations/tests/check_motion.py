@@ -287,6 +287,65 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f'render: a scene failing mid-render is named ({jobs} jobs)', rc == 2 and 'beat 3' in err and 'boom' in err, err)
         check(f'render: and leaves nothing behind ({jobs} jobs)', sorted(os.listdir(os.path.join(vdir, 'renders'))) == before)
 
+    # ---- sound
+    open(os.path.join(vdir, 'source', 'scenes.py'), 'w').write(SCENES + """
+def talker(s):
+    s.ground('#FF0000')
+    s.character('host', s.L.cx, s.L.ground)
+    with s.appear(1.0, 100, 100):
+        s.label('New', 200, 200)
+    s.caption('First caption.')
+BEATS[0]['draw'] = talker
+""")
+    json.dump(line({'beat': 1, 'seconds': 4, 'speech': [{'who': 'host', 'at': 0.5, 'seconds': 2}]},
+                   {'beat': 2, 'seconds': 3, 'transition': {'type': 'slide', 'seconds': 0.5}},
+                   {'beat': 3, 'seconds': 3}), open(tpath, 'w'))
+    rc, pic, err = run('animate.py', 'render', ws, video, '--formats', 'square', '--jobs', '1')
+    check('sound: fixture draft renders', rc == 0, err)
+    number = pic['folder'].rsplit('v', 1)[1]
+    ddir = os.path.join(ws, pic['folder'])
+
+    def picture_md5(path):
+        return subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-map', '0:v', '-c', 'copy', '-f', 'md5', '-'],
+                              capture_output=True, text=True).stdout
+
+    rc, out, err = run('animate.py', 'music', ws, video, '--draft', number)
+    check('music: one audio file per style', rc == 0 and len(out['options']) == 3
+          and all(os.path.getsize(os.path.join(ws, o['file'])) > 1000 for o in out['options']), err)
+    rc, _, err = run('animate.py', 'sound', ws, video, '--draft', number)
+    check('sound: music must be chosen', rc == 2 and 'choose the music' in err, err)
+    rc, out, err = run('animate.py', 'sound', ws, video, '--draft', number, '--music', 'calm')
+    check('sound: mixes', rc == 0, err)
+    if rc == 0:
+        m = out['measured']
+        check('sound: voices sit over the music', 12.5 <= m['voice_over_music_db'] <= 13.5, str(m))
+        check('sound: peaks stay under the ceiling', m['peak_dbfs'] <= -1.4, str(m))
+        check('sound: loudness measured', isinstance(m['loudness_lufs'], float), str(m))
+        check('sound: effects from the slide and the appearing label', out['effects'] == 2, str(out['effects']))
+        check('sound: says nobody has heard it', out['heard'] is False)
+        made = os.path.join(ws, out['films'][0])
+        silent = os.path.join(ddir, f'{video}-square.mp4')
+        check('sound: picture is copied, not re-encoded', picture_md5(made) == picture_md5(silent))
+        probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,duration', '-of', 'json', made],
+                               capture_output=True, text=True)
+        streams = {s['codec_type']: float(s['duration']) for s in json.loads(probe.stdout)['streams']}
+        check('sound: audio and picture are the same length', abs(streams['audio'] - streams['video']) < 0.05, str(streams))
+        json.dump({'music': 'bright', 'energy': {'2': 'high'}, 'effects': False}, open(os.path.join(vdir, 'source', 'sound.json'), 'w'))
+        rc, out2, err = run('animate.py', 'sound', ws, video, '--draft', number)
+        check('sound: settings file chooses music, energy and effects; a new version', rc == 0 and out2['music'] == 'bright'
+              and out2['energy'] == ['low', 'high', 'low'] and out2['effects'] == 0 and out2['version'] == 2, err)
+    for bad, word in (({'musik': 'calm'}, 'unknown settings'), ({'energy': {'9': 'low'}}, 'lacks'), ({'energy': {'1': 'loud'}}, 'energy must')):
+        json.dump(bad, open(os.path.join(vdir, 'source', 'sound.json'), 'w'))
+        rc, _, err = run('animate.py', 'sound', ws, video, '--draft', number, '--music', 'calm')
+        check(f'sound: refuses {list(bad)[0]} ({word})', rc == 2 and word in err and 'Traceback' not in err, err)
+    check('sound: failed runs leave no partial folder', not [n for n in os.listdir(ddir) if n.endswith('.partial')])
+    os.unlink(os.path.join(vdir, 'source', 'sound.json'))
+    json.dump({'name': 'Host', 'voice_pitch': 5}, open(os.path.join(cdir, 'character.json'), 'w'))
+    rc, _, err = run('animate.py', 'sound', ws, video, '--draft', number, '--music', 'calm')
+    check('sound: refuses a bad voice pitch', rc == 2 and 'voice_pitch' in err, err)
+    rc, _, err = run('animate.py', 'sound', ws, video, '--draft', '99', '--music', 'calm')
+    check('sound: refuses a missing draft', rc == 2 and 'no finished draft' in err, err)
+
     pyc = [r for r, _, _ in os.walk(os.path.dirname(HERE)) if '__pycache__' in r] + \
           [r for r, _, _ in os.walk(ws) if '__pycache__' in r]
     check('no __pycache__ left behind', not pyc, str(pyc))

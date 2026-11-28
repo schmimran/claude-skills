@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is in progress on `feature/schmimzab-motion`, not pushed. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is built (0.8.0) on `feature/schmimzab-motion`, committed locally, not pushed. Next: the owner watches and listens; then Slice 3. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -115,9 +115,11 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [ ] Not built in motion: walking, mood changes mid-scene, camera push-in or shake, characters turning
 - [ ] Owner to watch a draft: movement has been checked from still frames only
 - [x] One timeline source for picture (`engine/timeline.py` is stdlib-only so sound can read it)
-- [ ] Sound reads the same timeline
-- [ ] Sound: synth, beep voices, effects, section-aware music, ducking, mix, measurement report
-- [ ] Fixture film with sound
+- [x] Sound reads the same timeline
+- [x] 0.8.0: `engine/sound.py`, three music styles as options, beep voices, effects, per-beat energy, ducking, mix, measurement report; written fresh, not copied from the prior run
+- [ ] Owner to listen: sound has been judged only by measurement and a spectrogram
+- [ ] Not built in sound: voice moods, effects beyond transitions and arrivals, musical stops cut to actions
+- [x] Fixture film with sound (inside `check_motion.py`)
 
 ### Slice 3 (provisional): Phase 4
 - [ ] Option sheets: faces, outfits, palettes

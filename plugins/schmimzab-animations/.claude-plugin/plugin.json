@@ -1,7 +1,7 @@
 {
   "name": "schmimzab-animations",
-  "description": "Animated 2D explainer videos for websites and social — sets up a per-brand workspace from the brand's existing site, videos and documents, establishes ground truth, writes the video outline, draws a sketch storyboard and renders a silent animated motion test. Sound and later phases are in development.",
-  "version": "0.7.0",
+  "description": "Animated 2D explainer videos for websites and social — sets up a per-brand workspace from the brand's existing site, videos and documents, establishes ground truth, writes the video outline, draws a sketch storyboard and renders an animated motion test with synthesised music and voices. Later phases are in development.",
+  "version": "0.8.0",
   "author": {
     "name": "schmimran"
   }

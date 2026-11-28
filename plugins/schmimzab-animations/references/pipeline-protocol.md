@@ -16,7 +16,7 @@ The contract every phase follows. Layout and field names are in [workspace-spec.
 | 6 | Polish | draft approved | `final/` | the owner approves the release candidate |
 | 7 | Variants | final approved | `variants/` | the owner says which are needed |
 
-**Implemented in this version: Phases 0, 0b, 1, 2 and 3**, plus an optional silent motion test after an approved sketch, which is not a phase and changes no state. A run that reaches Phase 4 or later stops cleanly and says so.
+**Implemented in this version: Phases 0, 0b, 1, 2 and 3**, plus an optional motion test after an approved sketch, which is not a phase and changes no state. A run that reaches Phase 4 or later stops cleanly and says so.
 
 ## Entering at a phase
 

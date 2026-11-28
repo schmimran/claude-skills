@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.7.0).** The pipeline runs from an empty folder to a sketch storyboard, and an approved sketch can be rendered as a silent motion test. Refined animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
+**Status: in development (0.8.0).** The pipeline runs from an empty folder to a sketch storyboard, and an approved sketch can be rendered as a motion test with sound. The animation storyboard, a refined first draft, polish and variants are not built yet; the command says so and stops when it reaches them.
 
 ---
 
@@ -17,7 +17,7 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | 1 | Ground truth | built | Lists the gaps *this video* needs, reads the brand's own site (exact colours and fonts from the live CSS, wording, process), researches the topic with citations, and records everything with its source. |
 | 2 | Outline | built | Writes themes, a structure, and a beat table (time, beat, caption, what we see). Open questions sit inside the outline, each with a proposed default. |
 | 3 | Sketch storyboard | built | Draws one still per beat in each format with the brand's colours, fonts and characters, and flags text that does not fit. |
-| after 3 | Motion test | built | Optional. Plays the approved sketch to time in each format, with transitions, fading captions, things arriving on cue, and characters that gesture, blink and talk. Silent. |
+| after 3 | Motion test | built | Optional. Plays the approved sketch to time in each format, with transitions, fading captions, things arriving on cue, and characters that gesture, blink and talk. Then offers three music styles and mixes in the chosen one with beep voices and effects. |
 | 4 | Animation storyboard | planned | Refined stills, plus music options as audio. |
 | 5 | First full draft | planned | Animation with sound matched to each section; review rounds. |
 | 6 | Polish | planned | Timing and look edits, music check, release candidate. |
@@ -152,13 +152,15 @@ When a run contradicts the config, the command does what was asked and then asks
 
 Scene files, character settings and colour roles are described in [references/engine-guide.md](references/engine-guide.md).
 
-`scripts/animate.py` makes the silent motion test. It needs the drawing environment and `ffmpeg`:
+`scripts/animate.py` makes the motion test. It needs the drawing environment and `ffmpeg`:
 
 | Command | Does |
 |---|---|
 | `init <workspace> <video>` | Writes `source/scenes.py` and `source/timeline.json` from a sketch version. Never overwrites. |
 | `check <workspace> <video>` | Layout faults and short captions, without rendering. |
 | `render <workspace> <video>` | A new `renders/draft-v<N>/`: one film per format and one file per scene. `--only 4,7 --from 2` redraws some scenes and reuses the rest. |
+| `music <workspace> <video> --draft N` | Each music style as audio alone. |
+| `sound <workspace> <video> --draft N --music NAME` | Mixes music, voices and effects onto copies of a draft's films, with a measurement report. |
 
 The timeline format is in [references/motion-guide.md](references/motion-guide.md).
 
@@ -200,6 +202,6 @@ The second needs ffmpeg, the third the drawing environment, and the fourth both 
 
 ## Limits
 
-- The pipeline stops after the silent motion test in 0.7.0.
+- The pipeline stops after the motion test in 0.8.0.
 - Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. When the animation phases exist, picture will be checked from pulled frames and sound by measurement, and every delivery will say so.

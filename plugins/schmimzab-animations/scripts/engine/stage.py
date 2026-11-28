@@ -25,6 +25,7 @@ class Stage:
         self.held = []
         self.motion = motion                # the timeline's scene in a film, None for a still
         self.drawn_names = set()
+        self.cues = []                      # scene times at which something appears, for sound
         self.text_boxes = []            # (box, text) for the overlap check
         self.caption_boxes = []
         self.character_boxes = []
@@ -196,6 +197,7 @@ class Stage:
             raise EngineError("how must be 'pop', 'rise' or 'fade'")
         if self.motion is not None and at >= self.motion.end_seconds:
             self.issue(f'something is set to appear at {at:g} s, after the scene has ended')
+        self.cues.append(float(at))
         p = self.progress(at, seconds)
         if p >= 1:
             yield

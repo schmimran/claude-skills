@@ -193,11 +193,11 @@ plugins/
       check_page_downloads.py     # Real-Chromium run of the review page's download JavaScript with a stubbed `downloads` capability (cap / declined / no capability); run by check_fixtures.py (Playwright)
       fixtures/                   # Two approved Oct 31 posts, the Nov 5 Update companion, their calls, and an offline design-system snapshot (tests only)
     README.md                     # Plugin-specific documentation
-  schmimzab-animations/           # Plugin: animated 2D explainer videos — per-brand workspace set up from existing artifacts, ground truth, outline, sketch storyboard, silent motion test (sound and later phases not built yet)
+  schmimzab-animations/           # Plugin: animated 2D explainer videos — per-brand workspace set up from existing artifacts, ground truth, outline, sketch storyboard, motion test with sound (later phases not built yet)
     .claude-plugin/
       plugin.json                 # Plugin manifest
     commands/
-      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, optional silent motion test; stops cleanly at Phases 4-7
+      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, optional motion test; stops cleanly at Phases 4-7
     agents/
       schmimzab-researcher.md     # Phases 0b + 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
       schmimzab-artifact-reader.md # Phase 0b: reads local documents, logos, images and videos (via video_frames.py); tags every value exact or approximate; no web
@@ -209,21 +209,21 @@ plugins/
       outline-guide.md            # Themes → structure → beat table; captions; reading time; open questions live inside the outline
       engine-guide.md             # Drawing environment, colour roles, character settings, scene files, what the checks catch
       storyboard-guide.md         # Phase 3: from approved outline to a sketch the owner approves
-      motion-guide.md             # Silent motion test: timeline format, transitions, rendering, partial re-render
+      motion-guide.md             # Motion test: timeline format, transitions, movement, rendering, partial re-render, sound
       lessons-learned.md          # Brand-neutral rules from earlier videos: method, story, timing, characters, colour, layout, sound, delivery
       templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
     scripts/
       requirements.txt            # Pinned drawing/sound packages (venv outside the repo; SCHMIMZAB_ANIMATIONS_PYTHON)
       storyboard.py               # render (one still per beat + sheets, new version each run) | characters (sheet) (Skia)
-      animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) (Skia + ffmpeg)
-      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib; shared with sound later), film — brand data comes from the workspace
+      animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
+      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound (numpy/scipy) — brand data comes from the workspace
       workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read — never overwrites; status and inventory never write (stdlib)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
       check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
       check_video_frames.py       # Tests video_frames.py on clips it makes with ffmpeg; skips when ffmpeg is absent
       check_engine.py             # Tests the engine and storyboard.py on a made-up brand; skips without skia-python
-      check_motion.py             # Tests the timeline, film frames and animate.py; render tests skip without skia-python or ffmpeg
+      check_motion.py             # Tests the timeline, film frames, sound and animate.py; render tests skip without skia-python or ffmpeg
     README.md                     # Plugin-specific documentation
 ```
 

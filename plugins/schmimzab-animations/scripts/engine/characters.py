@@ -20,7 +20,7 @@ ARMS = ('down', 'hold', 'point', 'wave', 'raise', 'shrug')
 DEFAULTS = {
     'skin': '#E8B48C', 'hair': {'style': 'short', 'color': '#2F2420'}, 'beard': {'style': 'none', 'color': None},
     'glasses': False, 'top': {'style': 'shirt', 'color': '#6C8FC0', 'under': '#FFFFFF', 'tie': None},
-    'pants': '#2E3445', 'shoes': '#1E1E24', 'lanyard': None, 'badge': None,
+    'pants': '#2E3445', 'shoes': '#1E1E24', 'lanyard': None, 'badge': None, 'voice_pitch': None,
 }
 
 

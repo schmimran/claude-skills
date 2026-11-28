@@ -1,6 +1,6 @@
 ---
 name: schmimzab-animations
-description: Animated 2D explainer videos for a brand — set up its workspace, ground truth, outline, sketch storyboard and a silent motion test. Sound and later phases not built yet.
+description: Animated 2D explainer videos for a brand — set up its workspace, ground truth, outline, sketch storyboard and a motion test with sound. Later phases not built yet.
 argument-hint: "[workspace path] [--video <slug>] [--phase 0|1|2|3] [--headless] [what the video is about, and any links or files that show the brand]"
 disable-model-invocation: true
 ---
@@ -183,7 +183,7 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 ## Motion test (optional, after an approved sketch)
 
-A silent film of the approved sketch, for judging pace and order. Offer it once the sketch is approved, or make it when asked; headless runs make it only when the request asks for it. It needs `ffmpeg`. Read `${CLAUDE_PLUGIN_ROOT}/references/motion-guide.md` and follow it, using `<PY> -B <SZA_ROOT>/scripts/animate.py`. Say that it is silent, that nobody has watched it play, and that it is not the animation storyboard or a first draft: do not set the status of Phase 4 or 5.
+A film of the approved sketch with movement and synthesised sound, for judging pace, order and mood. Offer it once the sketch is approved, or make it when asked; headless runs make it only when the request asks for it. It needs `ffmpeg`. Read `${CLAUDE_PLUGIN_ROOT}/references/motion-guide.md` and follow it, using `<PY> -B <SZA_ROOT>/scripts/animate.py`. Show the silent film first, then offer the music styles as audio and add the chosen one. Say that nobody making it has watched or heard it, and that it is not the animation storyboard or a first draft: do not set the status of Phase 4 or 5.
 
 ## Phases 4 to 7 — not built yet
 

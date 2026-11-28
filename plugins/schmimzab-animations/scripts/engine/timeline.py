@@ -1,0 +1,148 @@
+"""The one place a film's timing lives. Picture reads it now; sound will read the same file.
+
+Standard library only, so anything can read it without the drawing packages.
+
+    {"version": 1, "fps": 30,
+     "scenes": [{"beat": 1, "seconds": 4},
+                {"beat": 2, "seconds": 5, "transition": {"type": "dissolve", "seconds": 0.5},
+                 "caption": {"in": 0.5, "out": 5}}]}
+
+Scenes play end to end, so the film's length is the sum of "seconds". A scene's transition happens in
+its own first moments, over the scene before it. "caption" times are seconds into the scene.
+"""
+import json
+import math
+
+FPS_CHOICES = (24, 25, 30, 50, 60)
+TRANSITIONS = ('cut', 'dissolve', 'slide')
+DEFAULT_TRANSITION = ('dissolve', 0.35)
+MIN_CAPTION_SECONDS = 3.0
+CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
+
+
+class TimelineError(ValueError):
+    pass
+
+
+class Scene:
+    def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out):
+        self.beat = beat
+        self.seconds = seconds
+        self.start_frame = start_frame
+        self.frames = frames
+        self.start = start_frame / fps
+        self.end_seconds = frames / fps
+        self.transition = kind
+        self.transition_frames = trans_frames
+        self.transition_seconds = trans_frames / fps
+        self.caption_in = cap_in
+        self.caption_out = cap_out
+
+    def caption_alpha(self, t):
+        """0 to 1 at t seconds into the scene. A caption that runs to the scene's end stays solid
+        there; the next scene's cut or transition takes it away."""
+        to_end = self.caption_out >= self.end_seconds - 1e-9
+        if t < self.caption_in or (t >= self.caption_out and not to_end):
+            return 0.0
+        a = min(1.0, (t - self.caption_in) / CAPTION_FADE_IN)
+        if not to_end:
+            a = min(a, (self.caption_out - t) / CAPTION_FADE_OUT)
+        return max(0.0, a)
+
+    def key(self):
+        """What a rendered segment of this scene depends on, besides the drawing code and brand."""
+        return [self.beat, self.start_frame, self.frames, self.transition, self.transition_frames,
+                round(self.caption_in, 4), round(self.caption_out, 4)]
+
+
+class Timeline:
+    def __init__(self, data):
+        if not isinstance(data, dict) or data.get('version') != 1:
+            raise TimelineError('the timeline must be an object with "version": 1')
+        _known(data, ('version', 'fps', 'scenes'), 'the timeline')
+        fps = data.get('fps', 30)
+        if fps not in FPS_CHOICES:
+            raise TimelineError(f'fps must be one of: {", ".join(map(str, FPS_CHOICES))}')
+        entries = data.get('scenes')
+        if not isinstance(entries, list) or not entries:
+            raise TimelineError('"scenes" must be a non-empty list')
+        self.fps = fps
+        self.scenes = []
+        seen = set()
+        elapsed, frame = 0.0, 0
+        for i, e in enumerate(entries):
+            if not isinstance(e, dict) or not isinstance(e.get('beat'), int):
+                raise TimelineError(f'scene {i + 1} needs a whole number "beat"')
+            beat = e['beat']
+            where = f'beat {beat}'
+            _known(e, ('beat', 'seconds', 'transition', 'caption'), where)
+            if beat in seen:
+                raise TimelineError(f'{where} appears twice')
+            seen.add(beat)
+            seconds = _number(e.get('seconds'), f'{where} "seconds"', 0.5, 600)
+            # round the running total, not each scene, so frame rounding never accumulates
+            elapsed += seconds
+            end = int(round(elapsed * fps))
+            frames, start, frame = end - frame, frame, end
+            kind, trans = self._transition(e.get('transition'), i, where)
+            trans_frames = int(round(trans * fps))
+            if trans_frames >= frames:
+                raise TimelineError(f'{where}: the transition is as long as the scene')
+            cap = e.get('caption') or {}
+            if not isinstance(cap, dict):
+                raise TimelineError(f'{where} "caption" must be an object')
+            _known(cap, ('in', 'out'), f'{where} caption')
+            cap_in = _number(cap.get('in', trans_frames / fps), f'{where} caption "in"', 0, seconds)
+            cap_out = _number(cap.get('out', frames / fps), f'{where} caption "out"', 0, seconds + 1 / fps)
+            if cap_out <= cap_in:
+                raise TimelineError(f'{where}: the caption ends before it starts')
+            self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out))
+        self.frames = frame
+        self.seconds = frame / fps
+
+    @staticmethod
+    def _transition(value, index, where):
+        if value is None:
+            return ('cut', 0.0) if index == 0 else DEFAULT_TRANSITION
+        if not isinstance(value, dict):
+            raise TimelineError(f'{where} "transition" must be an object')
+        _known(value, ('type', 'seconds'), f'{where} transition')
+        kind = value.get('type')
+        if kind not in TRANSITIONS:
+            raise TimelineError(f'{where}: transition type must be one of: {", ".join(TRANSITIONS)}')
+        if kind == 'cut':
+            return 'cut', 0.0
+        if index == 0:
+            raise TimelineError(f'{where} is first, so it has nothing to {kind} from')
+        return kind, _number(value.get('seconds', DEFAULT_TRANSITION[1]), f'{where} transition "seconds"', 0.1, 5)
+
+    @classmethod
+    def load(cls, path):
+        try:
+            with open(path, encoding='utf-8') as fh:
+                data = json.load(fh)
+        except FileNotFoundError:
+            raise TimelineError(f'no timeline at {path}')
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            raise TimelineError(f'the timeline is not readable JSON: {e}')
+        return cls(data)
+
+    def short_captions(self, beats_with_captions):
+        """Beats whose caption is fully visible for less than the minimum."""
+        out = []
+        for s in self.scenes:
+            if s.beat in beats_with_captions and s.caption_out - s.caption_in < MIN_CAPTION_SECONDS:
+                out.append((s.beat, round(s.caption_out - s.caption_in, 2)))
+        return out
+
+
+def _known(obj, keys, where):
+    unknown = sorted(set(obj) - set(keys))
+    if unknown:
+        raise TimelineError(f'{where} has unknown settings: {", ".join(unknown)}')
+
+
+def _number(v, what, lo, hi):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
+        raise TimelineError(f'{what} must be a number from {lo:g} to {hi:g}')
+    return float(v)

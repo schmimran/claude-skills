@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Next: Slice 2b (motion), planned with the owner before any edit, on a new branch from `integration`. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is in progress on `feature/schmimzab-motion`, not pushed. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -110,10 +110,12 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [ ] Phase 3 has only been run by hand; an installed-plugin run is still unexercised
 
 ### Slice 2b (provisional): motion
-- [ ] Timeline file, transitions, per-scene render, concat; character motion and mouths
-- [ ] One timeline source for picture and sound (no hand-kept mirror)
+- [x] 0.6.0: `source/timeline.json`, cut/dissolve/slide, caption fades, per-scene render and concat, `--only`/`--from` reuse, `animate.py`, `tests/check_motion.py`; silent Intune motion test rendered (about 17 s for 78 s in two formats, 4 workers)
+- [ ] 0.7.0: character motion (blinks, mouths, entrances, arm easing) and richer transitions
+- [x] One timeline source for picture (`engine/timeline.py` is stdlib-only so sound can read it)
+- [ ] Sound reads the same timeline
 - [ ] Sound: synth, beep voices, effects, section-aware music, ducking, mix, measurement report
-- [ ] Fixture film; record the render time
+- [ ] Fixture film with sound
 
 ### Slice 3 (provisional): Phase 4
 - [ ] Option sheets: faces, outfits, palettes
@@ -135,6 +137,14 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [ ] Final render bundle
 - [ ] Variants: orientations, resolutions, colours per platform
 - [ ] `--headless` contract and its clean-stop report
+
+### After the current build: video intake and characters from photos
+Deferred by the owner (2026-11-28) until the slices above are finished. Proposals only; plan with the owner first.
+- [ ] Ask once per video, before research and outline: style; what drives it (host, story, quick information); for a host or story, who appears (existing character, real people from photos, invented options). Brands can save answers as permanent or ask-each-run; headless uses saved defaults or stops
+- [ ] Characters from photos: the command runs the loop, an agent does each round (read photos, draw 3–4 labelled options, redraw from the owner's notes until approved)
+- [ ] Save to `config/characters/<name>/`: settings, approved character sheet, notes, consent. Photos are read in place; photos and likenesses never enter git. A saved character can be revised, keeping the old version
+- [ ] Undecided, likeness level: current settings only; more drawing parts (face shapes, builds, hair, glasses; recommended); or custom drawing code per person
+- [ ] To confirm: "style" means the visual look. The engine draws only the cut-out cartoon style
 
 ## Decisions log
 
@@ -159,6 +169,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | Stills first: engine and Phase 3 before motion and sound | The owner sees the look on a real outline soonest |
 | 2026-11-28 | The engine is rewritten, not copied; scenes are Python files in the video folder | Old code mixed one brand into the engine; scene functions are reused for animation |
 | 2026-11-28 | One adjustable character ships; a brand's characters are settings in its workspace. No fonts ship | Public repo; answers two open questions |
+| 2026-11-28 | Motion split: pipeline first, then character motion, then sound | Owner took the recommendation |
+| 2026-11-28 | Scenes play end to end and a transition sits in the new scene's first moments | The film's length and beat times stay the outline's; no overlap arithmetic for sound to mirror |
+| 2026-11-28 | The motion output is a "motion test", not Phase 4 or 5, and sets no phase status | Looks are still approved as stills before the real draft |
 | 2026-11-28 | Branch from and PR into `integration`; promote to `stage` in bulk by PR (replaces PRs straight into `stage`) | Owner's rule; settles the open question about the `integration` branch |
 
 ## Open questions

@@ -9,7 +9,7 @@ from .layout import Layout
 
 
 class Stage:
-    def __init__(self, brand, fmt, t=1.0):
+    def __init__(self, brand, fmt, t=1.0, hold_captions=False):
         self.brand = brand
         self.L = Layout(fmt)
         self.t = t                      # seconds into the beat; stills use a settled moment
@@ -17,6 +17,8 @@ class Stage:
         self.c = self.surface.getCanvas()
         self.issues = []
         self.captions = []
+        self.hold_captions = hold_captions  # a film draws captions itself, above transitions
+        self.held = []
         self.text_boxes = []            # (box, text) for the overlap check
         self.caption_boxes = []
         self.character_boxes = []
@@ -115,13 +117,33 @@ class Stage:
         lh = used * 1.3
         h = lh * len(lines) + used * 0.7
         cy = min(L.cap_y, L.H - h / 2 - 40)
-        D.rrect(self.c, L.cx - w / 2, cy - h / 2, w, h, min(h / 2, used * 0.75), self.color('caption_bar'))
-        for i, t in enumerate(lines):
-            T.draw(self.c, b, t, L.cx, cy + (i - (len(lines) - 1) / 2) * lh, 'display', used, self.color('caption_ink'))
         box = (L.cx - w / 2, cy - h / 2, w, h)
+        placed = (box, lines, used, cy, lh)
+        if self.hold_captions:
+            self.held.append(placed)
+        else:
+            self._draw_caption(self.c, placed)
         self.check_box(box, f'caption "{s}"')
         self.caption_boxes.append(box)
         return box
+
+    def draw_captions(self, canvas, alpha=1.0):
+        """Draw the captions held back by hold_captions, faded as one piece."""
+        if alpha <= 0 or not self.held:
+            return
+        if alpha < 1:
+            canvas.saveLayerAlpha(None, int(round(alpha * 255)))
+        for placed in self.held:
+            self._draw_caption(canvas, placed)
+        if alpha < 1:
+            canvas.restore()
+
+    def _draw_caption(self, canvas, placed):
+        (x, y, w, h), lines, used, cy, lh = placed
+        D.rrect(canvas, x, y, w, h, min(h / 2, used * 0.75), self.color('caption_bar'))
+        for i, t in enumerate(lines):
+            T.draw(canvas, self.brand, t, self.L.cx, cy + (i - (len(lines) - 1) / 2) * lh, 'display', used,
+                   self.color('caption_ink'))
 
     # ------------------------------------------------------------ characters
     def character(self, name, x, y, scale=None, **pose):

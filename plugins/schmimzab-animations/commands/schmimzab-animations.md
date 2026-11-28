@@ -1,6 +1,6 @@
 ---
 name: schmimzab-animations
-description: Animated 2D explainer videos for a brand — set up its workspace from existing material, establish ground truth, outline, and draw a sketch storyboard. Animation phases not built yet.
+description: Animated 2D explainer videos for a brand — set up its workspace, ground truth, outline, sketch storyboard and a silent motion test. Sound and later phases not built yet.
 argument-hint: "[workspace path] [--video <slug>] [--phase 0|1|2|3] [--headless] [what the video is about, and any links or files that show the brand]"
 disable-model-invocation: true
 ---
@@ -181,12 +181,16 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 7. **Iterate and gate.** A change to a beat or caption updates `outline.md` too. When the owner approves, run `set-phase ... 3-sketch-storyboard approved`. Headless: leave it `awaiting-approval`.
 
+## Motion test (optional, after an approved sketch)
+
+A silent film of the approved sketch, for judging pace and order. Offer it once the sketch is approved, or make it when asked; headless runs make it only when the request asks for it. It needs `ffmpeg`. Read `${CLAUDE_PLUGIN_ROOT}/references/motion-guide.md` and follow it, using `<PY> -B <SZA_ROOT>/scripts/animate.py`. Say that it is silent, that nobody has watched it play, and that it is not the animation storyboard or a first draft: do not set the status of Phase 4 or 5.
+
 ## Phases 4 to 7 — not built yet
 
 Animation storyboard and music options, first full draft, polish, and variants are not implemented in this version. When the run reaches Phase 4, or is started with a `--phase` above 3:
 
 1. Say plainly that this version stops after the sketch storyboard.
-2. Do not animate, compose or render video, and do not improvise those phases.
+2. Beyond the motion test above, do not animate, compose or render video, and do not improvise those phases.
 3. End with the report below.
 
 ## Ending the run

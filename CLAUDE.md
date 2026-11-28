@@ -193,6 +193,14 @@ plugins/
       check_page_downloads.py     # Real-Chromium run of the review page's download JavaScript with a stubbed `downloads` capability (cap / declined / no capability); run by check_fixtures.py (Playwright)
       fixtures/                   # Two approved Oct 31 posts, the Nov 5 Update companion, their calls, and an offline design-system snapshot (tests only)
     README.md                     # Plugin-specific documentation
+  schmimzab-animations/           # Plugin: Schmimzab animations — scaffold only (0.1.0); pipeline not yet defined
+    .claude-plugin/
+      plugin.json                 # Plugin manifest
+    commands/
+      schmimzab-animations.md     # Stub command — reports "not implemented" and stops
+    agents/                       # Empty (.gitkeep) — agents to be defined
+    references/                   # Empty (.gitkeep) — reference docs to be defined
+    README.md                     # Plugin-specific documentation
 ```
 
 Each plugin lives under `plugins/<name>/` and is independently installable. Plugins use the **commands + agents** pattern: commands are user-invocable orchestrators, agents are specialized workers launched by commands.
@@ -352,6 +360,7 @@ claude --plugin-dir /path/to/claude-skills/plugins/feature-creator
 | bug-sweeper | Files issues with `bug`, `bug - ready for claude`, and one of the severity labels (`bug - high|medium|low`) — all defined in feature-creator's set; bug-sweeper does not introduce its own labels |
 | security-scanner | Security state machine (its own, shared with no other plugin): `security`, `security - ready for claude`, `security - suppressed`, `security - human review` |
 | dead-air | None — it reads and writes Airtable, not GitHub Issues. Its base, table and field IDs and its artifact URLs live in the private project doc `dead-air/settings/config.md` and must never be committed to this public repo. |
+| schmimzab-animations | None yet — scaffold only (0.1.0). |
 
 Where label names are shared across plugins (notably `feature - ready for claude` and the entire `bug - *` set), the colors and descriptions in feature-creator's README are canonical — use those when creating labels.
 

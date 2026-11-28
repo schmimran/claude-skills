@@ -104,7 +104,8 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] Owner approved `skia-python`, `numpy`, `scipy` in `~/.schmimzab/venv` (`SCHMIMZAB_ANIMATIONS_PYTHON`), Python 3.12.14 via `uv`; versions pinned in `scripts/requirements.txt`
 - [x] `scripts/engine/`: draw, layout, brand (roles, named looks, fonts, logo), text and captions, stage checks, one adjustable character
 - [x] `scripts/storyboard.py`, `tests/check_engine.py`, engine and storyboard guides, Phase 3 in the command
-- [ ] Intune sketch storyboard reviewed by the owner (the live test of Phase 3)
+- [x] Intune sketch storyboard reviewed and approved by the owner (v2, 2026-11-28)
+- [ ] Phase 3 has only been run by hand; an installed-plugin run is still unexercised
 
 ### Slice 2b (provisional): motion
 - [ ] Timeline file, transitions, per-scene render, concat; character motion and mouths

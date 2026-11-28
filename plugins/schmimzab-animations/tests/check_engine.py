@@ -140,6 +140,12 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, out2, _ = run('storyboard.py', 'characters', ws)
     check('characters: a second sheet does not overwrite', rc == 0 and out2['file'] != out['file'])
 
+    s = Stage(b, 'landscape')
+    s.character('host', 960, 900)
+    s.text('Across the face', 960, 470, 50, 'ink')
+    s.overlaps()
+    check('stage: text over a face is reported', any('covers the face of host' in i for i in s.issues), str(s.issues))
+
     # ---- storyboard
     vdir = os.path.join(ws, 'videos', video)
     open(os.path.join(vdir, 'storyboard', 'sketch.py'), 'w').write(SCENES)

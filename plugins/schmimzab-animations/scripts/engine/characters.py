@@ -239,7 +239,9 @@ def _head(c, p, skin, skin_dk, hair, ink, face, mood, talk, blink):
 
 def _hair_back(c, style, hx, hy, col):
     if style == 'long':
-        D.rrect(c, hx - 118, hy - 92, 236, 240, 96, col)
+        D.rrect(c, hx - 118, hy - 92, 236, 160, 80, col)
+        for side in (-1, 1):        # locks either side of the neck, so hair never reads as a beard
+            D.rrect(c, hx + side * 86 - 32, hy - 20, 64, 168, 30, col)
     elif style == 'bob':
         D.rrect(c, hx - 116, hy - 98, 232, 190, 90, col)
     elif style == 'bun':

@@ -170,6 +170,8 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 
 - 2026-11-28 (engine): the live-test brand's films were not made with the prior-run engine, so its characters and sets could not be ported; they are rebuilt from reference stills.
 - 2026-11-28 (engine): current numpy and scipy need Python 3.12; the system Python is 3.9.6.
+- 2026-11-28 (first sketch): looking at the sheets found two faults the checks missed, long hair reading as a beard and a panel over faces; the second is now checked (0.5.1). Layout overlaps between props, and a label near a head, still need eyes.
+- 2026-11-28 (first sketch): about 380 lines of scene code for 12 beats in two formats. Shared scene helpers (room, split phone) may belong in the engine if a second video repeats them.
 - 2026-11-28 (live test): handing over a whole folder of videos is the natural first move; 0.3.0 sent it down the prior-run route and read nothing.
 - 2026-11-28 (live test): a brand's site and its videos can disagree completely (palette, fonts, tagline).
 - 2026-11-28 (live test): three agents used about 500k tokens (reader 150k, brand 160k with 94 pages, topic 190k with 26 findings). Check whether the new limits hold.

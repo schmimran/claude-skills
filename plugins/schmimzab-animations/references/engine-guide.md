@@ -120,4 +120,4 @@ Write every position with `s.L.P(...)` where the formats differ. Portrait is not
 
 ## What the checks catch
 
-`report.json` and the command output list, per beat and format: text that shrank or is too small, captions that do not fit in two lines, text or a head leaving the frame, captions covering text or a head, and enlarged images. The checks only see what goes through the stage helpers. Shapes drawn directly on the canvas, overlaps between other things, and whether a picture reads well are found by looking.
+`report.json` and the command output list, per beat and format: text that shrank or is too small, captions that do not fit in two lines, text or a head leaving the frame, captions covering text or a head, text over a face, and enlarged images. The checks only see what goes through the stage helpers. Shapes drawn directly on the canvas, overlaps between other things, and whether a picture reads well are found by looking.

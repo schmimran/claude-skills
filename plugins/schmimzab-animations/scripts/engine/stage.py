@@ -133,7 +133,11 @@ class Stage:
         self.character_boxes.append((head, name))
 
     def overlaps(self):
-        """Report text or faces hidden behind a caption bar. Run after the whole beat is drawn."""
+        """Report text or faces hidden behind a caption bar, and text over a face. Run after the whole beat is drawn."""
+        for box, s in self.text_boxes:
+            for head, name in self.character_boxes:
+                if _hit(box, _inner(head)):
+                    self.issue(f'text "{s}" covers the face of {name}')
         for cap in self.caption_boxes:
             for box, s in self.text_boxes:
                 if _hit(cap, box):
@@ -166,6 +170,12 @@ class Stage:
             raise EngineError('the brand has neither a logo nor a name')
         name = self.brand.lines[0] if self.brand.lines else self.brand.name
         return self.text(name, cx, cy, w * 0.2, col, maxw=w)
+
+
+def _inner(box):
+    """The face itself, inside the head box."""
+    x, y, w, h = box
+    return (x + w * 0.15, y + h * 0.2, w * 0.7, h * 0.65)
 
 
 def _hit(a, b):

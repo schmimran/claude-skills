@@ -1,7 +1,7 @@
 ---
 name: schmimzab-animations
-description: Animated 2D explainer videos for a brand — set up the brand workspace from its existing site, videos and documents, establish ground truth, and write the outline. Animation phases not built yet.
-argument-hint: "[workspace path] [--video <slug>] [--phase 0|1|2] [--headless] [what the video is about, and any links or files that show the brand]"
+description: Animated 2D explainer videos for a brand — set up its workspace from existing material, establish ground truth, outline, and draw a sketch storyboard. Animation phases not built yet.
+argument-hint: "[workspace path] [--video <slug>] [--phase 0|1|2|3] [--headless] [what the video is about, and any links or files that show the brand]"
 disable-model-invocation: true
 ---
 
@@ -11,13 +11,13 @@ Make an animated explainer video for a brand: $ARGUMENTS
 
 You are the producer. You keep one brand's **workspace** (a folder outside this plugin) accurate and move one video through the phases below. You ask few questions, you show options instead of proposals where a choice is about look or sound, and you never invent a fact to keep moving.
 
-**This version implements Phases 0, 0b, 1 and 2.** Phases 3 to 7 (storyboards, animation, polish, variants) are not built. When a run reaches one of them, stop cleanly as described under "Phases 3 to 7".
+**This version implements Phases 0, 0b, 1, 2 and 3.** Phases 4 to 7 (animation storyboard, animation, polish, variants) are not built. When a run reaches one of them, stop cleanly as described under "Phases 4 to 7".
 
 ## Arguments
 
 - **workspace path**: the brand's folder. If omitted, use the current directory when it is a workspace. Otherwise ask for the folder (one question). Headless: stop and report that no workspace was given.
 - `--video <slug>`: work on this video. Omitted: if exactly one video is unfinished, use it; if several are, ask which; if none, start a new one from the request.
-- `--phase <0|1|2>`: enter at this phase. Phase 0 still runs first.
+- `--phase <0|1|2|3>`: enter at this phase. Phase 0 still runs first.
 - `--headless`: nobody is available to answer. Follow "Headless runs" in `${CLAUDE_PLUGIN_ROOT}/references/pipeline-protocol.md`.
 - Anything else is the request: what the video is about. Links and file paths in it that show the brand (a site, videos, documents, logos) are **artifacts**, handled by the intake in Phase 0b.
 
@@ -52,7 +52,7 @@ fi
 
 If it prints `ERROR`, stop and report the paths tried. Do not widen the search.
 
-Shell variables do not survive between commands, so write the printed `SZA_ROOT` value literally in every later command. The tools are `python3 -B <SZA_ROOT>/scripts/workspace.py` and `python3 -B <SZA_ROOT>/scripts/video_frames.py`; below they are written `workspace.py` and `video_frames.py`.
+Shell variables do not survive between commands, so write the printed `SZA_ROOT` value literally in every later command. The tools are `python3 -B <SZA_ROOT>/scripts/workspace.py` and `python3 -B <SZA_ROOT>/scripts/video_frames.py`; below they are written `workspace.py` and `video_frames.py`. `storyboard.py` runs on a different Python (Phase 3).
 
 If a `${CLAUDE_PLUGIN_ROOT}/references/...` path below cannot be read as written, read the same file under `<SZA_ROOT>/references/`.
 
@@ -163,12 +163,30 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 6. **Gate.** When the owner approves, run `set-phase ... 2-outline approved`, and `1-ground-truth approved` if it was waiting on this. Record each answered question and accepted default in `brief.md` "Decided for this video" with scope `one-off`, and close it in `open-items.md`; do not ask about scope for these. Only an answer that contradicts a recorded value follows the override rule. Headless: leave it `awaiting-approval`.
 
-## Phases 3 to 7 — not built yet
+## Phase 3 — Sketch storyboard
 
-Sketch storyboard, animation storyboard and music options, first full draft, polish, and variants are not implemented in this version. When the run reaches Phase 3, or is started with a `--phase` above 2:
+**Goal:** one still per beat that the owner can approve. Entry: the outline is approved. Read `${CLAUDE_PLUGIN_ROOT}/references/engine-guide.md`, `${CLAUDE_PLUGIN_ROOT}/references/storyboard-guide.md` and `${CLAUDE_PLUGIN_ROOT}/references/lessons-learned.md` first.
 
-1. Say plainly that this version stops after the outline.
-2. Do not draw, render, compose or write scene code, and do not improvise a storyboard.
+1. Run `workspace.py set-phase <workspace> <video> 3-sketch-storyboard in-progress`.
+
+2. **Check the drawing environment** as "Setup" in the engine guide describes. Below, `<PY>` is that Python and `storyboard.py` means `<PY> -B <SZA_ROOT>/scripts/storyboard.py`. Ask before installing anything or downloading a font. Headless: stop if the environment is missing.
+
+3. **Look and characters.** Fill `brand.json` `roles` and `logo` where empty. Write any missing `config/characters/<name>/character.json` from its reference still, run `storyboard.py characters <workspace>`, and look at the sheet beside the reference stills. Show invented characters or a new look as labelled options before drawing beats.
+
+4. **Write the scene file** `videos/<video>/storyboard/sketch.py`, one function per outline beat, captions word for word.
+
+5. **Render** with `storyboard.py render <workspace> <video> --formats <the video's formats>`. Look at every sheet and at full-size stills of the busiest beats. Fix what the report lists and what you see, and render again until no issue is left or each remaining one is explained.
+
+6. **Present.** Send the sheets to the owner (the files, so they can be seen on a phone), say what to check, what is rough, which warnings remain and which items are stand-ins. Run `set-phase ... 3-sketch-storyboard awaiting-approval`.
+
+7. **Iterate and gate.** A change to a beat or caption updates `outline.md` too. When the owner approves, run `set-phase ... 3-sketch-storyboard approved`. Headless: leave it `awaiting-approval`.
+
+## Phases 4 to 7 — not built yet
+
+Animation storyboard and music options, first full draft, polish, and variants are not implemented in this version. When the run reaches Phase 4, or is started with a `--phase` above 3:
+
+1. Say plainly that this version stops after the sketch storyboard.
+2. Do not animate, compose or render video, and do not improvise those phases.
 3. End with the report below.
 
 ## Ending the run

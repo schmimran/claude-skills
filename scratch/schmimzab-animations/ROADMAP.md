@@ -100,19 +100,20 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [ ] Not built: colour sampling from stills; automatic extra opening stills
 - [ ] Not exercised: documents, logo files, headless, the Phase 3 stop
 
-### Slice 2 (0.5.0, provisional): engine port
-- [ ] Owner approves `skia-python`, `numpy`, `scipy` in a venv outside the repo; decide the venv location and the env var that points at it
-- [ ] Confirm `skia-python` installs on this machine's Python (3.9.6 at the time of writing) or pick another interpreter
-- [ ] `scripts/engine/`: primitives, palette and brand loading from `brand.json`, layout with named formats, text fitting, captions
-- [ ] Renderer: timeline file, transitions, per-scene render, concat, stills and contact sheets
-- [ ] Sound: synth, beep voices from a dialogue schedule, effects, section-aware music, ducking, mix, measurement report
-- [ ] One timeline source for picture and sound (no hand-kept mirror)
-- [ ] Decide what generic characters and props ship with the plugin, if any, and where fonts come from
-- [ ] Fixture film and `tests/` runner; record the render time
+### Slice 2 (0.5.0): stills engine and sketch storyboard
+- [x] Owner approved `skia-python`, `numpy`, `scipy` in `~/.schmimzab/venv` (`SCHMIMZAB_ANIMATIONS_PYTHON`), Python 3.12.14 via `uv`; versions pinned in `scripts/requirements.txt`
+- [x] `scripts/engine/`: draw, layout, brand (roles, named looks, fonts, logo), text and captions, stage checks, one adjustable character
+- [x] `scripts/storyboard.py`, `tests/check_engine.py`, engine and storyboard guides, Phase 3 in the command
+- [ ] Intune sketch storyboard reviewed by the owner (the live test of Phase 3)
 
-### Slice 3 (provisional): Phases 3–4
-- [ ] Sketch storyboard sheet (cheap, both orientations when relevant)
-- [ ] Option sheets: characters, faces, outfits, palettes
+### Slice 2b (provisional): motion
+- [ ] Timeline file, transitions, per-scene render, concat; character motion and mouths
+- [ ] One timeline source for picture and sound (no hand-kept mirror)
+- [ ] Sound: synth, beep voices, effects, section-aware music, ducking, mix, measurement report
+- [ ] Fixture film; record the render time
+
+### Slice 3 (provisional): Phase 4
+- [ ] Option sheets: faces, outfits, palettes
 - [ ] Animation storyboard stills from real scene code
 - [ ] Two or three music options as audio files, unless the config fixes the music
 - [ ] Agents as needed (storyboarder, animator)
@@ -152,6 +153,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | Sources are not kept; the workspace holds extracted facts and assets only | Owner: copies waste space. Replaces the copy-into-`config/sources/` design |
 | 2026-11-28 | Earlier videos beat the website on all branding; other looks are stored by name | Owner's preference |
 | 2026-11-28 | Phase 1 and 2 share one approval when nothing blocks | The live run asked the same questions twice |
+| 2026-11-28 | Stills first: engine and Phase 3 before motion and sound | The owner sees the look on a real outline soonest |
+| 2026-11-28 | The engine is rewritten, not copied; scenes are Python files in the video folder | Old code mixed one brand into the engine; scene functions are reused for animation |
+| 2026-11-28 | One adjustable character ships; a brand's characters are settings in its workspace. No fonts ship | Public repo; answers two open questions |
 | 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
 
 ## Open questions
@@ -159,12 +163,13 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - Sibling brands that share one film (same scenes, different brand data): one workspace with brand variants, or two workspaces that share a video? Deferred to slice 2.
 - Where delivered work is presented for review (local files only, or a published review page)?
 - Whether spoken narration is ever in scope. The prior run used wordless beeps only.
-- Whether the plugin ships any stock characters and props, or every brand starts with its own.
 
 ## Learnings while building
 
 (Add dated notes here: things that surprised you, dead ends, and anything a later session would otherwise rediscover.)
 
+- 2026-11-28 (engine): the live-test brand's films were not made with the prior-run engine, so its characters and sets could not be ported; they are rebuilt from reference stills.
+- 2026-11-28 (engine): current numpy and scipy need Python 3.12; the system Python is 3.9.6.
 - 2026-11-28 (live test): handing over a whole folder of videos is the natural first move; 0.3.0 sent it down the prior-run route and read nothing.
 - 2026-11-28 (live test): a brand's site and its videos can disagree completely (palette, fonts, tagline).
 - 2026-11-28 (live test): three agents used about 500k tokens (reader 150k, brand 160k with 94 pages, topic 190k with 26 findings). Check whether the new limits hold.

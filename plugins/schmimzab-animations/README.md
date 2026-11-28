@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.4.0).** The pipeline runs from an empty folder to an approved outline. Storyboards, animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
+**Status: in development (0.5.0).** The pipeline runs from an empty folder to a sketch storyboard. Animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
 
 ---
 
@@ -16,7 +16,7 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | 0b | Set up a brand | built | For a missing or empty folder: asks once for the brand name and whatever already shows the brand (a website, existing videos, documents, logos), then fills the workspace from them. |
 | 1 | Ground truth | built | Lists the gaps *this video* needs, reads the brand's own site (exact colours and fonts from the live CSS, wording, process), researches the topic with citations, and records everything with its source. |
 | 2 | Outline | built | Writes themes, a structure, and a beat table (time, beat, caption, what we see). Open questions sit inside the outline, each with a proposed default. |
-| 3 | Sketch storyboard | planned | A cheap sketch for approval. |
+| 3 | Sketch storyboard | built | Draws one still per beat in each format with the brand's colours, fonts and characters, and flags text that does not fit. |
 | 4 | Animation storyboard | planned | Refined stills, plus music options as audio. |
 | 5 | First full draft | planned | Animation with sound matched to each section; review rounds. |
 | 6 | Polish | planned | Timing and look edits, music check, release candidate. |
@@ -58,7 +58,7 @@ It asks for the brand name and for anything that already shows the brand (earlie
 |---|---|
 | workspace path | The brand's folder. Defaults to the current directory when it is a workspace. |
 | `--video <slug>` | Which video to work on. |
-| `--phase <0\|1\|2>` | Enter at this phase. Phase 0 always runs first. |
+| `--phase <0\|1\|2\|3>` | Enter at this phase. Phase 0 always runs first. |
 | `--headless` | Nobody is available to answer: use recorded defaults, stop cleanly at anything that needs a person. |
 | anything else | What the video is about, plus any links or files that show the brand. |
 
@@ -120,7 +120,7 @@ When a run contradicts the config, the command does what was asked and then asks
 
 ## Scripts
 
-Both scripts use only the Python standard library. `scripts/workspace.py` does the scaffolding and state changes so they are the same every time:
+`workspace.py` and `video_frames.py` use only the Python standard library. `scripts/workspace.py` does the scaffolding and state changes so they are the same every time:
 
 | Command | Does |
 |---|---|
@@ -142,13 +142,22 @@ Both scripts use only the Python standard library. `scripts/workspace.py` does t
 
 ---
 
+`scripts/storyboard.py` draws with the engine in `scripts/engine/` and needs the drawing environment below:
+
+| Command | Does |
+|---|---|
+| `render <workspace> <video>` | One still per beat and a sheet per format, in a new `storyboard/sketch-v<N>/`. |
+| `characters <workspace>` | A sheet of the workspace's characters. |
+
+Scene files, character settings and colour roles are described in [references/engine-guide.md](references/engine-guide.md).
+
 ## Prerequisites
 
 - Python 3.9 or later on `PATH` as `python3`.
 - Web access for reading a brand's site and for research.
 - `ffmpeg` and `ffprobe`, only if you want existing videos read. Without them a video is logged and reported as unread.
 
-No Python packages to install in this version. The animation phases will add a Python environment (Skia, numpy, scipy).
+- For storyboards: Python 3.12 or later with `skia-python`, `numpy` and `scipy` (versions in `scripts/requirements.txt`), in `~/.schmimzab/venv` or wherever `SCHMIMZAB_ANIMATIONS_PYTHON` points. The command asks before installing. See [references/engine-guide.md](references/engine-guide.md).
 
 ## Labels
 
@@ -168,10 +177,14 @@ python3 -B plugins/schmimzab-animations/tests/check_workspace.py
 python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 ```
 
-The second needs ffmpeg and skips without it.
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_engine.py
+```
+
+The second needs ffmpeg and the third the drawing environment; each skips without it.
 
 ## Limits
 
-- The pipeline stops after the outline in 0.4.0.
+- The pipeline stops after the sketch storyboard in 0.5.0.
 - Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. When the animation phases exist, picture will be checked from pulled frames and sound by measurement, and every delivery will say so.

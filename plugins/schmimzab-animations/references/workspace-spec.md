@@ -50,7 +50,9 @@ Every scaffolded markdown file starts with the line `<!-- schmimzab:unfilled -->
 | `world_palette` | Colours made for the cartoon world (walls, floors, props) → hex. Never used as brand colours. |
 | `fonts` | `display`, `body`, `label` → font family or file name in `assets/fonts/`. |
 | `video_defaults` | One entry per recurring decision (below). |
-| `characters` | Names of folders under `characters/`. |
+| `characters` | Names of folders under `characters/`. Each holds a `character.json` ([engine-guide.md](engine-guide.md)). |
+| `roles` | Which colour is used for what: role → palette name or hex. The roles are listed in [engine-guide.md](engine-guide.md). A named look carries its own. |
+| `logo` | File name in `assets/logos/` that scenes draw. |
 | `looks` | Named alternative looks that differ from the top-level one, e.g. `{"website": {"palette": {}, "fonts": {}, "provenance": ""}}`. The top-level palette and fonts are the default; a named look is used only when the owner asks. |
 | `provenance` | Field or colour name → where the value came from and when. |
 | `unconfirmed` | Field or colour names not yet checked with the owner. |

@@ -97,8 +97,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] Brand research before topic research; agent page, finding and report limits; merge into filled grounding files
 - [x] One stop fewer: topic asked with the brand; Phase 1 flags join the outline
 - [x] Rerun intake on a fresh folder from the same source files and compare with the first workspace (2026-11-28)
-- [ ] From the rerun: name `still` in the artifact reader's steps; loosen its word limit; add "read from a frame" to its colour table; no upgrade path for a 0.3.0 workspace (migrated by hand)
-- [ ] `--plugin-dir` run: agent frontmatter (tools, model) and `${CLAUDE_PLUGIN_ROOT}` expansion are still unexercised
+- [x] From the rerun (0.8.2): `still` named in the artifact reader's steps; word limit loosened; "read from a frame" in its colour table (not re-run live)
+- [ ] No upgrade path for a 0.3.0 workspace (migrated by hand)
+- [ ] `--plugin-dir` run: agent frontmatter (tools, model) and `${CLAUDE_PLUGIN_ROOT}` expansion are still unexercised. Tried 2026-11-28: the command and both agents registered, then the nested CLI stopped at "Invalid API key"
 - [ ] Not built: colour sampling from stills; automatic extra opening stills
 - [ ] Not exercised: documents, logo files, headless, the Phase 3 stop
 

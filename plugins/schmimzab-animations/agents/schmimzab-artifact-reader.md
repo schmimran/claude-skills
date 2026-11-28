@@ -39,16 +39,16 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/artifact-intake-guide.md` before starting
 2. Read each artifact by kind, following the intake guide:
    - **Document:** read the text. If it cannot be read with your tools, report it as unread and say what format would work.
    - **Image:** look at it. For an SVG, read the file as text and take fill and stroke colours as exact.
-   - **Video:** run `python3 -B <PLUGIN ROOT>/scripts/video_frames.py probe <file>`, then `... frames <file> --out <temporary folder>`. Look at the contact sheet first, then the first and last stills and any still you need at full size. Exit code 3 means ffmpeg is missing: report the video as unread.
+   - **Video:** run `python3 -B <PLUGIN ROOT>/scripts/video_frames.py probe <file>`, then `... frames <file> --out <temporary folder>`. Look at the contact sheet first, then the first and last stills. Where you need full size, or a crop of a logo or small text, run `... still <file> --at <seconds> --out <new .png in that folder> [--crop X,Y,W,H]`. Exit code 3 means ffmpeg is missing: report the video as unread.
 3. Where two artifacts disagree (two different colours called the brand colour, two spellings of the name), report both with their sources. Do not pick one.
 4. Write the grounding files that the artifacts support. In a blank template, replace the template text under its heading and remove the first line (`<!-- schmimzab:unfilled -->`); in a filled file, merge. Mark each fact that is not exact with "(approximate)" or "(read from a frame)", and end each file with a `## Sources` list naming the artifacts by source id and file name, with the date. Names the launch prompt supplies may be recorded, labelled as owner-supplied. `people.md` is for real people only; leave it unfilled otherwise.
 
 ## Report
 
-Return, in this order. Tag every value **exact**, **read from a frame** or **approximate** (a descriptive block may be tagged once), and give the source id it came from. Keep the report under about 700 words: tables and short lines, minor figures in one line, two orientations of one video reported together. Where videos differ, say what most of them do.
+Return, in this order. Tag every value **exact**, **read from a frame** or **approximate** (a descriptive block may be tagged once), and give the source id it came from. Aim for about 800 words, and go over rather than drop a value or a conflict: tables and short lines, minor figures in one line, two orientations of one video reported together. Where videos differ, say what most of them do.
 
 1. **Identity**: name as written, display lines, tagline, web address, handles, location.
-2. **Colours**: a table of name, hex, where it is used, exact or approximate, source id.
+2. **Colours**: a table of name, hex, where it is used, the tag (exact, read from a frame or approximate), source id.
 3. **Fonts**: role, family, exact (stated in a document or file) or approximate (judged from shape), source id.
 4. **Voice**: real lines quoted from the artifacts, and a two-sentence description of the tone.
 5. **The mark**: description, and for each logo file whether it looks like an original or a screenshot.

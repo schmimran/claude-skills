@@ -1,0 +1,4 @@
+# Drawing (and, later, sound) dependencies. Python 3.12 or later. See references/engine-guide.md.
+numpy==2.5.5
+scipy==1.18.1
+skia-python==144.1

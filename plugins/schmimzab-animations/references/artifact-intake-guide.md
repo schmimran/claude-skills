@@ -1,0 +1,145 @@
+# Artifact intake guide
+
+How a brand's existing material becomes ground truth. Used when a new brand is scaffolded (Phase 0b) and whenever the owner hands over something new. General sourcing rules are in [ground-truth-guide.md](ground-truth-guide.md).
+
+## The ask
+
+A new brand needs one message: the brand's name and its short forms; what already shows the brand (links, files or a folder with a website, existing videos, documents, a brand guide, logos); and, only when the request names no video, what the first one is about. "None" is a complete answer. Do not follow up with a list of questions.
+
+## Log every artifact first (orchestrator)
+
+Before reading anything, log each item with `workspace.py add-source <workspace> <path-or-url>`.
+
+- Each item is recorded in `config/sources/sources.json` with its path or link, size and checksum. **Nothing is copied.** The original is read where it is and never moved or changed.
+- Once the facts and assets are extracted, the workspace must stand on its own: the owner may move or delete the originals. A source whose file is gone shows `exists: false` in `status`; ask for it again only if something still has to be read from it.
+- Links are recorded as they were given.
+- The same file or link twice is reported as a duplicate and not logged again.
+
+When an artifact has been read, mark it with `workspace.py source-read <workspace> <id> "<what was taken from it>"`.
+
+## What wins: earlier videos for branding
+
+For everything about **branding** (colours, fonts, logo treatment, tagline, voice, captions, opening and ending, characters, look), the brand's earlier videos come first. A website, document or logo file fills only what the videos do not show.
+
+- The videos' values go in `brand.json` `palette`, `world_palette`, `fonts` and the other top-level fields.
+- A different set from another source is kept whole as a named look: `looks.<name>` (for example `looks.website`), with its own provenance. It is used only when the owner asks for it.
+- A value from a video is still approximate. Winning does not make it confirmed. An exact value that plainly describes **the same colour or font** (a brand guide stating the hex of the colour seen) replaces the estimate.
+- Facts that are not branding (web address, handles, services, process, people) come from the best source: exact text beats pixels.
+- With no videos, the order is: brand guide or logo file, then website.
+- Mention a difference once, in the summary. Do not ask the owner to choose.
+
+## Exact, read from a frame, and approximate
+
+This distinction decides what may be used without the owner's confirmation.
+
+| | How the value was obtained | Examples | Recorded as |
+|---|---|---|---|
+| **Exact** | Read as text or measured | A hex colour in CSS or an SVG, a font name in a brand guide, a web address printed in a document, a video's resolution and length | The value, with its source |
+| **Read from a frame** | Legible text in a video or image | A web address or line on an end card | Verbatim, with its source, **and listed in `unconfirmed`** until a text source or the owner confirms it |
+| **Approximate** | Judged from pixels | A colour sampled from a logo image or a video frame, a font guessed from its shape, a character's look | The value, with its source, **and listed in `unconfirmed`** |
+
+Never present an approximate value as exact. A colour taken from a compressed video frame is a starting point, not the brand's colour.
+
+## Reading each kind
+
+### Website
+
+Launch `schmimzab-researcher` in `MODE: brand` with the link. With no video in progress, the gaps are the brand basics: name and display lines, web address, handles, colours, fonts, voice, and the process a customer goes through.
+
+### Documents
+
+Brand guides, decks, one-pagers, briefs, copy. Read the text and take:
+
+- the name exactly as written, and how it is broken into lines;
+- colours and fonts the document **states** (exact), and where it says each is used;
+- taglines, sign-offs, catch phrases, and real example lines that show the voice;
+- people, their roles, and anything said about how they should or should not be shown;
+- the process or offer, as steps.
+
+A document that cannot be read with the tools available is reported as unread, with a suggestion to supply it as PDF or text.
+
+### Images and logos
+
+- An SVG is text: read its fill and stroke colours as exact values.
+- For a raster image, describe the mark (shape, wording, arrangement) and name its colours approximately.
+- Record whether each logo file looks like an original or a screenshot. Screenshots are reference only.
+- A picture of a person or character: record the few details that make the likeness. Do not identify a real person from their face; use the name the owner or the file supplies.
+
+Logo files go to `config/assets/logos/`; character and look references to `config/assets/reference/`. The orchestrator does this; the reader only reports what to extract (file and time).
+
+### Videos
+
+Run `video_frames.py probe <file>` for the measured facts, then `video_frames.py frames <file> --out <an empty temporary folder, one per video>` and look at the contact sheet and the individual stills. Stills are 960 px wide by default (`--width` changes it, `--count` the number). Use `video_frames.py still <file> --at <seconds> --out <file.png>` for full resolution, and around 1 to 2 seconds in when the first still catches an opening mid-fade.
+
+Measured (exact): orientation, resolution, length, frame rate, whether there is a sound track.
+
+Seen in frames (approximate):
+
+- **Opening:** what the first second shows (a branded card, a lead-in, straight into a scene).
+- **Ending:** what the last frame shows: web address, handle, a line, a button.
+- **Captions:** whether they exist, their case, position and bar style.
+- **Characters:** who appears, and the details that distinguish each.
+- **Look:** drawing style, outlines, background, palette and its temperature.
+- **Pacing:** roughly how often the picture changes, judged from the spread of stills.
+
+The reader cannot hear. Report that a video has sound and nothing more about it. Music, voices and any audio lead-in are questions for the owner, noted in `open-items.md`.
+
+If `video_frames.py` exits with code 3, ffmpeg is not installed: the video stays logged and is reported as unread.
+
+### A folder
+
+Run `workspace.py inventory <folder> --full`, then choose. Read a representative set, not everything:
+
+| In the folder | Read |
+|---|---|
+| Videos | The latest cut of each video, in each orientation it has: the file in `final/`, otherwise the highest version number. Skip earlier drafts and music-option renders. |
+| Logos, brand books, tokens, documents | All of them |
+| Reference pictures | Those a character or look is based on |
+| Lessons documents | Distil what applies into `config/learnings.md`; never paste whole |
+| Audio, fonts, source code | Not read. Note what is there; copy a lead-in, chosen music or a font into `config/assets/` only if the owner agrees |
+
+Say which files were chosen and why a video's latest cut was judged so when there is no `final/` folder.
+
+### What to extract
+
+The sources are not kept, so take what later phases need while they are available:
+
+- a still of each opening and ending, and one showing each recurring character clearly, into `config/assets/reference/` (`video_frames.py still`);
+- the logo: the original file when one exists, otherwise a full-resolution crop from a video, into `config/assets/logos/`. A crop is reference only and listed in `unconfirmed`.
+
+## What existing videos do and do not establish (orchestrator)
+
+One existing video is evidence of what was done once, not a rule. Record what it shows as follows:
+
+| Observed | Recorded in `brand.json` `video_defaults` as |
+|---|---|
+| Orientation, length | `policy: ask-each-run`, with the observed value as `default` |
+| Opening card, end card | `policy: ask-each-run`, with a short description as `default` |
+| Sound present | `sound`: `policy: ask-each-run`, `default: true` |
+
+Never record an observed value as `permanent`. Only the owner makes a decision permanent.
+
+When videos differ, the `default` is what most of them do, and a tie goes to the highest version of the most recent one. For orientation, where a video made in both counts for both, the default may be a list. Note the variation in `style-guide.md`.
+
+## Where things go (orchestrator)
+
+| Extracted | Goes to |
+|---|---|
+| Name, lines, URL, handles, colours, fonts | `brand.json`, each with a `provenance` entry naming the artifact; another source's differing set under `looks` |
+| Approximate and read-from-a-frame values | the same place, plus `unconfirmed` |
+| Voice, look, captions, opening and ending, in words | `style-guide.md`, with the provenance table |
+| What the brand is and what the business does | `grounding/brand.md`, `grounding/company.md` |
+| People | `grounding/people.md` |
+| Established characters (including cartoon ones) | `style-guide.md` "Characters", and `brand.json` `characters` once a folder exists. `grounding/people.md` is for real people only and stays unfilled when none is known |
+| Things only the owner can settle | `open-items.md` |
+
+## The summary
+
+End intake with a short summary, not a questionnaire:
+
+1. what was established, and from which artifact;
+2. what is approximate and waiting for confirmation;
+3. what is still blank;
+4. anything that could not be read, and why.
+
+Blanks are filled later, when a video needs them.

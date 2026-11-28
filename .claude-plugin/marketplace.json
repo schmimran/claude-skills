@@ -66,6 +66,15 @@
       "author": {
         "name": "schmimran"
       }
+    },
+    {
+      "name": "schmimzab-animations",
+      "source": "./plugins/schmimzab-animations",
+      "description": "Animated 2D explainer videos for websites and social — sets up a per-brand workspace from the brand's existing site, videos and documents, establishes ground truth, writes the video outline and draws a sketch storyboard. Animation phases are in development.",
+      "version": "0.5.2",
+      "author": {
+        "name": "schmimran"
+      }
     }
   ]
 }

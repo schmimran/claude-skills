@@ -1,0 +1,136 @@
+# schmimzab-animations: build roadmap
+
+The working plan for building the plugin across sessions. **Start here.** Tick boxes as work lands, add to the decisions log, and commit this file with the work it records. Nothing in this file is settled forever: slices can be split or re-ordered.
+
+## Start here (new session)
+
+1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
+2. Branch: `feature/schmimzab-animations` (PRs go to `stage`). Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
+3. `scratch/schmimzab-animations/handoff/` holds the prior-run material if this clone has it (see `README.md` beside this file). If it is missing, the engine port cannot proceed from this clone.
+4. Sandbox for trying the plugin: an empty brand workspace folder outside the repo (the owner mounts it; so far `/Users/imran/schmimzab-output`).
+5. Find the first unticked box under "Slices" and plan from there.
+
+## What the tool is
+
+A marketing tool that makes animated 2D explainer videos (cut-out cartoon style) for websites and social media. One brand per workspace. It must be able to jump to a single phase, and an established brand must be able to run it headless with few inputs.
+
+## Durable design
+
+### Workspace (one per brand, outside this repo)
+
+```
+<workspace>/
+  config/
+    workspace.json     marker: schema version, brand name, dates
+    README.md          preferences and working notes
+    brand.json         names, lines, URL, handles, palette, fonts, defaults, decision policies
+    style-guide.md     colour, type, voice, video look, music guidance; provenance; unconfirmed
+    learnings.md       dated lessons from past runs
+    open-items.md      stand-ins and questions for the owner
+    grounding/         brand.md, company.md, people.md, topics/<slug>.md, with sources
+    assets/            logos/ fonts/ audio/ reference/
+    characters/<name>/ character sheet, reference stills, rig code
+  videos/<YYYY-MM-DD>-<slug>/
+    state.json         phase status
+    brief.md outline.md storyboard/ animatic/ source/ audio/ renders/ final/ variants/
+```
+
+### Phases
+
+| # | Phase | Output | Gate |
+|---|---|---|---|
+| 0 | Assess inputs | Status report | none |
+| 0b | Scaffold a brand | `config/` tree | brand name given |
+| 1 | Ground truth and research | `grounding/`, `style-guide.md`, `open-items.md` | gaps for this video closed or listed |
+| 2 | Outline, questions embedded | `outline.md` | owner approves the outline |
+| 3 | Sketch storyboard | `storyboard/` | owner approves the sketch |
+| 4 | Animation storyboard + music options | `animatic/`, audio options | owner approves stills and picks music |
+| 5 | First full draft, iterate, commit | `renders/`, `source/`, `audio/` | owner is happy with a draft |
+| 6 | Polish and release candidate | `final/` | owner approves, music confirmed |
+| 7 | Variants | `variants/` | owner says which are needed |
+
+### Rules that hold across phases
+
+- **Override scope.** When a run contradicts the config, record the answer as `permanent`, `one-off` or `ask-each-run`.
+- **Headless.** Uses `permanent` values and defaults; stops cleanly on anything that needs an answer.
+- **Few questions.** Ask only what the task at hand needs. Phase 2 questions live inside the outline.
+- **Stills before motion.** Every look decision is shown as labelled options before anything is animated.
+- **Captions carry the story.** Sound is a layer on top. Dialogue is wordless beeps with clear captions.
+- **Reading time.** Important points linger; nothing unimportant holds the viewer up.
+- **Limits of checking.** The maker cannot hear audio or watch playback. Picture is checked from pulled frames, sound by measurement, and every delivery says so.
+- **Public repo.** No brand, client or personal content in `plugins/` or in git.
+
+### Engine (to be ported)
+
+Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat and mux. From the prior run: one layout object carries every format, each scene renders to its own file, sound-only changes never re-render picture. To fix in the port: brands as data (`brand.json`) instead of a hard-coded table; characters out of the engine and into the workspace; one timeline file read by picture, dialogue, effects and music.
+
+## Slices
+
+### Step 0: scratch and roadmap
+- [x] `scratch/schmimzab-animations/` with `ROADMAP.md`, `README.md`, ignored `handoff/`
+- [x] `.gitignore` rule `scratch/*/handoff/`
+
+### Slice 1 (0.2.0): Phases 0, 0b, 1, 2. No new dependencies.
+- [ ] `scripts/workspace.py`: `status`, `init`, `new-video`, `import-handoff` (inventory only)
+- [ ] `references/templates/` for the scaffold
+- [ ] `tests/check_workspace.py`
+- [ ] `references/`: `workspace-spec.md`, `pipeline-protocol.md`, `ground-truth-guide.md`, `outline-guide.md`, `lessons-learned.md`
+- [ ] `commands/schmimzab-animations.md`: root resolution, arguments, Phases 0–2, clean stop for 3–7
+- [ ] `agents/schmimzab-researcher.md`: `MODE: brand` and `MODE: topic`
+- [ ] Version 0.2.0 in `plugin.json`, `marketplace.json`, root README; plugin README; `CLAUDE.md` tree and test command
+- [ ] Live run of Phases 0–2 with the owner against the empty sandbox workspace
+
+### Slice 2 (0.3.0, provisional): engine port
+- [ ] Owner approves `skia-python`, `numpy`, `scipy` in a venv outside the repo; decide the venv location and the env var that points at it
+- [ ] Confirm `skia-python` installs on this machine's Python (3.9.6 at the time of writing) or pick another interpreter
+- [ ] `scripts/engine/`: primitives, palette and brand loading from `brand.json`, layout with named formats, text fitting, captions
+- [ ] Renderer: timeline file, transitions, per-scene render, concat, stills and contact sheets
+- [ ] Sound: synth, beep voices from a dialogue schedule, effects, section-aware music, ducking, mix, measurement report
+- [ ] One timeline source for picture and sound (no hand-kept mirror)
+- [ ] Decide what generic characters and props ship with the plugin, if any, and where fonts come from
+- [ ] Fixture film and `tests/` runner; record the render time
+
+### Slice 3 (provisional): Phases 3–4
+- [ ] Sketch storyboard sheet (cheap, both orientations when relevant)
+- [ ] Option sheets: characters, faces, outfits, palettes
+- [ ] Animation storyboard stills from real scene code
+- [ ] Two or three music options as audio files, unless the config fixes the music
+- [ ] Agents as needed (storyboarder, animator)
+
+### Slice 4 (provisional): Phase 5
+- [ ] Scene code per video in `videos/<slug>/source/`
+- [ ] Dialogue schedule driving mouths and voices
+- [ ] Music arrangement that follows scene energy
+- [ ] Mechanical checks: caption dwell, reading rate, label overflow, frame-edge clipping, audio levels
+- [ ] Review rounds: frames from the finished file, what changed, rough spots, open items
+- [ ] Commit run output to the workspace; write new learnings and config updates with override scope
+
+### Slice 5 (provisional): Phases 6–7 and headless
+- [ ] Polish: retime, speed up, slow down, aesthetic edits without touching storyboards
+- [ ] Music check; three audio-only options on a non-specific change request
+- [ ] Final render bundle
+- [ ] Variants: orientations, resolutions, colours per platform
+- [ ] `--headless` contract and its clean-stop report
+
+## Decisions log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-28 | Port the Python + Skia engine from the prior run | Proven on three films; alternatives would mean re-proving the look |
+| 2026-11-28 | Local sessions only; no claude.ai fetch-by-tag mechanism | The workspace is a folder on disk; avoids a release-tag step per version |
+| 2026-11-28 | Slices are provisional after slice 1 | The owner does not want to be locked into a split |
+| 2026-11-28 | One command, phase-addressable, rather than one command per phase | "Zero in on a task" without a menu of commands; revisit if it grows unwieldy |
+| 2026-11-28 | One workspace per brand | Brands need to stay separate; config and grounding are per brand |
+| 2026-11-28 | Prior-run material lives in ignored `scratch/*/handoff/` | Public repo; the material names clients and people |
+| 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
+
+## Open questions
+
+- Sibling brands that share one film (same scenes, different brand data): one workspace with brand variants, or two workspaces that share a video? Deferred to slice 2.
+- Where delivered work is presented for review (local files only, or a published review page)?
+- Whether spoken narration is ever in scope. The prior run used wordless beeps only.
+- Whether the plugin ships any stock characters and props, or every brand starts with its own.
+
+## Learnings while building
+
+(Add dated notes here: things that surprised you, dead ends, and anything a later session would otherwise rediscover.)

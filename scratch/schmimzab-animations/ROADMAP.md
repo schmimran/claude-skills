@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is built and self-reviewed (0.8.1) on `feature/schmimzab-motion`, committed locally, not pushed. Next: the owner watches and listens; then Slice 3. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is built and self-reviewed (0.8.1) on `feature/schmimzab-motion`, committed locally, not pushed. The owner chose the calm music; no verdict on movement. Next: agree the shortest path to an MVP. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -65,6 +65,12 @@ A marketing tool that makes animated 2D explainer videos (cut-out cartoon style)
 ### Engine (to be ported)
 
 Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat and mux. From the prior run: one layout object carries every format, each scene renders to its own file, sound-only changes never re-render picture. To fix in the port: brands as data (`brand.json`) instead of a hard-coded table; characters out of the engine and into the workspace; one timeline file read by picture, dialogue, effects and music.
+
+## Current direction (owner, 2026-11-28)
+
+The goal is the plugin, not the test video; iteration on the Intune video has stopped. Reach a beta or MVP first: the plugin only has to be able to iterate to where a video needs to go. Then come back for targeted quality rounds, followed by a clean video build from scratch.
+
+- The owner is collecting notes for the second round. Known so far: unhappy with the quality of the characters and visuals. Details are deliberately left open; do not guess at them or start on them.
 
 ## Slices
 

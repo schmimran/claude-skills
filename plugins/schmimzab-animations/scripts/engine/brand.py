@@ -48,7 +48,12 @@ class Brand:
         missing = []
         for role, default in DEFAULT_ROLES.items():
             if role in roles:
-                self.roles[role] = None if roles[role] is None else self.color(roles[role])
+                value = roles[role]
+                if value is None and role != 'frame_bar':
+                    raise EngineError(f'colour role {role} cannot be null; only frame_bar can')
+                if value in DEFAULT_ROLES and value not in self.palette:
+                    raise EngineError(f'colour role {role} must name a palette colour or #RRGGBB, not the role {value!r}')
+                self.roles[role] = None if value is None else self.color(value)
             else:
                 self.roles[role] = None if default is None else rgb(default)
                 if default is not None:
@@ -66,7 +71,9 @@ class Brand:
         self.logo_path = None
         if logo:
             p = os.path.join(workspace, 'config', 'assets', 'logos', os.path.basename(logo))
-            if os.path.isfile(p):
+            if not logo.lower().endswith(('.png', '.jpg', '.jpeg')):
+                self.warnings.append(f'logo must be PNG or JPG, so the name is drawn as text: {logo}')
+            elif os.path.isfile(p):
                 self.logo_path = p
             else:
                 self.warnings.append(f'logo file not found in assets/logos: {logo}')

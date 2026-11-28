@@ -117,9 +117,11 @@ BUCKETS = [
     ('other', '(unclassified)', 'look before deciding'),
 ]
 IMG = {'.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif'}
+VIDEO_EXT = {'.mp4', '.mov', '.webm', '.m4v', '.avi', '.mkv'}
+AUDIO_EXT = {'.mp3', '.wav', '.m4a', '.aiff', '.flac', '.ogg'}
 SOURCE_KINDS = [
-    ('video', {'.mp4', '.mov', '.webm', '.m4v', '.avi', '.mkv'}),
-    ('audio', {'.mp3', '.wav', '.m4a', '.aiff', '.flac', '.ogg'}),
+    ('video', VIDEO_EXT),
+    ('audio', AUDIO_EXT),
     ('image', IMG | {'.heic', '.tif', '.tiff', '.bmp'}),
     ('document', {'.pdf', '.md', '.txt', '.rtf', '.doc', '.docx', '.ppt', '.pptx', '.key', '.pages', '.html', '.htm', '.json', '.csv'}),
     ('font', {'.ttf', '.otf', '.woff', '.woff2'}),
@@ -133,9 +135,9 @@ def classify(rel):
     parts = low.split('/')
     if ext in ('.ttf', '.otf', '.woff', '.woff2'):
         return 'fonts'
-    if ext in ('.mp4', '.mov', '.webm'):
+    if ext in VIDEO_EXT:
         return 'videos'
-    if ext in ('.mp3', '.wav', '.m4a', '.aiff', '.flac'):
+    if ext in AUDIO_EXT:
         return 'audio'
     if ext in ('.py', '.sh'):
         return 'source-code'

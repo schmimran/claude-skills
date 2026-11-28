@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.5.1).** The pipeline runs from an empty folder to a sketch storyboard. Animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
+**Status: in development (0.5.2).** The pipeline runs from an empty folder to a sketch storyboard. Animation, sound, polish and variants are not built yet; the command says so and stops when it reaches them.
 
 ---
 
@@ -185,6 +185,6 @@ The second needs ffmpeg and the third the drawing environment; each skips withou
 
 ## Limits
 
-- The pipeline stops after the sketch storyboard in 0.5.1.
+- The pipeline stops after the sketch storyboard in 0.5.2.
 - Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. When the animation phases exist, picture will be checked from pulled frames and sound by measurement, and every delivery will say so.

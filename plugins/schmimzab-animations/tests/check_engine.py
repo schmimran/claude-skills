@@ -101,6 +101,10 @@ with tempfile.TemporaryDirectory() as tmp:
     low = Brand(dict(data, roles={'caption_bar': '#FFFFFF', 'caption_ink': '#EEEEEE'}), ws)
     check('brand: low contrast is reported', any('low contrast' in w for w in low.warnings), str(low.warnings))
 
+    check('brand: an SVG logo falls back with a warning', (lambda x: x.logo_path is None and any('PNG or JPG' in w for w in x.warnings))(Brand(dict(data, logo='mark.svg'), ws)))
+    refuses('brand: null role', lambda: Brand(dict(data, roles={'ink': None}), ws), 'cannot be null')
+    refuses('brand: role naming a role', lambda: Brand(dict(data, roles={'ink': 'accent'}), ws), 'not the role')
+
     # ---- stage
     for fmt, size in (('landscape', (1920, 1080)), ('portrait', (1080, 1920)), ('square', (1080, 1080))):
         s = Stage(b, fmt)
@@ -173,6 +177,9 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, _, err = run('storyboard.py', 'render', ws, video, '--file', 'storyboard/broken.py')
     check('render: a failing beat is named', rc == 2 and 'beat 2' in err, err)
     check('render: a failed run leaves no version folder', sorted(os.listdir(os.path.join(vdir, 'storyboard'))) == sorted(before + ['broken.py']))
+    open(os.path.join(vdir, 'storyboard', 'syntax.py'), 'w').write('def (:\n')
+    rc, _, err = run('storyboard.py', 'render', ws, video, '--file', 'storyboard/syntax.py')
+    check('render: a scene file that will not load is refused', rc == 2 and 'failed to load' in err, err)
     outside = os.path.join(tmp, 'outside.py')
     open(outside, 'w').write(SCENES)
     rc, _, err = run('storyboard.py', 'render', ws, video, '--file', outside)

@@ -54,7 +54,10 @@ def load_beats(path):
     with open(path, encoding='utf-8') as fh:
         source = fh.read()
     ns = {'__name__': 'sketch', '__file__': path}
-    exec(compile(source, path, 'exec'), ns)
+    try:
+        exec(compile(source, path, 'exec'), ns)
+    except Exception:
+        raise EngineError('the scene file failed to load:\n' + traceback.format_exc(limit=-2))
     beats = ns.get('BEATS')
     if not isinstance(beats, list) or not beats:
         raise EngineError('the scene file must define BEATS, a non-empty list')

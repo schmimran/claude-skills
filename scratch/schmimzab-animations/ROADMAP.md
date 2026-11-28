@@ -4,10 +4,10 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.1 goes to `stage` by PR. Phases 0-3 built; Phase 3 approved on a real outline. Next: Slice 2b (motion), planned with the owner before any edit, on a new branch from `stage`. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.1 goes to `stage` by PR. Phases 0-3 built; Phase 3 approved on a real outline. Next: Slice 2b (motion), planned with the owner before any edit, on a new branch from `integration`. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
-2. Branch from `stage` (PRs go to `stage`). Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
+2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
 3. `scratch/schmimzab-animations/handoff/` holds the prior-run material if this clone has it (see `README.md` beside this file). If it is missing, the engine port cannot proceed from this clone.
 4. Sandbox for trying the plugin: an empty brand workspace folder outside the repo (the owner attaches it to the session).
 5. Find the first unticked box under "Slices" and plan from there.
@@ -81,7 +81,7 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] `agents/schmimzab-researcher.md`: `MODE: brand` and `MODE: topic`
 - [x] Version 0.2.0 in `plugin.json`, `marketplace.json`, root README; plugin README; `CLAUDE.md` tree and test command
 - [x] Live run of Phases 0–2 with the owner against the sandbox workspace (2026-11-28; orchestrated by hand, see slice 1c)
-- [ ] Pre-merge checklist from the global rules: `/simplify`, PR into `stage`, `/code-review`, `/security-review`
+- [x] 0.5.2 merged into `stage` by PR 66 (`/simplify` skipped; review and security check in one lighter pass)
 
 ### Slice 1b (0.3.0): Phase 0b learns from existing artifacts
 - [x] 0b asks once for the brand name and for links or files that show the brand
@@ -159,6 +159,7 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | Stills first: engine and Phase 3 before motion and sound | The owner sees the look on a real outline soonest |
 | 2026-11-28 | The engine is rewritten, not copied; scenes are Python files in the video folder | Old code mixed one brand into the engine; scene functions are reused for animation |
 | 2026-11-28 | One adjustable character ships; a brand's characters are settings in its workspace. No fonts ship | Public repo; answers two open questions |
+| 2026-11-28 | Branch from and PR into `integration`; promote to `stage` in bulk by PR (replaces PRs straight into `stage`) | Owner's rule; settles the open question about the `integration` branch |
 | 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
 
 ## Open questions

@@ -64,14 +64,14 @@ class Film:
         return stage
 
     def frame(self, index, n):
-        """Frame n of scene `index`. Returns (image, issues as (beat, message))."""
+        """Frame n of scene `index`. Returns (image, issues as (beat, message), this scene's appear cues)."""
         sc = self.timeline.scenes[index]
         t = n / self.timeline.fps
         cur = self.scene(index, t)
         issues = [(sc.beat, m) for m in cur.issues]
         if index == 0 or n >= sc.transition_frames:
             cur.draw_captions(cur.c, sc.caption_alpha(t))
-            return cur.surface.makeImageSnapshot(), issues
+            return cur.surface.makeImageSnapshot(), issues, cur.cues
         prev = self.timeline.scenes[index - 1]
         before_t = prev.frames / self.timeline.fps + t      # the earlier scene keeps playing underneath
         before = self.scene(index - 1, before_t)
@@ -84,4 +84,4 @@ class Film:
         if prev.caption_alpha(prev.frames / self.timeline.fps - 1 / self.timeline.fps) > 0:
             before.draw_captions(c, max(0.0, 1 - 2 * p))
         cur.draw_captions(c, sc.caption_alpha(t))
-        return out.makeImageSnapshot(), issues
+        return out.makeImageSnapshot(), issues, cur.cues

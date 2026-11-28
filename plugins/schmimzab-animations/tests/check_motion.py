@@ -81,6 +81,8 @@ def said(*entries):
     return line({'beat': 1, 'seconds': 4, 'speech': list(entries)})
 
 
+check('speech: may run to the end of a scene whose length rounds down',
+      len(Timeline(line({'beat': 1, 'seconds': 4.012, 'speech': [{'who': 'a', 'at': 0, 'seconds': 4.012}]})).scenes) == 1)
 refuses('speech: needs a speaker', said({'at': 0, 'seconds': 1}), 'needs "who"')
 refuses('speech: must end inside the scene', said({'who': 'a', 'at': 3, 'seconds': 2}), 'still talking')
 refuses('speech: one voice at a time', said({'who': 'a', 'at': 0, 'seconds': 2}, {'who': 'a', 'at': 1, 'seconds': 1}), 'at once')
@@ -270,6 +272,19 @@ with tempfile.TemporaryDirectory() as tmp:
         json.dump(data, open(tpath, 'w'))
         rc, _, err = run('animate.py', 'render', ws, video, '--formats', 'square', '--only', '2', '--from', '1')
         check('render: refuses to reuse a scene whose timing moved', rc == 2 and 'changed timing' in err, err)
+    # a reused scene keeps its warnings and cues
+    scenes_path = os.path.join(vdir, 'source', 'scenes.py')
+    original, timing = open(scenes_path).read(), open(tpath).read()
+    open(scenes_path, 'a').write("\ndef noisy(s):\n    s.text('x' * 90, 540, 300, 60, maxw=100)\n    with s.appear(0.2):\n        pass\nBEATS[0]['draw'] = noisy\n")
+    rc, full, err = run('animate.py', 'render', ws, video, '--formats', 'square', '--jobs', '1')
+    number = full['folder'].rsplit('v', 1)[1]
+    open(scenes_path, 'a').write("\ndef noisy2(s):\n    with s.appear(0.7):\n        pass\nBEATS[0]['draw'] = noisy2\n")
+    rc, part, err = run('animate.py', 'render', ws, video, '--formats', 'square', '--jobs', '1', '--only', '3', '--from', number)
+    rep = json.load(open(os.path.join(ws, part['folder'], 'report.json'))) if rc == 0 else {}
+    first = next((x for x in rep.get('segments', []) if x['beat'] == 1), {})
+    check('render: a reused scene keeps its warnings and cues', rc == 0 and first.get('cues') == [0.2]
+          and any(i['beat'] == 1 and 'too small' in i['issue'] for i in rep['issues']), err + str(first))
+    open(scenes_path, 'w').write(original)
     rc, _, err = run('animate.py', 'render', ws, video, '--only', '2')
     check('render: --only needs --from', rc == 2 and 'go together' in err, err)
     rc, _, err = run('animate.py', 'render', ws, video, '--jobs', '0')
@@ -334,7 +349,7 @@ BEATS[0]['draw'] = talker
         rc, out2, err = run('animate.py', 'sound', ws, video, '--draft', number)
         check('sound: settings file chooses music, energy and effects; a new version', rc == 0 and out2['music'] == 'bright'
               and out2['energy'] == ['low', 'high', 'low'] and out2['effects'] == 0 and out2['version'] == 2, err)
-    for bad, word in (({'musik': 'calm'}, 'unknown settings'), ({'energy': {'9': 'low'}}, 'lacks'), ({'energy': {'1': 'loud'}}, 'energy must')):
+    for bad, word in (({'music': ['calm']}, 'name of a style'), ({'musik': 'calm'}, 'unknown settings'), ({'energy': {'9': 'low'}}, 'lacks'), ({'energy': {'1': 'loud'}}, 'energy must')):
         json.dump(bad, open(os.path.join(vdir, 'source', 'sound.json'), 'w'))
         rc, _, err = run('animate.py', 'sound', ws, video, '--draft', number, '--music', 'calm')
         check(f'sound: refuses {list(bad)[0]} ({word})', rc == 2 and word in err and 'Traceback' not in err, err)

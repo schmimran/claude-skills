@@ -162,13 +162,14 @@ def render_segment(job):
     cmd = [ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgra',
            '-s', f'{size["W"]}x{size["H"]}', '-r', str(film.timeline.fps), '-i', '-', '-an',
            '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', out]
-    issues = {}
+    issues, cues = {}, set()
     began = time.time()
     with tempfile.TemporaryFile() as log:
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=log)
         try:
             for n in range(sc.frames):
-                img, found = sample_frame(film, index, n)
+                img, found, appearing = sample_frame(film, index, n)
+                cues.update(appearing)
                 for beat, message in found:
                     if beat == sc.beat:
                         issues[message] = True
@@ -183,7 +184,8 @@ def render_segment(job):
         if proc.wait() != 0:
             log.seek(0)
             raise EngineError(f'ffmpeg failed on beat {sc.beat} ({fmt}): {log.read().decode(errors="replace")[-600:]}')
-    return dict(format=fmt, index=index, beat=sc.beat, issues=list(issues), render_seconds=round(time.time() - began, 2))
+    return dict(format=fmt, index=index, beat=sc.beat, issues=list(issues), cues=sorted(cues),
+                render_seconds=round(time.time() - began, 2))
 
 
 def concat(ffmpeg, files, out):
@@ -231,7 +233,18 @@ def reusable(parent, number, formats, look, timeline, only):
                 raise EngineError(f'beat {sc.beat} has changed timing since draft {number}; add it to --only')
             if not os.path.isfile(os.path.join(prev, 'segments', fmt, segment_name(i, sc.beat))):
                 raise EngineError(f'draft {number} is missing the {fmt} segment for beat {sc.beat}')
-    return prev
+    for fmt in formats:
+        for sc in timeline.scenes:
+            if sc.beat not in only and segment_record(report, fmt, sc.beat) is None:
+                raise EngineError(f'draft {number} has no record of the {fmt} segment for beat {sc.beat}; render it all')
+    return prev, report
+
+
+def segment_record(report, fmt, beat):
+    for s in report.get('segments') or []:
+        if s.get('format') == fmt and s.get('beat') == beat and isinstance(s.get('cues'), list):
+            return s
+    return None
 
 
 def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=None, only=None, source_draft=None):
@@ -254,7 +267,7 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
         asked = set(only)
         only = with_followers(timeline, asked)
         added = sorted(only - asked)
-        prev = reusable(parent, source_draft, formats, look, timeline, only)
+        prev, earlier = reusable(parent, source_draft, formats, look, timeline, only)
     n = SB.next_version(parent, DRAFT)
     out = os.path.join(parent, f'{DRAFT}{n}')
     partial = out + '.partial'
@@ -267,7 +280,7 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
             shutil.copyfile(os.path.join(vdir, 'source', name), os.path.join(partial, name))
         # workers read the draft's own copies, so an edit made during a render cannot mix versions
         folder = os.path.relpath(partial, vdir)
-        todo, reused = [], []
+        todo, reused, kept = [], [], []
         for fmt in formats:
             os.makedirs(os.path.join(partial, 'segments', fmt))
             for i, sc in enumerate(timeline.scenes):
@@ -275,6 +288,7 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
                 if prev and sc.beat not in only:
                     shutil.copyfile(os.path.join(prev, 'segments', fmt, segment_name(i, sc.beat)), target)
                     reused.append(dict(format=fmt, beat=sc.beat))
+                    kept.append(segment_record(earlier, fmt, sc.beat))
                 else:
                     todo.append((vdir, folder, ws, look, fmt, i, target, ffmpeg))
         jobs = jobs or min(4, os.cpu_count() or 1)
@@ -290,12 +304,13 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
                             for i, s in enumerate(timeline.scenes)], os.path.join(partial, name))
             films.append(name)
         issues = [i for i in summary['issues'] if i['format'] == 'all']
-        issues += [dict(beat=d['beat'], format=d['format'], issue=m) for d in done for m in d['issues']]
+        records = kept + [{k: d[k] for k in ('format', 'beat', 'issues', 'cues', 'render_seconds')} for d in done]
+        issues += [dict(beat=d['beat'], format=d['format'], issue=m) for d in records for m in d['issues']]
         report = dict(version=n, video=video, look=look, formats=list(formats), fps=timeline.fps,
                       frames=timeline.frames, seconds=timeline.seconds, sound=False, films=films,
                       segment_keys=[s.key() for s in timeline.scenes],
                       reused_from=source_draft, reused=reused, also_rendered=added,
-                      segments=[dict(format=d['format'], beat=d['beat'], render_seconds=d['render_seconds']) for d in done],
+                      segments=records,
                       jobs=jobs, wall_seconds=round(time.time() - began, 1),
                       brand_warnings=summary['brand_warnings'], issues=issues)
         with open(os.path.join(partial, 'report.json'), 'x', encoding='utf-8') as fh:
@@ -331,6 +346,8 @@ def sound_settings(vdir):
         energy = {int(k): v for k, v in (data.get('energy') or {}).items()}
     except (OSError, ValueError, AttributeError, TypeError) as e:
         raise EngineError(f'source/sound.json is not usable: {e}')
+    if not isinstance(data.get('music'), (str, type(None))):
+        raise EngineError('source/sound.json "music" must be the name of a style')
     if unknown:
         raise EngineError(f'source/sound.json has unknown settings: {", ".join(unknown)}')
     if not isinstance(data.get('effects', True), bool):
@@ -414,13 +431,17 @@ def add_sound(workspace, video, number, music=None):
     music = music or settings['music']
     if music not in S.STYLES:
         raise EngineError(f'choose the music with --music or in source/sound.json: {", ".join(S.STYLES)}')
-    brand = Brand.load(ws, report.get('look'))
-    film = load(vdir, brand, report['formats'][0], folder)      # the draft's own copies, so sound matches picture
-    timeline = film.timeline
+    try:
+        timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
+    except TimelineError as e:
+        raise EngineError(str(e))
+    # cues recorded as each segment was drawn, so effects match the picture even where segments were reused
     cues = {}
-    for i, sc in enumerate(timeline.scenes):
-        last = sc.frames - 1
-        cues[sc.beat] = guarded(film, i, last, lambda: film.scene(i, last / timeline.fps)).cues
+    for sc in timeline.scenes:
+        record = segment_record(report, report['formats'][0], sc.beat)
+        if record is None:
+            raise EngineError(f'draft {number} has no cue record for beat {sc.beat}; render a new draft')
+        cues[sc.beat] = record['cues']
     speakers = sorted({who for s in timeline.scenes for who in s.syllables})
     pitches = {who: S.voice_pitch(who, C.load(ws, who)['voice_pitch']) for who in speakers}
     bed = S.music(timeline, music, settings['energy'])

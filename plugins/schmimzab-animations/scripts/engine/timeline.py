@@ -104,7 +104,7 @@ class Timeline:
             cap_out = _number(cap.get('out', frames / fps), f'{where} caption "out"', 0, seconds + 1 / fps)
             if cap_out <= cap_in:
                 raise TimelineError(f'{where}: the caption ends before it starts')
-            speech = self._speech(e.get('speech'), frames / fps, where)
+            speech = self._speech(e.get('speech'), max(seconds, frames / fps), where)
             self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out, speech))
         self.frames = frame
         self.seconds = frame / fps

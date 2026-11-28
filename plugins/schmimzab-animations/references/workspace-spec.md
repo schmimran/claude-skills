@@ -1,0 +1,109 @@
+# Workspace spec
+
+A **workspace** is one folder holding everything the pipeline knows about one brand, plus every video made for it. It lives outside the plugin, wherever the owner keeps it. One brand per workspace: brands never share a folder.
+
+`scripts/workspace.py` creates and reads this layout. Use it for scaffolding and state changes instead of creating folders by hand.
+
+## Layout
+
+```
+<workspace>/
+  config/
+    workspace.json        marker: {schema, brand, created, tool}. Its presence is what makes a folder a workspace.
+    README.md             preferences, standing instructions, a map of this folder
+    brand.json            data the renderer reads (below)
+    style-guide.md        the look and voice in words, provenance, what is unconfirmed
+    learnings.md          dated lessons from past runs, newest first
+    open-items.md         stand-in content and questions for the owner
+    grounding/
+      brand.md  company.md  people.md
+      topics/<slug>.md    research for a specific topic, with sources
+    assets/
+      logos/  fonts/  audio/  reference/
+    characters/<name>/    character sheet, reference stills, rig code
+  videos/
+    <YYYY-MM-DD>-<slug>/
+      state.json          phase status and one-off overrides (below)
+      brief.md            the request, purpose, decisions and gaps for this video
+      outline.md          structure, themes, beat table, open questions
+      storyboard/  animatic/  source/  audio/  renders/  final/  variants/
+```
+
+## The unfilled marker
+
+Every scaffolded markdown file starts with the line `<!-- schmimzab:unfilled -->`. `workspace.py status` lists a file as **unfilled** while that line is present. Remove the line when the file holds real content. Do not remove it from a file that is still a blank template.
+
+## `brand.json`
+
+| Field | Meaning |
+|---|---|
+| `schema` | Layout version. Currently `1`. |
+| `name` | Brand name as written in full. |
+| `short_mark` | Initials or short form used on a mark, if any. |
+| `lines` | The name broken into display lines for title cards. |
+| `tagline` | Recurring line, if the brand has one. |
+| `url` | Web address as it should appear on screen. |
+| `handles` | Social handles by platform, e.g. `{"instagram": "@example"}`. |
+| `captions_case` | `upper`, `sentence` or `title`. |
+| `palette` | Brand colours by name → hex. |
+| `world_palette` | Colours made for the cartoon world (walls, floors, props) → hex. Never used as brand colours. |
+| `fonts` | `display`, `body`, `label` → font family or file name in `assets/fonts/`. |
+| `video_defaults` | One entry per recurring decision (below). |
+| `characters` | Names of folders under `characters/`. |
+| `provenance` | Field or colour name → where the value came from and when. |
+| `unconfirmed` | Field or colour names not yet checked with the owner. |
+
+### `video_defaults` and decision policy
+
+Each entry is `{"value": <any>, "policy": "permanent" | "ask-each-run", "default": <any, optional>}`.
+
+- `permanent`: use `value` without asking.
+- `ask-each-run`: ask on every interactive run; `default` (when present) is what a headless run uses.
+
+The scaffold starts every entry as `{"value": null, "policy": "ask-each-run"}`. Entries: `orientation`, `length_seconds`, `sound`, `music`, `opening_card`, `end_card`. Add entries as new recurring decisions appear.
+
+A **one-off** override is not written to `brand.json`. It goes in the video's `state.json` under `overrides`.
+
+## `state.json`
+
+```json
+{
+  "schema": 1,
+  "slug": "what-is-it",
+  "title": "What is it?",
+  "created": "2026-01-31",
+  "updated": "2026-01-31",
+  "phases": {
+    "1-ground-truth": {"status": "pending"},
+    "2-outline": {"status": "pending"},
+    "3-sketch-storyboard": {"status": "pending"},
+    "4-animation-storyboard": {"status": "pending"},
+    "5-first-draft": {"status": "pending"},
+    "6-polish": {"status": "pending"},
+    "7-variants": {"status": "pending"}
+  },
+  "overrides": []
+}
+```
+
+Phase `status` is one of `pending`, `in-progress`, `awaiting-approval`, `approved`, `skipped`. Change it with `workspace.py set-phase`, not by hand.
+
+An override entry is `{"decision": "orientation", "value": "portrait", "config_value": "landscape", "date": "2026-01-31"}`.
+
+## Naming
+
+- Video folders: `<YYYY-MM-DD>-<slug>`, the date the video was started. The slug is lowercase letters, digits and single hyphens, and is unique within the workspace.
+- Deliverables carry the version in the file name: `<slug>-v<N>-<format>.mp4`, e.g. `what-is-it-v3-landscape.mp4`. Earlier versions are kept.
+- Topic files: `grounding/topics/<slug>.md`.
+
+## `workspace.py`
+
+| Command | Does | Writes |
+|---|---|---|
+| `status <dir>` | Reports `kind` (`missing`, `empty`, `workspace`, `prior-run`, `unknown`, `broken-workspace`), config files present / missing / unfilled, `brand.json` gaps, asset counts, and each video's phases and next phase | nothing |
+| `init <dir> --brand "<name>"` | Scaffolds `config/` and `videos/`. Refuses an existing workspace and any non-empty folder that is not one | new files only |
+| `new-video <dir> <slug> [--title T] [--date D]` | Creates the video folder with `state.json`, `brief.md`, `outline.md` and the output folders. Refuses a duplicate slug | new files only |
+| `set-phase <dir> <video> <phase> <status>` | Updates one phase in `state.json` | `state.json` |
+| `inventory <dir>` | Lists what a prior-run folder holds, by kind, with a proposed destination for each | nothing |
+
+All output is JSON on stdout. A refusal exits with code 2 and prints `{"error": ...}` on stderr.

@@ -193,13 +193,24 @@ plugins/
       check_page_downloads.py     # Real-Chromium run of the review page's download JavaScript with a stubbed `downloads` capability (cap / declined / no capability); run by check_fixtures.py (Playwright)
       fixtures/                   # Two approved Oct 31 posts, the Nov 5 Update companion, their calls, and an offline design-system snapshot (tests only)
     README.md                     # Plugin-specific documentation
-  schmimzab-animations/           # Plugin: Schmimzab animations — scaffold only (0.1.0); pipeline not yet defined
+  schmimzab-animations/           # Plugin: animated 2D explainer videos — per-brand workspace, ground truth, outline (storyboard and animation phases not built yet)
     .claude-plugin/
       plugin.json                 # Plugin manifest
     commands/
-      schmimzab-animations.md     # Stub command — reports "not implemented" and stops
-    agents/                       # Empty (.gitkeep) — agents to be defined
-    references/                   # Empty (.gitkeep) — reference docs to be defined
+      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b scaffold a brand, 1 ground truth, 2 outline; stops cleanly at Phases 3-7
+    agents/
+      schmimzab-researcher.md     # Phase 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
+    references/
+      workspace-spec.md           # Brand workspace layout, brand.json and state.json fields, decision policy, naming, workspace.py commands
+      pipeline-protocol.md        # Phase contract and gates, question rules, override scope (permanent / one-off / ask-each-run), headless rules
+      ground-truth-guide.md       # Order of sources, provenance, logos, people, topic-brief shape, where findings are written
+      outline-guide.md            # Themes → structure → beat table; captions; reading time; open questions live inside the outline
+      lessons-learned.md          # Brand-neutral rules from earlier videos: method, story, timing, characters, colour, layout, sound, delivery
+      templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
+    scripts/
+      workspace.py                # status | init | new-video | set-phase | inventory — never overwrites; status and inventory never write (stdlib)
+    tests/
+      check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, prior-run inventory (stdlib)
     README.md                     # Plugin-specific documentation
 ```
 
@@ -360,7 +371,7 @@ claude --plugin-dir /path/to/claude-skills/plugins/feature-creator
 | bug-sweeper | Files issues with `bug`, `bug - ready for claude`, and one of the severity labels (`bug - high|medium|low`) — all defined in feature-creator's set; bug-sweeper does not introduce its own labels |
 | security-scanner | Security state machine (its own, shared with no other plugin): `security`, `security - ready for claude`, `security - suppressed`, `security - human review` |
 | dead-air | None — it reads and writes Airtable, not GitHub Issues. Its base, table and field IDs and its artifact URLs live in the private project doc `dead-air/settings/config.md` and must never be committed to this public repo. |
-| schmimzab-animations | None yet — scaffold only (0.1.0). |
+| schmimzab-animations | None — it reads and writes a brand workspace folder on disk, not GitHub Issues. Brand, client and personal content lives in that workspace and must never be committed to this public repo. |
 
 Where label names are shared across plugins (notably `feature - ready for claude` and the entire `bug - *` set), the colors and descriptions in feature-creator's README are canonical — use those when creating labels.
 
@@ -375,6 +386,12 @@ When adding a new plugin that files issues, give it its own `<type> - ready for 
 ## Build & Test Commands
 
 No build commands. Most plugins are pure markdown.
+
+Exception: `schmimzab-animations` ships a stdlib Python script with a test. Run it after any change to its `scripts/` or `references/templates/` (no dependencies; it works in a temp dir):
+
+```bash
+python3 -B plugins/schmimzab-animations/tests/check_workspace.py
+```
 
 Exception: `dead-air` ships Python scripts with fixture tests. Run them after any change to its `scripts/` or `tests/fixtures/`:
 

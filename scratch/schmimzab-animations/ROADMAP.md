@@ -7,7 +7,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch: `feature/schmimzab-animations` (PRs go to `stage`). Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
 3. `scratch/schmimzab-animations/handoff/` holds the prior-run material if this clone has it (see `README.md` beside this file). If it is missing, the engine port cannot proceed from this clone.
-4. Sandbox for trying the plugin: an empty brand workspace folder outside the repo (the owner mounts it; so far `/Users/imran/schmimzab-output`).
+4. Sandbox for trying the plugin: an empty brand workspace folder outside the repo (the owner attaches it to the session).
 5. Find the first unticked box under "Slices" and plan from there.
 
 ## What the tool is
@@ -71,14 +71,15 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 - [x] `.gitignore` rule `scratch/*/handoff/`
 
 ### Slice 1 (0.2.0): Phases 0, 0b, 1, 2. No new dependencies.
-- [ ] `scripts/workspace.py`: `status`, `init`, `new-video`, `import-handoff` (inventory only)
-- [ ] `references/templates/` for the scaffold
-- [ ] `tests/check_workspace.py`
-- [ ] `references/`: `workspace-spec.md`, `pipeline-protocol.md`, `ground-truth-guide.md`, `outline-guide.md`, `lessons-learned.md`
-- [ ] `commands/schmimzab-animations.md`: root resolution, arguments, Phases 0–2, clean stop for 3–7
-- [ ] `agents/schmimzab-researcher.md`: `MODE: brand` and `MODE: topic`
-- [ ] Version 0.2.0 in `plugin.json`, `marketplace.json`, root README; plugin README; `CLAUDE.md` tree and test command
-- [ ] Live run of Phases 0–2 with the owner against the empty sandbox workspace
+- [x] `scripts/workspace.py`: `status`, `init`, `new-video`, `set-phase`, `inventory`
+- [x] `references/templates/` for the scaffold (ten files)
+- [x] `tests/check_workspace.py` (passes)
+- [x] `references/`: `workspace-spec.md`, `pipeline-protocol.md`, `ground-truth-guide.md`, `outline-guide.md`, `lessons-learned.md`
+- [x] `commands/schmimzab-animations.md`: root resolution, arguments, Phases 0–2, clean stop for 3–7
+- [x] `agents/schmimzab-researcher.md`: `MODE: brand` and `MODE: topic`
+- [x] Version 0.2.0 in `plugin.json`, `marketplace.json`, root README; plugin README; `CLAUDE.md` tree and test command
+- [ ] **Live run of Phases 0–2 with the owner against the empty sandbox workspace. Nothing in the command or agent has been exercised by a real run yet; expect wording fixes.**
+- [ ] Pre-merge checklist from the global rules: `/simplify`, PR into `stage`, `/code-review`, `/security-review`
 
 ### Slice 2 (0.3.0, provisional): engine port
 - [ ] Owner approves `skia-python`, `numpy`, `scipy` in a venv outside the repo; decide the venv location and the env var that points at it
@@ -122,6 +123,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 | 2026-11-28 | One command, phase-addressable, rather than one command per phase | "Zero in on a task" without a menu of commands; revisit if it grows unwieldy |
 | 2026-11-28 | One workspace per brand | Brands need to stay separate; config and grounding are per brand |
 | 2026-11-28 | Prior-run material lives in ignored `scratch/*/handoff/` | Public repo; the material names clients and people |
+| 2026-11-28 | `inventory <dir>` instead of the planned `import-handoff`; it only lists and proposes | Copying is a judgement per brand and needs the owner's yes, so the command does it, not the script |
+| 2026-11-28 | Added `set-phase` and the `<!-- schmimzab:unfilled -->` marker | State changes and "is this file still a blank template" should be mechanical, not judged |
+| 2026-11-28 | The researcher writes grounding files only; the orchestrator writes `brand.json` and `style-guide.md` | One writer for the data the renderer will read, and the report is checked before it is recorded |
 | 2026-11-28 | PR target is `stage` per `CLAUDE.md` | A branch named `integration` also exists at the same commit; unresolved whether it replaces `stage` |
 
 ## Open questions
@@ -134,3 +138,9 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 ## Learnings while building
 
 (Add dated notes here: things that surprised you, dead ends, and anything a later session would otherwise rediscover.)
+
+- 2026-11-28: The prior engine's `eng.py`, `movie.py`, `scenes_a.py` and `scenes_b.py` are byte-identical across the three film folders, so `bvb-video/` is the one to port from. `music2.py` differs per film (section bounds).
+- 2026-11-28: The prior `audio.py` keeps its own copy of scene lengths and transition durations (`LEN`, `TRD`) that mirror the film's scene list by hand. This is the "every timeline must change together" trap; the port needs one source.
+- 2026-11-28: The system `python3` here is 3.9.6 with Pillow but without `skia` or `numpy`; ffmpeg and ffprobe are at `/opt/homebrew/bin`.
+- 2026-11-28: `claude plugin validate` advises adding a `/plugin install <name> --marketplace <owner>/<repo>` line to the plugin README. No other plugin in this repo has one; left as is.
+- 2026-11-28: `${CLAUDE_PLUGIN_ROOT}` may not expand in command bodies, so the command resolves `SZA_ROOT` itself (env override `SCHMIMZAB_ANIMATIONS_ROOT`, then the variable, then `installed_plugins.json`). For local testing before install, set `SCHMIMZAB_ANIMATIONS_ROOT` to the plugin folder or run `claude --plugin-dir`.

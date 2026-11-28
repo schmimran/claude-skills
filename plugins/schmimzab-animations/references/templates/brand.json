@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "",
+  "short_mark": "",
+  "lines": [],
+  "tagline": "",
+  "url": "",
+  "handles": {},
+  "captions_case": "",
+  "palette": {},
+  "world_palette": {},
+  "fonts": {
+    "display": "",
+    "body": "",
+    "label": ""
+  },
+  "video_defaults": {
+    "orientation": {"value": null, "policy": "ask-each-run"},
+    "length_seconds": {"value": null, "policy": "ask-each-run"},
+    "sound": {"value": null, "policy": "ask-each-run"},
+    "music": {"value": null, "policy": "ask-each-run"},
+    "opening_card": {"value": null, "policy": "ask-each-run"},
+    "end_card": {"value": null, "policy": "ask-each-run"}
+  },
+  "characters": [],
+  "provenance": {},
+  "unconfirmed": []
+}

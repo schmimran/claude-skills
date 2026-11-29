@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. Slice 2b (motion) is built and self-reviewed (0.8.1) on `feature/schmimzab-motion`, committed locally, not pushed. The owner chose the calm music; no verdict on movement. The owner chose the full roadmap with light testing: all phases are now built (0.9.0). The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. All phases are built (0.9.1) on `feature/schmimzab-motion`, reviewed, with a pull request into `integration`. Next: the owner runs a mock request end to end in a fresh session and workspace, without help, and takes notes to review together. The owner chose the calm music for the test video; no verdict on movement. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -148,7 +148,8 @@ The goal is the plugin, not the test video; iteration on the Intune video has st
 ### Left before an MVP can be called tested
 - [ ] One end-to-end run of the command, installed or with `--plugin-dir`, from a fresh workspace
 - [ ] Owner's verdict on movement
-- [ ] `/simplify` and a full security review before the pull request
+- [x] `/simplify`, code review (ten findings, all fixed in 0.9.1) and security review (no findings) before the pull request, 2026-11-28
+- [ ] Optional hardening noted by the security review, below its reporting bar: quote or file-pass URLs and summaries the agents put in shell commands; run the command's setup snippet with `python3 -I`
 
 ### After the current build: video intake and characters from photos
 Deferred by the owner (2026-11-28) until the slices above are finished. Proposals only; plan with the owner first.

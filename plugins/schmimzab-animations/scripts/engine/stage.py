@@ -166,8 +166,10 @@ class Stage:
             pose.setdefault('blink', S.blink(name, film_t))
             phase = (sum(map(ord, name)) % 17) / 17 * 2 * math.pi
             pose.setdefault('stretch', 1 + 0.006 * math.sin(2 * math.pi * film_t / 3.4 + phase) + 0.008 * talk)
-            if any(a <= self.t < a + n for w, a, n in self.motion.speech if w == name):
-                pose.setdefault('tilt', 2.4 * math.sin(2 * math.pi * self.t * 0.9 + phase))
+            for who, at, length in self.motion.speech:
+                if who == name and at <= self.t < at + length:
+                    ramp = D.smooth(min(self.t - at, at + length - self.t) / 0.2)     # eased in and out
+                    pose.setdefault('tilt', 2.4 * ramp * math.sin(2 * math.pi * self.t * 0.9 + phase))
         C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
         head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
         self.check_box(head, f'the head of {name}')

@@ -2,7 +2,7 @@
 
 How `scripts/animate.py` turns an approved sketch into films: the sketch's scenes played to time, with transitions, fading captions and character movement, then sound. Which phase does what, and the review and release steps, are in [production-guide.md](production-guide.md).
 
-It needs the drawing environment (see [engine-guide.md](engine-guide.md), which includes the sound packages) and `ffmpeg` on `PATH`. Ask before installing either.
+It needs the drawing environment (see [engine-guide.md](engine-guide.md), which includes the sound packages) and `ffmpeg` 5.1 or later. Ask before installing or upgrading either.
 
 ## Order of work
 

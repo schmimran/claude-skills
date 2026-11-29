@@ -48,6 +48,16 @@ def line(*scenes, **extra):
     return dict(dict(version=1, fps=30, scenes=list(scenes)), **extra)
 
 
+# ---------------------------------------------------------------- retiming
+from engine.timeline import retime                        # noqa: E402
+touching = line({'beat': 1, 'seconds': 2, 'speech': [{'who': 'h', 'at': 0.445, 'seconds': 0.555},
+                                                     {'who': 'h', 'at': 1.0, 'seconds': 1.0}]})
+retime(touching, 0.9)
+try:
+    check('retime: speech that touched or ended with the scene stays valid', Timeline(touching).frames == 54)
+except TimelineError as e:
+    check('retime: speech that touched or ended with the scene stays valid', False, str(e))
+
 # ---------------------------------------------------------------- timeline
 t = Timeline(line({'beat': 1, 'seconds': 4}, {'beat': 2, 'seconds': 5}))
 check('timeline: length is the sum of scenes', t.seconds == 9 and t.frames == 270)

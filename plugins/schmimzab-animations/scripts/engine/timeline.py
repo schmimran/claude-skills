@@ -187,15 +187,23 @@ def dumps(data):
 
 
 def retime(data, scale=None, add=None):
-    """Change valid timeline data in place: scale every time in it, then add seconds to the beats in `add`."""
+    """Change valid timeline data in place: scale each scene's length and its caption and speech times
+    (transition lengths stay), then add seconds to the beats in `add`."""
     for e in data['scenes']:
         if scale is not None:
-            e['seconds'] = round(e['seconds'] * scale, 3)
+            length = e['seconds']
+            e['seconds'] = round(length * scale, 3)
             for key in ('in', 'out'):
                 if key in (e.get('caption') or {}):
                     e['caption'][key] = round(e['caption'][key] * scale, 3)
             for said in e.get('speech') or []:
-                said['at'], said['seconds'] = round(said['at'] * scale, 3), round(said['seconds'] * scale, 3)
+                # round the two ends, not the length, so entries that touched or ended with the scene still do
+                start, end = said['at'], said['at'] + said['seconds']
+                said['at'] = round(start * scale, 3)
+                new_end = round(end * scale, 3)
+                if end <= length + 1e-6:
+                    new_end = min(new_end, e['seconds'])
+                said['seconds'] = round(new_end - said['at'], 3)
         if e['beat'] in (add or {}):
             e['seconds'] = round(e['seconds'] + add[e['beat']], 3)
 

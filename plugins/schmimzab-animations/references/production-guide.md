@@ -63,7 +63,7 @@ Larger than 1080p is not available.
 
 A headless run never approves anything and never releases. It may:
 
-- Phase 4: make stills and music options, and leave the phase `awaiting-approval`.
+- Phase 4, only when the sketch is approved: make stills and music options, and leave the phase `awaiting-approval`.
 - Phase 5, only when Phase 4 is approved: render, add the music recorded in `source/sound.json`, review, and leave it `awaiting-approval`.
 - Phase 6: only apply a change the request states exactly (a number of seconds, a named music style), then render and review.
 - Phase 7: make smaller-size copies of an approved release when the request names the sizes.

@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.9.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
+**Status: in development (0.9.1).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
 
 ---
 
@@ -151,7 +151,7 @@ When a run contradicts the config, the command does what was asked and then asks
 
 Scene files, character settings and colour roles are described in [references/engine-guide.md](references/engine-guide.md).
 
-`scripts/animate.py` makes the films. It needs the drawing environment and `ffmpeg`:
+`scripts/animate.py` makes the films. It needs the drawing environment and `ffmpeg` 5.1 or later:
 
 | Command | Does |
 |---|---|
@@ -178,7 +178,7 @@ The timeline format is in [references/motion-guide.md](references/motion-guide.m
 
 - Python 3.9 or later on `PATH` as `python3`.
 - Web access for reading a brand's site and for research.
-- `ffmpeg` and `ffprobe`, for reading existing videos and for rendering films. Without them a video is logged and reported as unread, and nothing is rendered.
+- `ffmpeg` and `ffprobe` (5.1 or later), for reading existing videos and for rendering films. Without them a video is logged and reported as unread, and nothing is rendered.
 
 - For storyboards and motion: Python 3.12 or later with `skia-python`, `numpy` and `scipy` (versions in `scripts/requirements.txt`), in `~/.schmimzab/venv` or wherever `SCHMIMZAB_ANIMATIONS_PYTHON` points. The command asks before installing. See [references/engine-guide.md](references/engine-guide.md).
 

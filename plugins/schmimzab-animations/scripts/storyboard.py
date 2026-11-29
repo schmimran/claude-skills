@@ -103,8 +103,8 @@ def video_dir(workspace, video):
 
 
 def check_formats(formats):
-    if not formats or any(f not in FORMATS for f in formats):
-        raise EngineError(f'formats must be from: {", ".join(FORMATS)}')
+    if not formats or any(f not in FORMATS for f in formats) or len(set(formats)) != len(formats):
+        raise EngineError(f'formats must be from: {", ".join(FORMATS)}, each named once')
 
 
 def render(workspace, video, scene_file=None, formats=('landscape', 'portrait'), look=None):

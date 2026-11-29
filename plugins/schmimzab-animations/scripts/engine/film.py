@@ -57,7 +57,8 @@ class Film:
         except Exception as e:
             raise EngineError(f'beat {sc.beat} ({self.fmt}) failed at {t:.2f} s: {type(e).__name__}: {e}')
         stage.overlaps()
-        for who in sorted(set(sc.syllables) - stage.drawn_names):
+        speaking = {who for who, at, length in sc.speech if at <= t < at + length}
+        for who in sorted(speaking - stage.drawn_names):
             stage.issue(f'the timeline has {who} talking, but the scene does not draw them')
         return stage
 

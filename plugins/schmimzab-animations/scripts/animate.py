@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make a moving draft from a video's scene file and timeline, then add sound to it. Run with the plugin's Python environment.
 
-    animate.py init <workspace> <video> [--sketch N] [--formats ...]   source/ from a sketch version
+    animate.py init <workspace> <video> [--sketch N]                   source/ from a sketch version
     animate.py check <workspace> <video> [--formats ...]               timing and layout, nothing rendered
     animate.py render <workspace> <video> [--formats ...] [--look NAME] [--jobs N]
                       [--only 3,4 --from N]                            re-render some beats, reuse the rest of draft N
@@ -414,12 +414,13 @@ def add_sound(workspace, video, number, music=None):
         raise EngineError(f'choose the music with --music or in source/sound.json: {", ".join(S.STYLES)}')
     timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
     # cues recorded as each segment was drawn, so effects match the picture even where segments were reused
+    # one mix serves every format, so it takes the arrivals of all of them
     cues = {}
     for sc in timeline.scenes:
-        record = segment_record(report, report['formats'][0], sc.beat)
-        if record is None:
+        records = [segment_record(report, fmt, sc.beat) for fmt in report['formats']]
+        if None in records:
             raise EngineError(f'draft {number} has no cue record for beat {sc.beat}; render a new draft')
-        cues[sc.beat] = record['cues']
+        cues[sc.beat] = sorted({at for record in records for at in record['cues']})
     speakers = sorted({who for s in timeline.scenes for who in s.syllables})
     pitches = {who: S.voice_pitch(who, C.load(ws, who)['voice_pitch']) for who in speakers}
     bed = S.music(timeline, music, settings['energy'])

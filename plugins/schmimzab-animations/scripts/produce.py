@@ -12,6 +12,7 @@ Every run writes a new numbered folder or file and never overwrites an earlier o
 Exit code 2 is a refusal; 3 means the drawing packages or ffmpeg are missing. See references/production-guide.md.
 """
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -29,10 +30,9 @@ from engine import characters as C                   # noqa: E402
 from engine import draw as D                         # noqa: E402
 from engine.brand import Brand                       # noqa: E402
 from engine.draw import EngineError                  # noqa: E402
-from engine import timeline as TL                # noqa: E402
+from engine import timeline as TL                  # noqa: E402
 from engine.timeline import Timeline, TimelineError  # noqa: E402
-from workspace import sha256_of as sha256         # noqa: E402
-
+from workspace import sha256_of as sha256            # noqa: E402
 
 read_json, write_json, build = A.read_json, A.write_json, A.build
 
@@ -73,6 +73,15 @@ def stills(workspace, video, formats=('landscape', 'portrait'), look=None):
     return dict(folder=rel, sheets=[os.path.join(rel, s) for s in sheets], issues=issues, brand_warnings=brand.warnings)
 
 
+@contextlib.contextmanager
+def refusing(label):
+    """A setting of the wrong kind is a refusal that names the option, not a crash."""
+    try:
+        yield
+    except (TypeError, ValueError, KeyError, AttributeError, IndexError) as e:
+        raise EngineError(f'option "{label}" has a setting of the wrong kind: {type(e).__name__}: {e}')
+
+
 def options(workspace, character, path, look=None):
     """One sheet showing a character with each set of changes, labelled, in two moods."""
     ws = SB.require_workspace(workspace)
@@ -92,7 +101,8 @@ def options(workspace, character, path, look=None):
             if isinstance(value, dict) and isinstance(merged.get(key), dict):
                 value = dict(merged[key], **value)
             merged[key] = value
-        specs.append((o['label'], C.merge(merged), merged))
+        with refusing(o['label']):
+            specs.append((o['label'], C.merge(merged), merged))
     cw, h = 440, 900
     surface = skia.Surface(cw * len(specs), h)
     c = surface.getCanvas()
@@ -100,8 +110,9 @@ def options(workspace, character, path, look=None):
     f = skia.Font(skia.Typeface.MakeFromName('Helvetica', skia.FontStyle.Bold()), 28)
     for i, (label, spec, _) in enumerate(specs):
         x = i * cw + cw / 2
-        C.draw(c, spec, x, 460, 0.7, mood='neutral')
-        C.draw(c, spec, x, 840, 0.55, mood='happy', arms='wave', talk=0.6)
+        with refusing(label):
+            C.draw(c, spec, x, 460, 0.7, mood='neutral')
+            C.draw(c, spec, x, 840, 0.55, mood='happy', arms='wave', talk=0.6)
         c.save()
         c.clipRect(skia.Rect.MakeXYWH(i * cw + 10, 0, cw - 20, 60))
         c.drawString(label, i * cw + 20, 42, f, D.fill(brand.roles['ink']))

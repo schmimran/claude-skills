@@ -33,7 +33,7 @@ from engine.brand import Brand                       # noqa: E402
 from engine.draw import EngineError                  # noqa: E402
 from engine import timeline as TL                  # noqa: E402
 from engine.timeline import Timeline, TimelineError  # noqa: E402
-from workspace import HEIGHTS, sha256_of as sha256   # noqa: E402
+from workspace import HEIGHTS, SHAPES, SLUG_RE, sha256_of as sha256   # noqa: E402
 
 read_json, write_json, build = A.read_json, A.write_json, A.build
 
@@ -327,6 +327,19 @@ def draft_films(workspace, video, draft, sound):
                 seconds=report['seconds'], names=names, heard=heard, picture=picture, problems=problems)
 
 
+def check_variant(v):
+    """A variant record as `set-outputs` writes it, or a refusal."""
+    if not (isinstance(v, dict) and isinstance(v.get('id'), str) and SLUG_RE.match(v['id'])
+            and v.get('format') in SHAPES and isinstance(v.get('look'), (str, type(None)))
+            and isinstance(v.get('silent', False), bool)
+            and (v.get('height') is None or good_height(v['height']))):
+        raise EngineError('state.json holds a variant that set-outputs would not write; record the outputs again')
+
+
+def good_height(height):
+    return type(height) is int and height in HEIGHTS
+
+
 def release(workspace, video, draft, sound=None, silent=False, accept=False, also=()):
     """Copy the main draft's films into a release, with any other drafts named in `also` as
     "DRAFT:SOUND" or "DRAFT:silent", and make the variants recorded for the video."""
@@ -344,6 +357,8 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False, als
     if blocked:                                         # --accept-issues does not reach these
         raise EngineError('not released:\n- ' + '\n- '.join(blocked))
     main, variants = A.outputs(vdir)
+    for v in variants:
+        check_variant(v)                    # state.json may come from elsewhere; never bypassed
     plain, made, taken = [], [], set()
     for part in parts:
         for fmt, name in zip(part['heard'], part['names']):
@@ -399,6 +414,8 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False, als
 
 def resize(ffmpeg, source, target, height):
     """A copy whose short edge is `height` pixels."""
+    if not good_height(height):             # it goes into ffmpeg's filter text
+        raise EngineError(f'a height must be one of {", ".join(map(str, HEIGHTS))}')
     scale = f"scale='if(gt(iw,ih),-2,{height})':'if(gt(iw,ih),{height},-2)'"
     A.run_ffmpeg(ffmpeg, ['-i', source, '-vf', scale, '-c:v', 'libx264', '-crf', '19', '-preset', 'medium',
                           '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', target],

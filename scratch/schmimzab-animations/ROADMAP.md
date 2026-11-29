@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.9.1 (all phases) is merged into `integration` (PR 69), not yet into `stage`. The owner ran it end to end in a fresh session, took notes, and settled each one; the plan is under "Second round" below. All nine slices and character bundles (to 0.18.0) are built on stacked local branches ending at `feature/schmimzab-analysis`; not pushed, not reviewed. Next: reviews and pull request(s), then the owner's execution test. The owner's brand workspaces live outside the repo. Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.9.1 (all phases) is merged into `integration` (PR 69), not yet into `stage`. The owner ran it end to end in a fresh session, took notes, and settled each one; the plan is under "Second round" below. All nine slices and character bundles are built (0.18.3) on `feature/schmimzab-analysis`, passed `/simplify`, code review and security review (2026-11-29), with one pull request into `integration`. Next: the owner's execution test. The owner's brand workspaces live outside the repo. Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.

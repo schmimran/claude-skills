@@ -195,6 +195,15 @@ with tempfile.TemporaryDirectory() as tmp:
     import animate as ANIM
     run('workspace.py', 'set-outputs', ws, video, '--main', 'square:night')
     check('outputs: naming a shape keeps the main look', ANIM.wanted_outputs(ws, video, ['square'], None) == (['square'], 'night'))
+    sp = os.path.join(vdir, 'state.json')
+    state = json.load(open(sp))
+    state['variants'] = [dict(id='x', format='square', look=None, silent=False,
+                              height="360':-2,metadata=mode=print:file=planted.txt,scale='2")]
+    json.dump(state, open(sp, 'w'))
+    before = sorted(os.listdir(os.path.join(vdir, 'final')))
+    rc, _, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1', '--accept-issues')
+    check('release: a crafted variant in state.json is refused before anything is made', rc == 2
+          and 'would not write' in err and sorted(os.listdir(os.path.join(vdir, 'final'))) == before, err)
     run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'format=portrait')
     rc, _, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1')
     check('release: a variant with no render is reported', rc == 2 and 'not covered' in err, err)

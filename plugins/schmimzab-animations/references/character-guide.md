@@ -27,4 +27,8 @@ Cut-out cartoon figures in one style, made from the settings in the engine guide
 6. **Voice.** It is chosen automatically, clear of the other characters. If the owner wants it higher or lower, set `voice_pitch` (36 to 84) and save again. Save the pitch they accept so it stays the same between videos.
 7. Add the name to `brand.json` `characters`.
 
+## Bundles
+
+A **bundle** is a folder holding `character-bundle.json`, with the character's settings, sheet, notes and consent. `workspace.py export-character <workspace> <name> <new folder>` makes one; `workspace.py import-character <workspace> <folder>` adds it to another workspace. When the owner supplies a bundle, alone or inside a folder of material, **import it as it is**: do not redraw it or ask about its look again. Then draw the sheet to check it and add the name to `brand.json` `characters`. A bundle of a real person is personal data: the same privacy rules apply.
+
 A change asked for later starts from the saved settings and goes through the same rounds.

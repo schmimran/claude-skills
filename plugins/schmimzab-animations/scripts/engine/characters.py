@@ -31,7 +31,7 @@ FACES = {'neutral': (0, 0, 8, 0.0), 'happy': (-4, -4, 22, 0.0), 'worried': (6, -
 
 DEFAULTS = {
     'skin': '#E8B48C', 'hair': {'style': 'short', 'color': '#2F2420'}, 'beard': {'style': 'none', 'color': None},
-    'glasses': False, 'top': {'style': 'shirt', 'color': '#6C8FC0', 'under': '#FFFFFF', 'tie': None},
+    'glasses': False, 'top': {'style': 'shirt', 'color': '#6C8FC0', 'under': '#FFFFFF', 'tie': None, 'bow': None},
     'pants': '#2E3445', 'shoes': '#1E1E24', 'lanyard': None, 'badge': None, 'voice_pitch': None,
     'head': 'oval', 'build': 'regular', 'height': 1.0, 'brows': 'plain', 'nose': 'button',
     'eyes': {'color': None, 'size': 'regular'}, 'freckles': False, 'earrings': None,
@@ -217,6 +217,10 @@ def _torso(c, p, top, top_dk, skin_dk):
         D.line(c, (34, -322), (4, -216), top_dk, 9)
         for by in (-196, -164):
             D.circle(c, 0, by, 6, top_dk)
+        if p['top']['bow']:
+            for side in (-1, 1):
+                D.polygon(c, [(0, -304), (side * 34, -320), (side * 34, -288)], p['top']['bow'])
+            D.circle(c, 0, -304, 8, D.mix(p['top']['bow'], '#FFFFFF', 0.18))
     elif style == 'shirt':
         D.line(c, (0, -296), (0, -130), top_dk, 4)
         for side in (-1, 1):
@@ -382,7 +386,7 @@ def _hair_front(c, style, hx, hy, col):
     if style == 'buzz':
         cap = skia.Path()
         cap.moveTo(hx - 96, hy - 22)
-        cap.cubicTo(hx - 98, hy - 128, hx + 98, hy - 128, hx + 96, hy - 22)
+        cap.cubicTo(hx - 102, hy - 144, hx + 102, hy - 144, hx + 96, hy - 22)
         cap.cubicTo(hx + 62, hy - 70, hx - 62, hy - 70, hx - 96, hy - 22)
         cap.close()
         c.drawPath(cap, D.fill(col, 215))

@@ -120,6 +120,7 @@ Run `workspace.py inventory <folder> --full`, then choose. Read a representative
 | Logos, brand books, tokens, documents | All of them |
 | Reference pictures | Those a character or look is based on |
 | Lessons documents | Distil what applies into `config/learnings.md`; never paste whole |
+| A folder holding `character-bundle.json` | Import it with `workspace.py import-character`, as the character guide describes |
 | Audio | Not heard. Note what is there and ask which are the brand's theme, chimes or sign-off sounds, and who may use them. Add each one the owner approves with `workspace.py add-clip` |
 | Fonts, source code | Not read. Note what is there; copy a font into `config/assets/` only if the owner agrees |
 

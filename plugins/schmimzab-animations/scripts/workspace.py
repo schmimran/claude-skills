@@ -13,6 +13,8 @@
     workspace.py save-character <dir> <name> --file settings.json [--note TEXT] [--real-person --consent TEXT]
     workspace.py observe <dir> <key> --value JSON --source TEXT        hold a finding until the owner answers
     workspace.py confirm <dir> <key> --scope always|ask|video|no [--video V] [--value JSON]
+    workspace.py export-character <dir> <name> <new folder>           a character as a bundle to hand over
+    workspace.py import-character <dir> <bundle folder>
     workspace.py inventory <dir> [--full]                  list a folder's material by kind (--full: every file)
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
@@ -691,6 +693,63 @@ def confirm(path, key, scope, video=None, value=None):
     return dict(key=key, scope=scope, recorded=where, pending=sorted(brand['observed']))
 
 
+BUNDLE = 'character-bundle.json'
+BUNDLE_FILES = ('character.json', 'consent.json', 'notes.md', 'sheet.png')
+
+
+def export_character(path, name, target):
+    """Copy one character into a new folder that can be handed to another workspace."""
+    ws = require_workspace(path)
+    folder = os.path.join(ws, 'config', 'characters', name)
+    if not SLUG_RE.match(name) or not os.path.isfile(os.path.join(folder, 'character.json')):
+        raise Refuse(f'there is no character {name!r}')
+    target = os.path.abspath(os.path.expanduser(target))
+    if os.path.exists(target) and (not os.path.isdir(target) or os.listdir(target)):
+        raise Refuse(f'{target} must be a new or empty folder')
+    os.makedirs(target, exist_ok=True)
+    sheets = sorted((int(m[1]), e) for e in os.listdir(folder) for m in [re.match(r'^sheet-v(\d+)\.png$', e)] if m)
+    copied = []
+    for to in BUNDLE_FILES:
+        origin = os.path.join(folder, sheets[-1][1] if to == 'sheet.png' and sheets else to)
+        if os.path.isfile(origin):
+            with open(origin, 'rb') as src, open(os.path.join(target, to), 'xb') as dst:
+                dst.write(src.read())
+            copied.append(to)
+    write_json(os.path.join(target, BUNDLE), dict(schema=SCHEMA, name=name, exported=today(), files=copied,
+                                                  real_person='consent.json' in copied))
+    return dict(bundle=target, name=name, files=copied + [BUNDLE])
+
+
+def import_character(path, bundle):
+    """Add a character from a bundle folder, as it is. An existing character is never replaced."""
+    ws = require_workspace(path)
+    bundle = os.path.abspath(os.path.expanduser(bundle))
+    try:
+        info = read_json(os.path.join(bundle, BUNDLE))
+        name, real = info['name'], bool(info.get('real_person'))
+        spec = read_json(os.path.join(bundle, 'character.json'))
+    except (ValueError, OSError, KeyError, TypeError) as e:
+        raise Refuse(f'{bundle} is not a character bundle: {e}')
+    if not isinstance(name, str) or not SLUG_RE.match(name) or not isinstance(spec, dict):
+        raise Refuse(f'{bundle} has a bad character name or settings')
+    folder = os.path.join(ws, 'config', 'characters', name)
+    if os.path.exists(os.path.join(folder, 'character.json')):
+        raise Refuse(f'there is already a character named {name}; change it with save-character')
+    if real and not os.path.isfile(os.path.join(bundle, 'consent.json')):
+        raise Refuse('the bundle is of a real person but has no consent record')
+    os.makedirs(folder, exist_ok=True)
+    added = []
+    for entry in BUNDLE_FILES:
+        origin = os.path.join(bundle, entry)
+        if os.path.isfile(origin) and not os.path.islink(origin):
+            to = 'sheet-v1.png' if entry == 'sheet.png' else entry
+            with open(origin, 'rb') as src, open(os.path.join(folder, to), 'xb') as dst:
+                dst.write(src.read())
+            added.append(to)
+    return dict(character=name, added=added, real_person=real,
+                next='add the name to brand.json "characters"; drawing the sheet again checks the settings')
+
+
 def source_read(path, sid, note):
     ws = require_workspace(path)
     log = load_sources(ws)
@@ -718,6 +777,8 @@ def main(argv=None):
     p.add_argument('--source', required=True)
     p = sub.add_parser('confirm'); p.add_argument('dir'); p.add_argument('key'); p.add_argument('--scope', required=True)
     p.add_argument('--video'); p.add_argument('--value')
+    p = sub.add_parser('export-character'); p.add_argument('dir'); p.add_argument('name'); p.add_argument('target')
+    p = sub.add_parser('import-character'); p.add_argument('dir'); p.add_argument('bundle')
     p = sub.add_parser('inventory'); p.add_argument('dir'); p.add_argument('--full', action='store_true')
     p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
     p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
@@ -742,6 +803,10 @@ def main(argv=None):
             out = observe(a.dir, a.key, a.value, a.source)
         elif a.cmd == 'confirm':
             out = confirm(a.dir, a.key, a.scope, a.video, a.value)
+        elif a.cmd == 'export-character':
+            out = export_character(a.dir, a.name, a.target)
+        elif a.cmd == 'import-character':
+            out = import_character(a.dir, a.bundle)
         elif a.cmd == 'add-source':
             out = add_source(a.dir, a.source)
         elif a.cmd == 'add-clip':

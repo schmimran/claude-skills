@@ -50,7 +50,7 @@ One folder per character: `config/characters/<name>/character.json`. Every key i
   "hair": {"style": "short", "color": "#2F2420"},
   "beard": {"style": "none", "color": null},
   "glasses": false,
-  "top": {"style": "shirt", "color": "#6C8FC0", "under": "#FFFFFF", "tie": null},
+  "top": {"style": "shirt", "color": "#6C8FC0", "under": "#FFFFFF", "tie": null, "bow": null},
   "pants": "#2E3445",
   "shoes": "#1E1E24",
   "lanyard": null,
@@ -79,6 +79,7 @@ One folder per character: `config/characters/<name>/character.json`. Every key i
 | `eyes` | `size`: `small`, `regular`, `large`; `color`: a hex colour adds an iris |
 | `glasses` | `false`, `true`, `"round"`, `"square"` |
 | `freckles`, `earrings` | `true`/`false`; a hex colour or `null` |
+| `top.tie`, `top.bow` | a colour for a long tie or a bow tie, shown with `suit` |
 | `beard.style` | `none`, `full`, `short`, `moustache` |
 | `top.style` | `shirt`, `polo`, `hoodie`, `suit`, `tee` |
 | pose `mood` | `neutral`, `happy`, `worried`, `surprised`, `stern`; `s.feel(a, b, at)` changes mid-scene |

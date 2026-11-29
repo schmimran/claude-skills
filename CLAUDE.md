@@ -222,7 +222,7 @@ plugins/
       produce.py                  # stills | options | sheet | review | retime | release | variant (Skia + ffmpeg)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
       engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound, audio and line (numpy/scipy; line uses the Mac `say` for a placeholder voice) — brand data comes from the workspace
-      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs | save-character | observe | confirm — never overwrites; status and inventory never write (stdlib)
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs | save-character | export-character | import-character | observe | confirm — never overwrites; status and inventory never write (stdlib)
       analyse.py                  # sound and motion estimates from an existing video + half-second sheets (numpy/scipy + ffmpeg)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/

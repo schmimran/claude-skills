@@ -160,6 +160,17 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, out, err = run('animate.py', 'voice', ws, 'newcomer')
     check('character: voice sample', rc == 0 and os.path.isfile(os.path.join(ws, out['file'])) and 'excited' in out['moods'], err)
 
+    bundle, other = os.path.join(tmp, 'bundle'), os.path.join(tmp, 'other-brand')
+    rc, _, err = run('workspace.py', 'export-character', ws, 'newcomer', bundle)
+    check('bundle: exported with consent and sheet', rc == 0 and sorted(os.listdir(bundle)) ==
+          ['character-bundle.json', 'character.json', 'consent.json', 'notes.md', 'sheet.png'], f'{err}')
+    run('workspace.py', 'init', other, '--brand', 'Other')
+    rc, out, err = run('workspace.py', 'import-character', other, bundle)
+    check('bundle: imported into another workspace', rc == 0 and out['real_person']
+          and run('produce.py', 'sheet', other, 'newcomer')[0] == 0, err)
+    rc, _, err = run('workspace.py', 'import-character', other, bundle)
+    check('bundle: never replaces a character', rc == 2 and 'already' in err, err)
+
     # ---- variants recorded at intake
     rc, out, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'height=360', '--variant', 'silent')
     check('outputs: main and variants are recorded',

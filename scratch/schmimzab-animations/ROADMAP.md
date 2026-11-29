@@ -94,7 +94,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 | [x] 2 | 0.11.0 | Brand audio and levels (cut times are owner-given; bar-line finding not built) |
 | [x] 3 | 0.12.0 | Variants at intake |
 | [x] 4 | 0.13.0 | Transitions, camera and colour drain |
-| [ ] 5 | 0.14.0 | Babble moods and spoken line (spike first: is mood audible) |
+| [x] 5 | 0.14.0 | Babble moods and spoken line (whether mood is audible is unjudged: owner to listen) |
 | [ ] 6 | 0.15.0 | Character command |
 | [ ] 7 | 0.16.0 | Likeness and movement (spike first: option sheet) |
 | [ ] 8 | 0.17.0 | Sound analysis and confirmation (spike first: tempo, key, sections) |

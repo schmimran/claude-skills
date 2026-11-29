@@ -15,7 +15,7 @@
     "label": ""
   },
   "transitions": {},
-  "sound": {"opening": null, "closing": null, "clips_over_music_db": 3},
+  "sound": {"opening": null, "closing": null, "clips_over_music_db": 3, "speaker": null},
   "video_defaults": {
     "orientation": {"value": null, "policy": "ask-each-run"},
     "variants": {"value": null, "policy": "ask-each-run"},

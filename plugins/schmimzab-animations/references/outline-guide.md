@@ -29,7 +29,8 @@ A neutral second character gives a host someone to talk to and delivers the payo
 - Captions carry the story. Most social video plays muted, so the outline must make sense read as captions alone.
 - About eight words each. One idea per caption. Accuracy and natural wording beat the word count: add a word or split the caption rather than clip a claim.
 - Follow the brand's voice and case rule from `style-guide.md`. A title card carries the title.
-- When characters talk, they make wordless beeps; the caption is what the viewer reads. Write the caption, not a script.
+- When characters talk, they make wordless beeps; the caption is what the viewer reads. Write the caption, not a script. Note each speaker's mood.
+- At most one real spoken line, to punctuate (usually the close). Propose it only if it earns its place, and write its words in the outline.
 
 ## Energy and pauses
 

@@ -50,7 +50,8 @@ class TimelineError(ValueError):
 
 class Scene:
     def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out, speech=(),
-                 energy=None, own_energy=None, pause=None, rate=1.0, style=None, camera=()):
+                 energy=None, own_energy=None, pause=None, rate=1.0, style=None, camera=(), moods=None):
+        self.moods = moods or {}            # (who, at) -> mood, for speech that has one
         self.style = style or {}            # this transition's own settings, over the brand's
         self.camera = list(camera)          # moves, in order of "at", in the scene's movement time
         self.energy = energy                # the scene's, else the video's, else None
@@ -72,7 +73,8 @@ class Scene:
         self.syllables = {}
         for who, at, length in self.speech:
             self.syllables.setdefault(who, []).extend(
-                S.syllables(beat, who, at, length, PACE[energy or 'mid']['syllable']))
+                S.syllables(beat, who, at, length, PACE[energy or 'mid']['syllable'],
+                            self.moods.get((who, at), 'neutral')))
 
     def view(self, t):
         """The camera at t seconds into the scene's movement: (zoom, x, y, shake). x and y are the point
@@ -137,6 +139,8 @@ class Scene:
             extra['style'] = self.style
         if self.camera:
             extra['camera'] = self.camera
+        if self.moods:
+            extra['moods'] = sorted([who, at, mood] for (who, at), mood in self.moods.items())
         return key + [extra] if extra else key
 
 
@@ -190,7 +194,7 @@ class Timeline:
             self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out, speech,
                                      energy, own, pause, rate,
                                      transition_style(e.get('transition'), kind, f'{where} transition'),
-                                     self._camera(e.get('camera'), where)))
+                                     self._camera(e.get('camera'), where), self._moods(e.get('speech'), where)))
         self.frames = frame
         self.seconds = frame / fps
 
@@ -220,7 +224,7 @@ class Timeline:
         for e in value:
             if not isinstance(e, dict) or not isinstance(e.get('who'), str) or not e['who']:
                 raise TimelineError(f'{where}: each speech entry needs "who", a character name')
-            _known(e, ('who', 'at', 'seconds'), f'{where} speech')
+            _known(e, ('who', 'at', 'seconds', 'mood'), f'{where} speech')
             at = _number(e.get('at'), f'{where} speech "at"', 0, length)
             seconds = _number(e.get('seconds'), f'{where} speech "seconds"', 0.2, 60)
             if at + seconds > length + 1e-6:
@@ -232,6 +236,17 @@ class Timeline:
             if at < busy.get(who, 0) - 1e-6:
                 raise TimelineError(f'{where}: {who} has two speech entries at once')
             busy[who] = at + seconds
+        return out
+
+    @staticmethod
+    def _moods(value, where):
+        out = {}
+        for e in value or []:               # shapes are already checked by _speech
+            mood = e.get('mood', 'neutral')
+            if not isinstance(mood, str) or mood not in S.MOODS:
+                raise TimelineError(f'{where}: speech mood must be one of: {", ".join(S.MOODS)}')
+            if mood != 'neutral':
+                out[e['who'], float(e['at'])] = mood
         return out
 
     @staticmethod

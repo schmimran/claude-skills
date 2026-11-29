@@ -97,6 +97,10 @@ with tempfile.TemporaryDirectory() as tmp:
           placed[0]['starts'] == 4.5 and abs(over - 3) < 0.6 and np.abs(extra[:int(4.4 * S.SR)]).max() == 0, f'{over} {placed}')
     louder = AU.place(line, ws, found, [dict(clip='chime', beat=2, at=0.5, gain_db=-6.0)], bed, 3.0)[1][0]['gain_db']
     check('clips: an adjustment moves the level', abs(louder - (placed[0]['gain_db'] - 6)) < 0.05)
+    pitches, alike = S.voice_pitches({'a': 60, 'b': None, 'c': None, 'd': None})
+    notes = sorted(pitches.values())
+    check('voices: unset voices are kept apart', min(y - x for x, y in zip(notes, notes[1:])) >= 4 and not alike, str(pitches))
+    check('voices: two set voices that are too close are reported', S.voice_pitches({'a': 60, 'b': 61})[1] != [])
     with open(os.path.join(ws, 'config', 'assets', 'audio', 'chime.wav'), 'ab') as fh:
         fh.write(b'\0\0')
     try:

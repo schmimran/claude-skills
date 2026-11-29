@@ -218,7 +218,7 @@ plugins/
       storyboard.py               # render (one still per beat + sheets, new version each run) | characters (sheet) (Skia)
       produce.py                  # stills | options | review | retime | release | variant (Skia + ffmpeg)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
-      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound and audio (numpy/scipy) — brand data comes from the workspace
+      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound, audio and line (numpy/scipy; line uses the Mac `say` for a placeholder voice) — brand data comes from the workspace
       workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs — never overwrites; status and inventory never write (stdlib)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/

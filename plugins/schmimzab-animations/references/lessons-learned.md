@@ -27,6 +27,10 @@ Hard-won rules from making earlier videos in this style. They apply to every bra
 - A comparison holds for around nine seconds.
 - A teaching video runs longer than first imagined. Do not trim to a length the owner never set.
 
+## Voices
+
+- Babble carries feeling: set a mood on each speech entry and change it as the story turns.
+
 ## Energy
 
 - A talking character bobs, leans and gestures, driven by the dialogue timing.

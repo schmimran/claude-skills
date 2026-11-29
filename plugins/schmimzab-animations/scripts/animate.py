@@ -366,11 +366,11 @@ def sound_settings(vdir):
     "effects": true, "place": [{"clip": "chime", "beat": 1, "at": 0, "gain_db": 0}], "brand_clips": true}."""
     path = os.path.join(vdir, 'source', 'sound.json')
     if not os.path.exists(path):
-        return dict(music=None, energy={}, effects=True, place=[], brand_clips=True)
+        return dict(music=None, energy={}, effects=True, place=[], brand_clips=True, line=None)
     try:
         with open(path, encoding='utf-8') as fh:
             data = json.load(fh)
-        unknown = sorted(set(data) - {'music', 'energy', 'effects', 'place', 'brand_clips'})
+        unknown = sorted(set(data) - {'music', 'energy', 'effects', 'place', 'brand_clips', 'line'})
         energy = {int(k): v for k, v in (data.get('energy') or {}).items()}
     except (OSError, ValueError, AttributeError, TypeError) as e:
         raise EngineError(f'source/sound.json is not usable: {e}')
@@ -383,7 +383,19 @@ def sound_settings(vdir):
             raise EngineError(f'source/sound.json "{key}" must be true or false')
     return dict(music=data.get('music'), energy=energy, effects=data.get('effects', True),
                 place=placements(data.get('place', []), 'source/sound.json "place"'),
-                brand_clips=data.get('brand_clips', True))
+                brand_clips=data.get('brand_clips', True), line=spoken_line(data.get('line')))
+
+
+def spoken_line(value):
+    """sound.json "line": {"beat", "at", "text", "take": a "line" clip or null}."""
+    if value is None:
+        return None
+    if (not isinstance(value, dict) or set(value) - {'beat', 'at', 'text', 'take'} or not isinstance(value.get('beat'), int)
+            or not number(value.get('at', 0), 0, 600) or not isinstance(value.get('text'), str)
+            or not 0 < len(value['text'].strip()) <= 400 or not isinstance(value.get('take'), (str, type(None)))):
+        raise EngineError('source/sound.json "line" is {"beat", "at" (seconds), "text" (up to 400 characters), '
+                          '"take" (a line clip, or null)}')
+    return dict(beat=value['beat'], at=float(value.get('at', 0)), text=value['text'].strip(), take=value.get('take'))
 
 
 def number(value, lo, hi):
@@ -408,13 +420,14 @@ def brand_sound(ws):
     far placed clips sit over the music."""
     data = read_json(os.path.join(ws, 'config', 'brand.json'), 'config/brand.json')
     rules = data.get('sound') or {}
-    if not isinstance(rules, dict) or set(rules) - {'opening', 'closing', 'clips_over_music_db'}:
-        raise EngineError('brand.json "sound" takes "opening", "closing" and "clips_over_music_db"')
+    if not isinstance(rules, dict) or set(rules) - {'opening', 'closing', 'clips_over_music_db', 'speaker'}:
+        raise EngineError('brand.json "sound" takes "opening", "closing", "clips_over_music_db" and "speaker"')
     over = rules.get('clips_over_music_db')
     over = 3.0 if over is None else over
-    if not number(over, -20, 20) or any(not isinstance(rules.get(k), (str, type(None))) for k in ('opening', 'closing')):
+    if not number(over, -20, 20) or any(not isinstance(rules.get(k), (str, type(None)))
+                                        for k in ('opening', 'closing', 'speaker')):
         raise EngineError('brand.json "sound" has a value of the wrong kind')
-    return dict(opening=rules.get('opening'), closing=rules.get('closing'), over=float(over))
+    return dict(opening=rules.get('opening'), closing=rules.get('closing'), speaker=rules.get('speaker'), over=float(over))
 
 
 def soundtrack(S, ws, timeline, settings, music):
@@ -438,6 +451,40 @@ def soundtrack(S, ws, timeline, settings, music):
     used = sorted({p['clip'] for p in placed} | ({music} if music in themes else set()))
     return bed, extra, dict(balanced=changes, placed=placed,
                             clips=[dict(id=c, sha256=found[c]['sha256']) for c in used])
+
+
+def add_line(S, ffmpeg, ws, timeline, line, level_db):
+    """The spoken line on its own bus, levelled like a voice. Returns (bus, (start, end), report, issues)."""
+    from engine import audio, line as spoken
+    scene = next((s for s in timeline.scenes if s.beat == line['beat']), None)
+    if scene is None:
+        raise EngineError(f'the spoken line is on beat {line["beat"]}, which the timeline lacks')
+    clips = []
+    if line['take']:
+        found = audio.clips(ws)
+        x = audio.read(ws, found, line['take'])
+        if found[line['take']].get('role') != 'line':
+            raise EngineError(f'clip {line["take"]} is not a "line" clip')
+        clips = [dict(id=line['take'], sha256=found[line['take']]['sha256'])]
+    else:
+        x = spoken.placeholder(ffmpeg, line['text'], brand_sound(ws)['speaker'])
+    start = scene.start + line['at']
+    bus = S.silence(timeline)
+    i = int(round(start * S.SR))
+    if i >= len(bus):
+        raise EngineError('the spoken line starts after the film ends')
+    own = audio.loud_db(x)
+    part = x[:len(bus) - i] * (10 ** ((level_db - own) / 20) if own is not None else 1.0)
+    bus[i:i + len(part)] += part
+    seconds = len(x) / S.SR
+    issues = []
+    over = start + seconds - (scene.start + scene.end_seconds)
+    if over > 0.05:
+        issues.append(f'the spoken line runs {over:.1f} s past beat {scene.beat}; lengthen it with retime --beat '
+                      f'{scene.beat}={over + 0.3:.1f}, or shorten the line')
+    report = dict(beat=scene.beat, at=line['at'], text=line['text'], take=line['take'], seconds=round(seconds, 2),
+                  placeholder=not line['take'])
+    return bus, (start, min(start + seconds, timeline.seconds)), report, issues, clips
 
 
 def loudness(ffmpeg, path):
@@ -511,12 +558,21 @@ def add_sound(workspace, video, number, music=None):
             raise EngineError(f'draft {number} has no cue record for beat {sc.beat}; render a new draft')
         cues[sc.beat] = sorted({at for record in records for at in record['cues']})
     speakers = sorted({who for s in timeline.scenes for who in s.syllables})
-    pitches = {who: S.voice_pitch(who, C.load(ws, who)['voice_pitch']) for who in speakers}
+    pitches, alike = S.voice_pitches({who: C.load(ws, who)['voice_pitch'] for who in speakers})
     bed, extra, brand_audio = soundtrack(S, ws, timeline, settings, music)
     voice, spans = S.voices(timeline, pitches)
     fx, effect_count = S.effects(timeline, cues)
     if not settings['effects']:
         fx, effect_count = fx * 0, 0
+    said, line_issues = None, []
+    if settings['line']:
+        # as loud as the beeps are when someone is talking, or a fixed level in a film without them
+        level = S.rms(voice, spans) if spans else -18.0
+        speech, span, said, line_issues, clips = add_line(S, ffmpeg, ws, timeline, settings['line'], level)
+        bed = bed * S.duck(len(bed), [span])[:, None]
+        voice = voice + speech
+        spans = sorted(spans + [span])
+        brand_audio['clips'] += [c for c in clips if c['id'] not in {u['id'] for u in brand_audio['clips']}]
     total, measured = S.mix(bed, voice, fx, spans, extra=extra)
     parent = os.path.join(vdir, folder)
 
@@ -534,7 +590,7 @@ def add_sound(workspace, video, number, music=None):
             films.append(name)
         os.unlink(encoded)
         measured['loudness_lufs'] = loudness(ffmpeg, wav)
-        issues = []
+        issues = list(alike) + line_issues
         if spans and not 10 <= measured['voice_over_music_db'] <= 16:
             issues.append(f'voices sit {measured["voice_over_music_db"]} dB over the music; aim for 10 to 16')
         if measured['loudness_lufs'] is None:
@@ -543,7 +599,7 @@ def add_sound(workspace, video, number, music=None):
             issues.append(f'loudness is {measured["loudness_lufs"]} LUFS, outside -22 to -12')
         result = dict(version=n, draft=number, music=music, energy=S.energies(timeline, settings['energy']),
                       voices=pitches, effects=effect_count, seconds=timeline.seconds, measured=measured,
-                      films=films, issues=issues, heard=False, **brand_audio)
+                      films=films, issues=issues, heard=False, line=said, **brand_audio)
         write_json(os.path.join(out, 'report.json'), result)
         return result
 

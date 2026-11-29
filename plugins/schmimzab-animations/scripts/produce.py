@@ -219,6 +219,10 @@ def review(workspace, video, draft, sound=None):
             lines.append(f'- music {snd["music"]}; peak {m["peak_dbfs"]} dBFS; loudness {m["loudness_lufs"]} LUFS; '
                          f'voices over music {m["voice_over_music_db"]} dB')
             lines += [f'- {i}' for i in snd['issues']]
+            if snd.get('line'):
+                said = snd['line']
+                lines.append(f'- spoken line on beat {said["beat"]}: ' + ('MAC PLACEHOLDER VOICE, not releasable'
+                             if said['placeholder'] else f'recording {said["take"]}') + f', {said["seconds"]} s')
             lines += [f'- clip {p["clip"]} on beat {p["beat"]} at {p["at"]:g} s, {p["gain_db"]:+g} dB'
                       + (', cut short by the end of the film' if p['cut_short'] else '') for p in snd.get('placed', [])]
             lines += [f'- theme level on beat {c["beat"]} changed {c["gain_db"]:+g} dB' for c in snd.get('balanced', [])]
@@ -287,7 +291,10 @@ def draft_films(workspace, video, draft, sound):
             problems.append(f'source/{name} has changed since draft {draft}')
     picture = {fmt: os.path.join(vdir, folder, f'{video}-{fmt}.mp4') for fmt in report['formats']}
     heard = {fmt: os.path.join(vdir, source, name) for fmt, name in zip(report['formats'], names)}
-    return dict(draft=draft, sound=sound, music=snd['music'] if snd else None, look=report.get('look'),
+    said = (snd or {}).get('line')
+    blocked = [f'{tag}the spoken line is still the Mac placeholder voice, which cannot be released; record the line, '
+               'add it as a "line" clip and mix again'] if said and said.get('placeholder') else []
+    return dict(blocked=blocked, draft=draft, sound=sound, music=snd['music'] if snd else None, look=report.get('look'),
                 seconds=report['seconds'], names=names, heard=heard, picture=picture, problems=problems)
 
 
@@ -304,6 +311,9 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False, als
             raise EngineError('--also takes DRAFT:SOUND or DRAFT:silent, like 3:1')
         parts.append(draft_films(ws, video, int(number), None if with_sound == 'silent' else int(with_sound)))
     problems = [p for part in parts for p in part['problems']]
+    blocked = [p for part in parts for p in part['blocked']]
+    if blocked:                                         # --accept-issues does not reach these
+        raise EngineError('not released:\n- ' + '\n- '.join(blocked))
     main, variants = A.outputs(vdir)
     plain, made, taken = [], [], set()
     for part in parts:

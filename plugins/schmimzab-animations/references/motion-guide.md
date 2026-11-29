@@ -43,7 +43,7 @@ It needs the drawing environment (see [engine-guide.md](engine-guide.md), which 
 | `beat` | The beat number in `scenes.py` |
 | `transition` | `cut`, `dissolve`, `slide`, `wipe` or `iris`, happening in the scene's first moments over the one before. The first scene can only cut; later ones dissolve unless set. A transition without `seconds` takes 0.5 s at low energy, 0.35 s at mid, 0.2 s at high. |
 | `caption` | `in` and `out`, in seconds into the scene. Default: from the end of the transition to the end of the scene. |
-| `speech` | Who talks when: `who` (a character's folder name), `at` and `seconds` within the scene. Mouths follow it; beep voices read the same entries. |
+| `speech` | Who talks when: `who` (a character's folder name), `at` and `seconds` within the scene, and `mood`: `neutral` (default), `happy`, `excited`, `surprised`, `worried`, `frustrated` or `serious`. Mouths follow it; beep voices read the same entries. |
 
 Changing a beat's length moves everything after it and changes the film's length; the outline's times then change too.
 
@@ -111,7 +111,7 @@ Beep voices and effects are synthesised. Music is one of three synthesised style
 2. `animate.py sound <workspace> <video> --draft N --music calm` mixes and writes copies of the draft's films with sound, in `renders/draft-vN/sound-vM/`. Picture is copied, never re-encoded.
 3. Read `report.json`: peak, loudness (LUFS), how far the voices sit over the music while talking (aim 10 to 16 dB), and any issue.
 
-Voices follow the timeline's `speech`. Effects come from wipe, slide and iris transitions and from each `s.appear`. A character's voice pitch is derived from its name, or set with `voice_pitch` (a MIDI note, 36 to 84) in its `character.json`.
+Voices follow the timeline's `speech`. A mood changes the babble's pitch, swing, pace and roughness, and the character wears the matching face while speaking unless the scene sets `mood` itself. Give every speech entry the mood the moment calls for; adjust from the owner's feedback on drafts. Effects come from wipe, slide and iris transitions and from each `s.appear`. A character's voice pitch is set with `voice_pitch` (a MIDI note, 36 to 84) in its `character.json`; unset voices are spread apart from the others automatically, and the report warns when two set ones are nearly alike. Save a voice the owner likes to its `character.json` so it stays the same between videos.
 
 `source/sound.json`, all optional:
 
@@ -121,6 +121,19 @@ Voices follow the timeline's `speech`. Effects come from wipe, slide and iris tr
 ```
 
 The video's energy sets the tempo (96, 120 or 128 beats a minute), and each beat's energy sets how loud and busy it is; with no energy set the style keeps its own tempo and an even level. `energy` here overrides, for the music only, how full and loud a beat sounds. Without it the music follows the timeline's energy, one step quieter on the first and last beats. Pauses lower or stop the music as the timeline says. Changing sound settings needs only a new `sound` run. Changing the timeline needs a new render first, because sound follows the draft's own copy.
+
+## The one spoken line
+
+Characters babble. A real voice is used only for a punctuating line, usually the closing one, with one speaker per brand:
+
+```json
+{"line": {"beat": 14, "at": 1.0, "text": "Better Mondays start here.", "take": null}}
+```
+
+- With `take` null, a **placeholder** is spoken by the Mac's built-in `say`, using `brand.json` `sound.speaker` (a `say -v` voice name) or the system voice. It is for hearing timing only. Apple's licence limits these voices to personal, non-commercial use: **tell the owner, and `release` refuses any mix that holds one**, with no override.
+- The owner records the line; add it with `workspace.py add-clip --role line`, set `take` to its id and run `sound` again.
+- Caption the words in the scene as usual. The music dips under the line. The picture never retimes itself: an overrun is reported with the `retime` that fits it.
+- Without a Mac there is no placeholder; ask for the recording.
 
 ## The brand's own audio
 

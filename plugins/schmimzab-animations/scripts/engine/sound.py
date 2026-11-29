@@ -227,7 +227,23 @@ def voice_pitch(who, setting=None):
     return float(rng('voice', who).integers(53, 68))
 
 
-def syllable(note, seconds, random):
+def voice_pitches(settings, apart=4.0):
+    """{name: base MIDI note} for the speakers, where `settings` holds each one's voice_pitch or None.
+    Unset voices are spread as far from the others as possible. Returns (pitches, warnings about set ones)."""
+    taken = {who: voice_pitch(who, s) for who, s in settings.items() if s is not None}
+    chosen = dict(taken)
+    for who in sorted(w for w, s in settings.items() if s is None):
+        own = voice_pitch(who)
+        options = [own] + [float(n) for n in range(50, 75)]
+        # the speaker's own note if it is clear of the others, else the clearest note nearest to it
+        chosen[who] = max(options, key=lambda n: (min([apart] + [abs(n - p) for p in chosen.values()]), -abs(n - own)))
+    names = sorted(chosen)
+    close = [f'{a} and {b} sound nearly alike ({abs(chosen[a] - chosen[b]):g} semitones apart); change a voice_pitch'
+             for i, a in enumerate(names) for b in names[i + 1:] if abs(chosen[a] - chosen[b]) < 3]
+    return chosen, close
+
+
+def syllable(note, seconds, random, rough=0.0):
     """One beep with vowel colour: harmonics through two moving-formant bands, with a small glide."""
     t = clock(seconds)
     glide = random.uniform(-1.5, 1.5)
@@ -236,6 +252,9 @@ def syllable(note, seconds, random):
     source = sum(np.sin(k * phase) / k for k in range(1, 12))
     f1, f2 = ((750, 1200), (500, 900), (450, 1900), (320, 2200), (350, 800))[int(random.integers(0, 5))]
     x = 0.45 * source + 2.0 * band(source, f1 * 0.75, f1 * 1.25) + 1.2 * band(source, f2 * 0.85, f2 * 1.15)
+    if rough:                                                   # a growl: drive it and flutter it
+        x = x / (np.max(np.abs(x)) + 1e-9)
+        x = np.tanh(x * (1 + 4 * rough)) * (1 - 0.35 * rough * (0.5 + 0.5 * np.sin(2 * math.pi * 70 * t)))
     x = low(x, 4200)
     return x / (np.max(np.abs(x)) + 1e-9) * envelope(len(t), 0.012, 0.035)
 
@@ -250,7 +269,7 @@ def voices(timeline, pitches):
         for who, syls in s.syllables.items():
             for i, syl in enumerate(syls):
                 random = rng('syllable', s.beat, who, i)
-                x = syllable(pitches[who] + syl['pitch'], syl['d'], random)
+                x = syllable(pitches[who] + syl['pitch'], syl['d'], random, syl.get('rough', 0.0))
                 place(bus, x, s.start + syl['t'], 0.35 * (0.6 + 0.4 * syl['open']), pans[who])
         spans += [(s.start + at, s.start + at + length) for _, at, length in s.speech]
     return bus, sorted(spans)

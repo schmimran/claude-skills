@@ -186,6 +186,9 @@ class Stage:
                 if who == name and at <= self.real < at + length:
                     ramp = D.smooth(min(self.real - at, at + length - self.real) / 0.2)     # eased in and out
                     pose.setdefault('tilt', size * 2.4 * ramp * math.sin(2 * math.pi * held * 0.9 + phase))
+                    face = S.MOODS[self.motion.moods.get((who, at), 'neutral')]['face']
+                    if face:                                # the face follows the voice unless the scene set one
+                        pose.setdefault('mood', face)
         C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
         head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
         self.check_box(head, f'the head of {name}')

@@ -75,6 +75,15 @@ check('retime: pause and movement speed follow the scale',
 retime(full, 2)
 check('retime: scaling back removes the rate', 'rate' not in full['scenes'][0])
 
+# ---------------------------------------------------------------- moods
+mood = lambda m: Timeline(line({'beat': 1, 'seconds': 4, 'speech': [{'who': 'a', 'at': 0.5, 'seconds': 2, 'mood': m}]})).scenes[0]
+avg = lambda sc: sum(x['pitch'] for x in sc.syllables['a']) / len(sc.syllables['a'])
+check('mood: excited is higher and faster than serious',
+      avg(mood('excited')) > avg(mood('serious')) + 4 and len(mood('excited').syllables['a']) > len(mood('serious').syllables['a']))
+check('mood: neutral adds nothing to a segment key, another mood does',
+      len(mood('neutral').key()) == 8 and len(mood('worried').key()) == 9)
+refuses('mood: unknown name is refused', line({'beat': 1, 'seconds': 4, 'speech': [{'who': 'a', 'at': 0, 'seconds': 1, 'mood': 'meh'}]}), 'mood')
+
 # ---------------------------------------------------------------- retiming
 touching = line({'beat': 1, 'seconds': 2, 'speech': [{'who': 'h', 'at': 0.445, 'seconds': 0.555},
                                                      {'who': 'h', 'at': 1.0, 'seconds': 1.0}]})

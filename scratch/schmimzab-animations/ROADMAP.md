@@ -92,7 +92,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 |---|---|---|
 | [x] 1 | 0.10.0 | Energy, pauses, speed |
 | [x] 2 | 0.11.0 | Brand audio and levels (cut times are owner-given; bar-line finding not built) |
-| [ ] 3 | 0.12.0 | Variants at intake |
+| [x] 3 | 0.12.0 | Variants at intake |
 | [ ] 4 | 0.13.0 | Transitions and camera |
 | [ ] 5 | 0.14.0 | Babble moods and spoken line (spike first: is mood audible) |
 | [ ] 6 | 0.15.0 | Character command |

@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.11.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
+**Status: in development (0.12.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
 
 ---
 
@@ -19,8 +19,9 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | 3 | Sketch storyboard | built | Draws one still per beat in each format with the brand's colours, fonts and characters, and flags text that does not fit. |
 | 4 | Animation storyboard | built | Labelled character options, stills drawn by the real scene code, and three music styles as audio to choose from. |
 | 5 | First full draft | built | Animated films with synthesised music, voices and effects; a review pack per round (stills from the film, checks, what changed). |
-| 6 | Polish | built | Retiming with the old timeline kept, sound-only options, and a release with a manifest that refuses open issues. |
-| 7 | Variants | built | Smaller sizes of a release; other formats and colour looks through a new draft. |
+| 6 | Polish | built | Retiming with the old timeline kept, sound-only options, the variants chosen at intake, and one release with a manifest that refuses open issues or a missing variant. |
+
+Which versions a video needs (the main shape and look, plus variants: other shapes, looks, smaller sizes, silent) is asked with the outline, with the brand's usual set as the proposal. Storyboards and drafts show the main version; the rest are built before release.
 
 ---
 
@@ -58,7 +59,7 @@ It asks for the brand name and for anything that already shows the brand (earlie
 |---|---|
 | workspace path | The brand's folder. Defaults to the current directory when it is a workspace. |
 | `--video <slug>` | Which video to work on. |
-| `--phase <0-7>` | Enter at this phase. Phase 0 always runs first. |
+| `--phase <0-6>` | Enter at this phase. Phase 0 always runs first. |
 | `--headless` | Nobody is available to answer: use recorded defaults, stop cleanly at anything that needs a person. |
 | anything else | What the video is about, plus any links or files that show the brand. |
 
@@ -173,7 +174,7 @@ The timeline format is in [references/motion-guide.md](references/motion-guide.m
 | `options <workspace> <character> --file f.json` | A labelled sheet of versions of one character. |
 | `review <workspace> <video> --draft N [--sound M]` | Stills pulled from the film, checks and changes since the last draft. |
 | `retime <workspace> <video> --scale F / --beat N=S` | New timings; the old timeline is kept. |
-| `release <workspace> <video> --draft N (--sound M \| --silent)` | Copies films to `final/` with a manifest; refuses open issues. |
+| `release <workspace> <video> --draft N (--sound M \| --silent) [--also D:S]` | Copies films to `final/` with a manifest and makes the recorded variants; refuses open issues. |
 | `variant <workspace> <video> --release R --height 720` | Smaller copies of a release. |
 
 ## Prerequisites

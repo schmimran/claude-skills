@@ -68,7 +68,7 @@ Each entry is `{"value": <any>, "policy": "permanent" | "ask-each-run", "default
 - `permanent`: use `value` without asking.
 - `ask-each-run`: ask on every interactive run; `default` (when present) is what a headless run uses.
 
-The scaffold starts every entry as `{"value": null, "policy": "ask-each-run"}`. Entries: `orientation`, `energy` (`low`, `mid` or `high`), `sound`, `music`, `opening_card`, `end_card`. Add entries as new recurring decisions appear. Length is not one: it follows from the content, so a `length_seconds` entry in an older workspace is not asked or applied unless the owner states a limit.
+The scaffold starts every entry as `{"value": null, "policy": "ask-each-run"}`. Entries: `orientation` (the main shape), `variants` (the usual extra versions, as `set-outputs` specs; always asked), `energy` (`low`, `mid` or `high`), `sound`, `music`, `opening_card`, `end_card`. Add entries as new recurring decisions appear. Length is not one: it follows from the content, so a `length_seconds` entry in an older workspace is not asked or applied unless the owner states a limit.
 
 A **one-off** override is not written to `brand.json`. It goes in the video's `state.json` under `overrides`. An answer that contradicts nothing recorded (an `ask-each-run` decision, an accepted default) is not an override: it goes in `brief.md` under "Decided for this video".
 
@@ -87,9 +87,10 @@ A **one-off** override is not written to `brand.json`. It goes in the video's `s
     "3-sketch-storyboard": {"status": "pending"},
     "4-animation-storyboard": {"status": "pending"},
     "5-first-draft": {"status": "pending"},
-    "6-polish": {"status": "pending"},
-    "7-variants": {"status": "pending"}
+    "6-polish": {"status": "pending"}
   },
+  "main": {"format": "landscape", "look": null},
+  "variants": [{"id": "portrait", "format": "portrait", "look": null, "height": null, "silent": false}],
   "overrides": []
 }
 ```

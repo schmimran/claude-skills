@@ -197,7 +197,7 @@ plugins/
     .claude-plugin/
       plugin.json                 # Plugin manifest
     commands/
-      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, 4 stills + music options, 5 drafts + review rounds, 6 polish + release, 7 variants
+      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, 4 stills + music options, 5 drafts + review rounds, 6 polish, variants + release
     agents/
       schmimzab-researcher.md     # Phases 0b + 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
       schmimzab-artifact-reader.md # Phase 0b: reads local documents, logos, images and videos (via video_frames.py); tags every value exact or approximate; no web
@@ -209,7 +209,7 @@ plugins/
       outline-guide.md            # Themes → structure → beat table; captions; reading time; open questions live inside the outline
       engine-guide.md             # Drawing environment, colour roles, character settings, scene files, what the checks catch
       storyboard-guide.md         # Phase 3: from approved outline to a sketch the owner approves
-      production-guide.md         # Phases 4-7: stills, options, review rounds, retime, release, variants, headless limits
+      production-guide.md         # Phases 4-6: stills, options, review rounds, retime, release, variants, headless limits
       motion-guide.md             # Films: timeline format, transitions, movement, rendering, partial re-render, sound
       lessons-learned.md          # Brand-neutral rules from earlier videos: method, story, timing, characters, colour, layout, sound, delivery
       templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
@@ -219,7 +219,7 @@ plugins/
       produce.py                  # stills | options | review | retime | release | variant (Skia + ffmpeg)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
       engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound and audio (numpy/scipy) — brand data comes from the workspace
-      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip — never overwrites; status and inventory never write (stdlib)
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs — never overwrites; status and inventory never write (stdlib)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
       check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)

@@ -1,4 +1,4 @@
-# Production guide: Phases 4 to 7
+# Production guide: Phases 4 to 6
 
 From an approved sketch to released films. The tools are `animate.py` (formats, movement, rendering and sound are in [motion-guide.md](motion-guide.md)) and `produce.py`, both run with the drawing environment's Python. Everything is versioned: no run overwrites an earlier output.
 
@@ -46,18 +46,19 @@ Entry: a draft is approved.
 
 Gate: the owner approves the release candidate. A release is files on disk; the plugin publishes nothing.
 
-## Phase 7: variants
+## Variants
 
-Entry: a release is approved. Ask which are needed.
+The versions were chosen with the outline (`state.json` `main` and `variants`). Phases 4 and 5 work on the main version only: `animate.py render` draws it by default. Once the main draft is approved, and before the release:
 
 | Variant | How |
 |---|---|
-| Smaller size | `produce.py variant <workspace> <video> --release R --height 720` (360, 480, 540 or 720) |
-| Another format (square) | `animate.py render --formats square`, check it by eye (square uses the portrait positions unless a scene says otherwise), then sound, review and release |
-| Another colour look | The same with `--look <name>` |
-| No sound | `release --silent` on the same draft |
+| Another shape, same look | `animate.py render <workspace> <video> --all` renders the main shape and these together; check each by eye (square uses the portrait positions unless a scene says otherwise), then `sound` |
+| Another colour look | `animate.py render ... --formats <shape> --look <name>`, a draft of its own, then `sound` |
+| Smaller size, silent | Nothing to render: `release` makes them from the drafts |
 
-Larger than 1080p is not available.
+`produce.py release <workspace> <video> --draft N --sound M --also D:S` includes further drafts. It refuses while a recorded variant is not covered. Show the variants together for approval. A change made after this applies to every version: render them all again.
+
+A variant asked for after a release: record it with `set-outputs`, render what it needs, and make a new release. `produce.py variant <workspace> <video> --release R --height 720` makes extra smaller copies of an existing release. Larger than 1080p is not available.
 
 ## Headless
 
@@ -65,7 +66,6 @@ A headless run never approves anything and never releases. It may:
 
 - Phase 4, only when the sketch is approved: make stills and music options, and leave the phase `awaiting-approval`.
 - Phase 5, only when Phase 4 is approved: render, add the music recorded in `source/sound.json`, review, and leave it `awaiting-approval`.
-- Phase 6: only apply a change the request states exactly (a number of seconds, a named music style), then render and review.
-- Phase 7: make smaller-size copies of an approved release when the request names the sizes.
+- Phase 6: only apply a change the request states exactly (a number of seconds, a named music style), then render and review; and make smaller-size copies of an approved release when the request names the sizes.
 
 Anything else stops with the report in the protocol, saying what is waiting for a person.

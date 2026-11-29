@@ -142,6 +142,19 @@ with tempfile.TemporaryDirectory() as tmp:
     check('variant: refuses an altered release', rc == 2 and 'manifest' in err
           and not [n for n in os.listdir(os.path.join(vdir, 'variants')) if n.endswith('.partial')], err)
 
+    # ---- variants recorded at intake
+    rc, out, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'height=360', '--variant', 'silent')
+    check('outputs: main and variants are recorded',
+          rc == 0 and [v['id'] for v in out['variants']] == ['square-360p', 'square-silent'], err)
+    rc, _, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'format=square')
+    check('outputs: a variant equal to the main is refused', rc == 2 and 'same as the main' in err, err)
+    rc, out, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1', '--accept-issues')
+    made = {f['variant']: f['file'] for f in json.load(open(os.path.join(ws, out['folder'], 'manifest.json')))['files']} if rc == 0 else {}
+    check('release: makes the recorded variants', set(made) == {None, 'square-360p', 'square-silent'}, f'{made} {err}')
+    run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'format=portrait')
+    rc, _, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1')
+    check('release: a variant with no render is reported', rc == 2 and 'not covered' in err, err)
+
     pyc = [r for r, _, _ in os.walk(os.path.dirname(HERE)) if '__pycache__' in r]
     check('no __pycache__ left behind', not pyc, str(pyc))
 

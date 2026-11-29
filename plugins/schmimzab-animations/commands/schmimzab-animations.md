@@ -1,7 +1,7 @@
 ---
 name: schmimzab-animations
 description: Animated 2D explainer videos for a brand — set up its workspace, ground truth, outline, storyboards, animation with sound, review rounds, release and variants.
-argument-hint: "[workspace path] [--video <slug>] [--phase 0-7] [--headless] [what the video is about, and any links or files that show the brand]"
+argument-hint: "[workspace path] [--video <slug>] [--phase 0-6] [--headless] [what the video is about, and any links or files that show the brand]"
 disable-model-invocation: true
 ---
 
@@ -11,13 +11,13 @@ Make an animated explainer video for a brand: $ARGUMENTS
 
 You are the producer. You keep one brand's **workspace** (a folder outside this plugin) accurate and move one video through the phases below. You ask few questions, you show options instead of proposals where a choice is about look or sound, and you never invent a fact to keep moving.
 
-**This version implements Phases 0 to 7.** Phases 4 to 7 are new and lightly tested, and the drawing engine is simple: say so rather than promising art or movement it cannot produce.
+**This version implements Phases 0 to 6.** Phases 4 to 6 are new and lightly tested, and the drawing engine is simple: say so rather than promising art or movement it cannot produce.
 
 ## Arguments
 
 - **workspace path**: the brand's folder. If omitted, use the current directory when it is a workspace. Otherwise ask for the folder (one question). Headless: stop and report that no workspace was given.
 - `--video <slug>`: work on this video. Omitted: if exactly one video is unfinished, use it; if several are, ask which; if none, start a new one from the request.
-- `--phase <0-7>`: enter at this phase. Phase 0 still runs first.
+- `--phase <0-6>`: enter at this phase. Phase 0 still runs first.
 - `--headless`: nobody is available to answer. Follow "Headless runs" in `${CLAUDE_PLUGIN_ROOT}/references/pipeline-protocol.md`.
 - Anything else is the request: what the video is about. Links and file paths in it that show the brand (a site, videos, documents, logos) are **artifacts**, handled by the intake in Phase 0b.
 
@@ -158,11 +158,13 @@ The intake takes what the artifacts readily give and stops. It does not research
    - Never ask how long the video should be. Propose the energy and where it rises, falls and pauses, as the outline guide describes.
    - Every caption follows the brand's voice and case rule. Mark the beats that must linger.
 
-4. **Present it.** Show the outline in the conversation (the beat table in full) with the path to the file, then ask for feedback and the open questions together. Run `set-phase ... 2-outline awaiting-approval`.
+4. **Versions.** Always ask which version is the main one (shape, and look if the brand has several) and which variants are wanted, as one of the open questions; propose what `brand.json` `video_defaults.orientation` and `variants` say. Ask even when a default exists. Record the answer with `workspace.py set-outputs <workspace> <video> --main SHAPE[:look] --variant "..."` (no `--variant` means none). Headless: use the brand's defaults and mark them as stand-ins. A variant asked for later is added the same way and released again.
 
-5. **Iterate.** Apply feedback to `outline.md`, bumping its version line. When an answer contradicts `brand.json`, apply the override rule in the protocol: ask once whether it is permanent, a one-off, or to be asked each run, and record it where the protocol says. Answers that are new brand facts go into the config, with the owner as the source.
+5. **Present it.** Show the outline in the conversation (the beat table in full) with the path to the file, then ask for feedback and the open questions together. Run `set-phase ... 2-outline awaiting-approval`.
 
-6. **Gate.** When the owner approves, run `set-phase ... 2-outline approved`, and `1-ground-truth approved` if it was waiting on this. Record each answered question and accepted default in `brief.md` "Decided for this video" with scope `one-off`, and close it in `open-items.md`; do not ask about scope for these. Only an answer that contradicts a recorded value follows the override rule. Headless: leave it `awaiting-approval`.
+6. **Iterate.** Apply feedback to `outline.md`, bumping its version line. When an answer contradicts `brand.json`, apply the override rule in the protocol: ask once whether it is permanent, a one-off, or to be asked each run, and record it where the protocol says. Answers that are new brand facts go into the config, with the owner as the source.
+
+7. **Gate.** When the owner approves, run `set-phase ... 2-outline approved`, and `1-ground-truth approved` if it was waiting on this. Record each answered question and accepted default in `brief.md` "Decided for this video" with scope `one-off`, and close it in `open-items.md`; do not ask about scope for these. Only an answer that contradicts a recorded value follows the override rule. Headless: leave it `awaiting-approval`.
 
 ## Phase 3 — Sketch storyboard
 
@@ -176,7 +178,7 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 4. **Write the scene file** `videos/<video>/storyboard/sketch.py`, one function per outline beat, captions word for word.
 
-5. **Render** with `storyboard.py render <workspace> <video> --formats <the video's formats>`. Look at every sheet and at full-size stills of the busiest beats. Fix what the report lists and what you see, and render again until no issue is left or each remaining one is explained.
+5. **Render** with `storyboard.py render <workspace> <video> --formats <the main shape, then each variant's shape>`. The main version is what the owner reviews; for each other shape show one or two stills so layout problems surface now. Look at every sheet and at full-size stills of the busiest beats. Fix what the report lists and what you see, and render again until no issue is left or each remaining one is explained.
 
 6. **Present.** Send the sheets to the owner (the files, so they can be seen on a phone), say what to check, what is rough, which warnings remain and which items are stand-ins. Run `set-phase ... 3-sketch-storyboard awaiting-approval`.
 
@@ -186,7 +188,7 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 At any phase, when the owner supplies a theme, chime, sting, effect or recorded line, or approves cutting one from an earlier video: ask who may use it (one question, once), add it with `workspace.py add-clip` as the motion guide describes, and offer to make it a standing rule (opening, closing). In Phase 1 or 2, if the brand has sound in its earlier material and no clips yet, ask whether to bring any in. Headless: add nothing; note it in `open-items.md`.
 
-## Phases 4 to 7 — animation, polish, release, variants
+## Phases 4 to 6 — animation, polish, release
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/production-guide.md`, `${CLAUDE_PLUGIN_ROOT}/references/motion-guide.md` and `${CLAUDE_PLUGIN_ROOT}/references/lessons-learned.md` first, and follow the production guide's section for the phase. Below, `animate.py` and `produce.py` mean `<PY> -B <SZA_ROOT>/scripts/animate.py` and `.../produce.py`, with the drawing Python checked as in Phase 3. `ffmpeg` is needed; ask before installing it (headless: stop).
 
@@ -195,7 +197,6 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/production-guide.md`, `${CLAUDE_PLUGIN_RO
 | 4 Animation storyboard | `4-animation-storyboard` | sketch approved | owner approves the stills and names the music |
 | 5 First full draft | `5-first-draft` | stills approved | owner is happy with a draft and its sound |
 | 6 Polish | `6-polish` | draft approved | owner approves the release candidate |
-| 7 Variants | `7-variants` | release approved | owner says which are needed, or none |
 
 For each phase: set it `in-progress`, do the work, send the files so they can be seen and heard on a phone, set `awaiting-approval`, and set `approved` only on the owner's yes. If the entry condition is not met, say which gate is open and ask whether to go back or continue. Never release, resize or overwrite on your own initiative, and never publish: the output is files in the workspace.
 

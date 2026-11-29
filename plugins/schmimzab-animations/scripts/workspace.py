@@ -9,6 +9,7 @@
     workspace.py source-read <dir> <id> "<note>"            mark a logged source as read
     workspace.py add-clip <dir> <file> --id NAME --role theme|chime|sting|effect|line --rights "<who may use it, per whom>"
                           [--from S] [--to S]              copy or cut an approved audio clip into the brand (needs ffmpeg)
+    workspace.py set-outputs <dir> <video-dir-name> --main SHAPE[:look] [--variant "format=portrait,silent"]...
     workspace.py inventory <dir> [--full]                  list a folder's material by kind (--full: every file)
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
@@ -44,7 +45,9 @@ CONFIG_FILES = [
 ]
 VIDEO_DIRS = ['storyboard', 'animatic', 'source', 'audio', 'renders', 'final', 'variants']
 PHASES = ['1-ground-truth', '2-outline', '3-sketch-storyboard', '4-animation-storyboard',
-          '5-first-draft', '6-polish', '7-variants']
+          '5-first-draft', '6-polish']
+SHAPES = ('landscape', 'portrait', 'square')
+HEIGHTS = (360, 480, 540, 720)
 STATUSES = ['pending', 'in-progress', 'awaiting-approval', 'approved', 'skipped']
 SLUG_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 VIDEO_DIR_RE = re.compile(r'^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$')
@@ -211,7 +214,12 @@ def video_status(vdir):
     nxt = next((p for p in PHASES if phases[p] not in ('approved', 'skipped')), None)
     unfilled = [f for f in ('brief.md', 'outline.md') if is_unfilled(os.path.join(vdir, f))]
     out.update(state='ok', slug=st.get('slug'), title=st.get('title'), updated=st.get('updated'), phases=phases,
-               next_phase=nxt, unfilled=unfilled, overrides=st.get('overrides', []))
+               next_phase=nxt, unfilled=unfilled, overrides=st.get('overrides', []),
+               main=st.get('main'), variants=st.get('variants'))
+    # videos made before variants moved to intake had a seventh phase; report it, never rewrite it
+    old = (st.get('phases', {}).get('7-variants') or {}).get('status')
+    if old not in (None, 'approved', 'skipped'):
+        out['legacy_variants_phase'] = old
     return out
 
 
@@ -503,6 +511,49 @@ def add_clip(path, src, cid, role, rights, start=None, end=None):
     return entry
 
 
+def parse_variant(spec, main):
+    """"format=portrait,silent" -> a variant record. What is not named is the same as the main video."""
+    v = dict(format=main['format'], look=main['look'], height=None, silent=False)
+    for part in filter(None, (p.strip() for p in spec.split(','))):
+        key, _, value = part.partition('=')
+        if key == 'silent' and not value:
+            v['silent'] = True
+        elif key == 'format' and value in SHAPES:
+            v['format'] = value
+        elif key == 'look' and SLUG_RE.match(value):
+            v['look'] = value
+        elif key == 'height' and value.isdigit() and int(value) in HEIGHTS:
+            v['height'] = int(value)
+        else:
+            raise Refuse(f'a variant is made of format={"|".join(SHAPES)}, look=NAME, '
+                         f'height={"|".join(map(str, HEIGHTS))} and silent; not {part!r}')
+    if v == dict(main, height=None, silent=False):
+        raise Refuse(f'variant {spec!r} is the same as the main video')
+    bits = [v['format'], v['look'], f'{v["height"]}p' if v['height'] else None, 'silent' if v['silent'] else None]
+    return dict(id='-'.join(b for b in bits if b), **v)
+
+
+def set_outputs(path, video, main, variants):
+    """Record what a video is delivered as: the main version and every variant (an empty list means none)."""
+    path = require_workspace(path)
+    if not VIDEO_DIR_RE.match(video):
+        raise Refuse('video must be a folder name under videos/, e.g. 2026-01-31-what-is-it')
+    sp = os.path.join(path, 'videos', video, 'state.json')
+    if not os.path.isfile(sp):
+        raise Refuse(f'no state.json for videos/{video}')
+    shape, _, look = main.partition(':')
+    if shape not in SHAPES or (look and not SLUG_RE.match(look)):
+        raise Refuse(f'--main is a shape ({", ".join(SHAPES)}), optionally followed by :look')
+    chosen = dict(format=shape, look=look or None)
+    records = [parse_variant(v, chosen) for v in variants]
+    if len({r['id'] for r in records}) != len(records):
+        raise Refuse('two variants are the same')
+    state = read_json(sp)
+    state.update(main=chosen, variants=records, updated=today())
+    write_json(sp, state, new=False)
+    return dict(video=f'videos/{video}', main=chosen, variants=records)
+
+
 def source_read(path, sid, note):
     ws = require_workspace(path)
     log = load_sources(ws)
@@ -522,6 +573,8 @@ def main(argv=None):
     p = sub.add_parser('new-video'); p.add_argument('dir'); p.add_argument('slug')
     p.add_argument('--title'); p.add_argument('--date')
     p = sub.add_parser('set-phase'); p.add_argument('dir'); p.add_argument('video'); p.add_argument('phase'); p.add_argument('status')
+    p = sub.add_parser('set-outputs'); p.add_argument('dir'); p.add_argument('video'); p.add_argument('--main', required=True)
+    p.add_argument('--variant', action='append', default=[])
     p = sub.add_parser('inventory'); p.add_argument('dir'); p.add_argument('--full', action='store_true')
     p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
     p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
@@ -538,6 +591,8 @@ def main(argv=None):
             out = new_video(a.dir, a.slug, a.title, a.date)
         elif a.cmd == 'set-phase':
             out = set_phase(a.dir, a.video, a.phase, a.status)
+        elif a.cmd == 'set-outputs':
+            out = set_outputs(a.dir, a.video, a.main, a.variant)
         elif a.cmd == 'add-source':
             out = add_source(a.dir, a.source)
         elif a.cmd == 'add-clip':

@@ -3,7 +3,7 @@
 
     animate.py init <workspace> <video> [--sketch N] [--energy low|mid|high]   source/ from a sketch
     animate.py check <workspace> <video> [--formats ...]               timing and layout, nothing rendered
-    animate.py render <workspace> <video> [--formats ...] [--look NAME] [--jobs N]
+    animate.py render <workspace> <video> [--formats ... | --all] [--look NAME] [--jobs N]
                       [--only 3,4 --from N]                            re-render some beats, reuse the rest of draft N
     animate.py music <workspace> <video> [--draft N]                   each music style alone, to choose from
     animate.py sound <workspace> <video> --draft N [--music NAME]      mix and add to copies of draft N's films
@@ -131,6 +131,33 @@ def init(workspace, video, sketch=None, energy=None):
                 beats=len(entries), seconds=timeline.seconds)
 
 
+def outputs(vdir):
+    """The video's recorded main version and variants from state.json, or (None, [])."""
+    path = os.path.join(vdir, 'state.json')
+    if not os.path.isfile(path):
+        return None, []
+    state = read_json(path, 'state.json')
+    return state.get('main'), state.get('variants') or []
+
+
+def wanted_outputs(workspace, video, formats, look, every=False):
+    """Formats and look to draw. Named ones win; otherwise the recorded main version, with `every` adding
+    the shapes of variants that share its look; with nothing recorded, landscape and portrait."""
+    _, vdir = SB.video_dir(workspace, video)
+    main, variants = outputs(vdir)
+    if look is None and formats is None and main:
+        look = main.get('look')
+    if formats is None:
+        if not main:
+            formats = ['landscape', 'portrait']
+        else:
+            formats = [main['format']]
+            if every:
+                formats += [v['format'] for v in variants if v.get('look') == look]
+            formats = list(dict.fromkeys(formats))
+    return formats, look
+
+
 def load(vdir, brand, fmt, folder='source'):
     timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
     scenes = os.path.join(vdir, folder, 'scenes.py')
@@ -141,8 +168,9 @@ def load(vdir, brand, fmt, folder='source'):
     return Film(brand, fmt, timeline, SB.load_beats(scenes))
 
 
-def check(workspace, video, formats=('landscape', 'portrait'), look=None):
+def check(workspace, video, formats=None, look=None):
     """Draw the end of every scene, to catch broken scenes and layout faults before a render."""
+    formats, look = wanted_outputs(workspace, video, formats, look, every=True)
     SB.check_formats(formats)
     ws, vdir = SB.video_dir(workspace, video)
     brand = Brand.load(ws, look)
@@ -256,7 +284,8 @@ def segment_record(report, fmt, beat):
     return None
 
 
-def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=None, only=None, source_draft=None):
+def render(workspace, video, formats=None, look=None, jobs=None, only=None, source_draft=None, every=False):
+    formats, look = wanted_outputs(workspace, video, formats, look, every)
     SB.check_formats(formats)
     if (only is None) != (source_draft is None):
         raise EngineError('--only and --from go together')
@@ -529,8 +558,9 @@ def main(argv=None):
     p = sub.add_parser('init'); p.add_argument('workspace'); p.add_argument('video'); p.add_argument('--sketch', type=int); p.add_argument('--energy', choices=ENERGIES)
     for name in ('check', 'render'):
         p = sub.add_parser(name); p.add_argument('workspace'); p.add_argument('video')
-        p.add_argument('--formats', default='landscape,portrait'); p.add_argument('--look')
+        p.add_argument('--formats'); p.add_argument('--look')
     p.add_argument('--jobs', type=int); p.add_argument('--only'); p.add_argument('--from', dest='source', type=int)
+    p.add_argument('--all', action='store_true')
     for name in ('music', 'sound'):
         q = sub.add_parser(name); q.add_argument('workspace'); q.add_argument('video')
         q.add_argument('--draft', type=int, required=name == 'sound')
@@ -544,7 +574,7 @@ def main(argv=None):
         elif a.cmd == 'sound':
             out = add_sound(a.workspace, a.video, a.draft, a.music)
         else:
-            formats = [x.strip() for x in a.formats.split(',') if x.strip()]
+            formats = None if a.formats is None else [x.strip() for x in a.formats.split(',') if x.strip()]
             if a.cmd == 'check':
                 out = check(a.workspace, a.video, formats, a.look)
             else:
@@ -556,7 +586,7 @@ def main(argv=None):
                         raise EngineError('--only takes beat numbers, like 3,4')
                 if a.jobs is not None and not 1 <= a.jobs <= 32:
                     raise EngineError('--jobs must be from 1 to 32')
-                out = render(a.workspace, a.video, formats, a.look, a.jobs, only, a.source)
+                out = render(a.workspace, a.video, formats, a.look, a.jobs, only, a.source, a.all)
     except MissingTool as e:
         print(json.dumps(dict(error=str(e))), file=sys.stderr)
         return 3

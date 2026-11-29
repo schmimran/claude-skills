@@ -13,10 +13,11 @@ The contract every phase follows. Layout and field names are in [workspace-spec.
 | 3 | Sketch storyboard | outline approved | `storyboard/` | the owner approves the sketch |
 | 4 | Animation storyboard | sketch approved | `animatic/`, music options | the owner approves the stills and the music |
 | 5 | First full draft | stills approved | `renders/`, `source/`, `audio/` | the owner is happy with a draft |
-| 6 | Polish | draft approved | `final/` | the owner approves the release candidate |
-| 7 | Variants | final approved | `variants/` | the owner says which are needed |
+| 6 | Polish | draft approved | variants, `final/` | the owner approves the release candidate, with its variants |
 
-**Implemented in this version: all phases.** How Phases 4 to 7 work is in [production-guide.md](production-guide.md).
+Variants are not a phase: they are asked with the outline (Phase 2), recorded in `state.json`, and built before release. A video made by an earlier version may still list `7-variants`; `status` reports it as `legacy_variants_phase`. Ask the owner what they still need from it.
+
+**Implemented in this version: all phases.** How Phases 4 to 6 work is in [production-guide.md](production-guide.md).
 
 ## Entering at a phase
 
@@ -66,7 +67,7 @@ The config is a living record. During any phase:
 - Proposed defaults in the outline stand as decided, and are listed as stand-ins.
 - Phase gates that need the owner's approval are **not** passed. The run does everything up to the gate, marks the phase `awaiting-approval`, and stops.
 - If something has no value and no default, stop cleanly: write what is missing to `open-items.md` and report it. Never invent a value to keep going.
-- Phases 4 to 7 have their own headless limits in [production-guide.md](production-guide.md): no approval, no release.
+- Phases 4 to 6 have their own headless limits in [production-guide.md](production-guide.md): no approval, no release.
 - A headless stop reports, in this order: the phase and status reached, the gate that is waiting, the files to look at or listen to, and the exact answer a person needs to give.
 - A missing or empty workspace cannot be scaffolded headless, because the brand name must come from a person. Artifacts named in a headless request for an existing workspace are logged and read as usual.
 

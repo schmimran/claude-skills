@@ -13,7 +13,7 @@ import wave
 
 from . import sound as S
 
-VOICE_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 ()_.-]{0,60}$')
+VOICE_RE = re.compile(r'^\w[\w ()_.,-]{0,60}$')        # letters of any language; never starts with '-'
 
 
 def placeholder(ffmpeg, text, voice=None):
@@ -31,7 +31,10 @@ def placeholder(ffmpeg, text, voice=None):
                  [ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', spoken, '-ac', '2', '-ar', str(S.SR),
                   '-c:a', 'pcm_s16le', out])
         for cmd in steps:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            try:
+                p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            except subprocess.TimeoutExpired:
+                raise S.SoundError('the placeholder voice took over two minutes and was stopped')
             if p.returncode:
                 raise S.SoundError(f'the placeholder voice could not be made: {p.stderr[-300:]}')
         with wave.open(out) as w:

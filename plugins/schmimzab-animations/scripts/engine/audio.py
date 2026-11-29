@@ -94,9 +94,12 @@ def loop(x, n):
         part = x[:n - start].copy()
         if start:
             part[:fade] *= ramp[:len(part[:fade])]
-        if start + len(part) < n:
+        done = start + len(part) >= n
+        if not done:
             part[len(part) - fade:] *= ramp[::-1]
         out[start:start + len(part)] += part
+        if done:                                    # another repeat would double the tail
+            break
         start += len(x) - fade
     return out
 

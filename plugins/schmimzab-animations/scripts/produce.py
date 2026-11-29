@@ -372,9 +372,10 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False, als
     def fill(out, n):
         files = []
 
-        def listed(name, variant=None):
+        def listed(name, variant=None, height=None):
             path = os.path.join(out, name)
-            files.append(dict(file=name, bytes=os.path.getsize(path), sha256=sha256(path), variant=variant))
+            files.append(dict(file=name, bytes=os.path.getsize(path), sha256=sha256(path), variant=variant,
+                              height=height))
 
         for name, path in plain:
             shutil.copyfile(path, os.path.join(out, name))
@@ -384,7 +385,7 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False, als
                 resize(ffmpeg, path, os.path.join(out, name), v['height'])
             else:
                 shutil.copyfile(path, os.path.join(out, name))
-            listed(name, v['id'])
+            listed(name, v['id'], v.get('height'))
         write_json(os.path.join(out, 'manifest.json'), dict(
             release=n, video=video, draft=draft, sound=sound, music=parts[0]['music'],
             drafts=[dict(draft=p['draft'], sound=p['sound']) for p in parts], main=main, variants=variants,
@@ -416,6 +417,8 @@ def variant(workspace, video, number, height):
     def fill(out, n):
         files = []
         for f in manifest['files']:
+            if f.get('height'):                             # already a smaller copy; never enlarge it
+                continue
             name = os.path.basename(f['file'])
             original = os.path.join(source, name)
             if not os.path.isfile(original) or sha256(original) != f['sha256']:

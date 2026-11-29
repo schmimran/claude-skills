@@ -97,6 +97,8 @@ with tempfile.TemporaryDirectory() as tmp:
           placed[0]['starts'] == 4.5 and abs(over - 3) < 0.6 and np.abs(extra[:int(4.4 * S.SR)]).max() == 0, f'{over} {placed}')
     louder = AU.place(line, ws, found, [dict(clip='chime', beat=2, at=0.5, gain_db=-6.0)], bed, 3.0)[1][0]['gain_db']
     check('clips: an adjustment moves the level', abs(louder - (placed[0]['gain_db'] - 6)) < 0.05)
+    ones = np.ones((S.SR, 2))
+    check('theme: a repeat never doubles the end', AU.loop(ones, 92600).max() <= 1.0001)
     pitches, alike = S.voice_pitches({'a': 60, 'b': None, 'c': None, 'd': None})
     notes = sorted(pitches.values())
     check('voices: unset voices are kept apart', min(y - x for x, y in zip(notes, notes[1:])) >= 4 and not alike, str(pitches))

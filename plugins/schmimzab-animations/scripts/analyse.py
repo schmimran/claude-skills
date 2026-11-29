@@ -214,7 +214,8 @@ def analyse(video, out):
         if len(frames) < FPS:
             raise VF.Fail('the video is too short to analyse')
         result['picture'] = picture(frames)
-        result['sound'] = sound(np.fromfile(raw, dtype='<f4')) if probe['has_audio'] else None
+        audio = np.fromfile(raw, dtype='<f4') if probe['has_audio'] and os.path.exists(raw) else []
+        result['sound'] = sound(audio) if len(audio) >= RATE else None       # under a second says nothing
     result['sheets'] = sorted(n for n in os.listdir(out) if n.endswith('.jpg'))
     with open(os.path.join(out, 'analysis.json'), 'x', encoding='utf-8') as fh:
         json.dump(result, fh, indent=2, ensure_ascii=False)

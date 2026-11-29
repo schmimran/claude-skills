@@ -147,11 +147,11 @@ def outputs(vdir):
 
 def wanted_outputs(workspace, video, formats, look, every=False):
     """Formats and look to draw. Named ones win; otherwise the recorded main version, with `every` adding
-    the shapes of variants that share its look; with nothing recorded, landscape and portrait."""
+    the shapes of variants that share the look; with nothing recorded, landscape and portrait."""
     _, vdir = SB.video_dir(workspace, video)
     main, variants = outputs(vdir)
-    if look is None and formats is None and main:
-        look = main.get('look')
+    if look is None and main:
+        look = main.get('look')                     # --look overrides; naming shapes does not
     if formats is None:
         if not main:
             formats = ['landscape', 'portrait']
@@ -491,6 +491,26 @@ def add_line(S, ffmpeg, ws, timeline, line, level_db):
     return bus, (start, min(start + seconds, timeline.seconds)), report, issues, clips
 
 
+def merged(spans):
+    """Time spans with overlapping ones joined."""
+    out = []
+    for a, b in sorted(spans):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def cast_voices(S, ws, speakers):
+    """Pitches for the speakers, assigned over every character in the workspace so a voice is the same in
+    each video and in its sample. Warnings are those about these speakers."""
+    everyone = sorted(set(C.names(ws)) | set(speakers))
+    pitches, alike = S.voice_pitches({who: C.load(ws, who)['voice_pitch'] for who in everyone})
+    return ({who: pitches[who] for who in speakers},
+            [w for w in alike if all(name in speakers for name in w.split(' sound ')[0].split(' and '))])
+
+
 def loudness(ffmpeg, path):
     p = subprocess.run([ffmpeg, '-nostdin', '-hide_banner', '-i', path, '-af', 'ebur128', '-f', 'null', '-'],
                        capture_output=True, text=True)
@@ -562,7 +582,7 @@ def add_sound(workspace, video, number, music=None):
             raise EngineError(f'draft {number} has no cue record for beat {sc.beat}; render a new draft')
         cues[sc.beat] = sorted({at for record in records for at in record['cues']})
     speakers = sorted({who for s in timeline.scenes for who in s.syllables})
-    pitches, alike = S.voice_pitches({who: C.load(ws, who)['voice_pitch'] for who in speakers})
+    pitches, alike = cast_voices(S, ws, speakers)
     bed, extra, brand_audio = soundtrack(S, ws, timeline, settings, music)
     voice, spans = S.voices(timeline, pitches)
     fx, effect_count = S.effects(timeline, cues)
@@ -574,7 +594,9 @@ def add_sound(workspace, video, number, music=None):
         level = S.rms(voice, spans) if spans else -18.0
         speech, span, said, line_issues, clips = add_line(S, ffmpeg, ws, timeline, settings['line'], level)
         voice = voice + speech
-        spans = sorted(spans + [span])
+        if any(a < span[1] and b > span[0] for a, b in spans):
+            line_issues.append(f'the spoken line plays over babble on beat {said["beat"]}; move it or that speech')
+        spans = merged(spans + [span])
         brand_audio['clips'] += [c for c in clips if c['id'] not in {u['id'] for u in brand_audio['clips']}]
     total, measured = S.mix(bed, voice, fx, spans, extra=extra)
     parent = os.path.join(vdir, folder)
@@ -617,10 +639,10 @@ def voice_sample(workspace, character):
     S = sound_tools()
     from engine import speech
     ws = SB.require_workspace(workspace)
-    others = {n: C.load(ws, n)['voice_pitch'] for n in C.names(ws)}
-    if character not in others:
+    if character not in C.names(ws):
         raise EngineError(f'no character {character!r}')
-    pitches, alike = S.voice_pitches(others)
+    pitches, _ = cast_voices(S, ws, [character])
+    _, alike = cast_voices(S, ws, C.names(ws))
     scenes = [dict(beat=i + 1, seconds=2.2, speech=[dict(who=character, at=0.2, seconds=1.6, mood=m)])
               for i, m in enumerate(speech.MOODS)]
     timeline = Timeline(dict(version=1, scenes=scenes))
@@ -634,7 +656,7 @@ def voice_sample(workspace, character):
         S.save(wav, voice)
         encode_m4a(ffmpeg, wav, out, 'encode the voice sample')
     return dict(file=os.path.relpath(out, ws), moods=list(speech.MOODS), pitch=pitches[character],
-                warnings=[w for w in alike if character in w])
+                warnings=[w for w in alike if character in w.split(' sound ')[0].split(' and ')])
 
 
 def main(argv=None):

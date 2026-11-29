@@ -635,7 +635,9 @@ def observe(path, key, value, source):
     if not source.strip():
         raise Refuse('--source must say where this was read and how sure it is')
     bp, brand = brand_file(ws)
-    brand.setdefault('observed', {})[key] = dict(value=value, source=source.strip(), added=today())
+    if not isinstance(brand.get('observed'), dict):
+        brand['observed'] = {}
+    brand['observed'][key] = dict(value=value, source=source.strip(), added=today())
     write_json(bp, brand, new=False)
     return dict(key=key, pending=sorted(brand['observed']))
 
@@ -732,6 +734,9 @@ def import_character(path, bundle):
     """Add a character from a bundle folder, as it is. An existing character is never replaced."""
     ws = require_workspace(path)
     bundle = os.path.abspath(os.path.expanduser(bundle))
+    for entry in (BUNDLE,) + BUNDLE_FILES:
+        if os.path.islink(os.path.join(bundle, entry)):
+            raise Refuse(f'{entry} in the bundle is a link; a bundle holds plain files')
     try:
         info = read_json(os.path.join(bundle, BUNDLE))
         name, real = info['name'], bool(info.get('real_person'))
@@ -745,11 +750,13 @@ def import_character(path, bundle):
         raise Refuse(f'there is already a character named {name}; change it with save-character')
     if real and not os.path.isfile(os.path.join(bundle, 'consent.json')):
         raise Refuse('the bundle is of a real person but has no consent record')
+    if os.path.isdir(folder) and entries(folder):
+        raise Refuse(f'config/characters/{name} already holds files; move them or save the character with save-character')
     os.makedirs(folder, exist_ok=True)
     added = []
     for entry in BUNDLE_FILES:
         origin = os.path.join(bundle, entry)
-        if os.path.isfile(origin) and not os.path.islink(origin):
+        if os.path.isfile(origin):
             to = 'sheet-v1.png' if entry == 'sheet.png' else entry
             with open(origin, 'rb') as src, open(os.path.join(folder, to), 'xb') as dst:
                 dst.write(src.read())

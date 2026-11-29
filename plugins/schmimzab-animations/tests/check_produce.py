@@ -170,6 +170,13 @@ with tempfile.TemporaryDirectory() as tmp:
           and run('produce.py', 'sheet', other, 'newcomer')[0] == 0, err)
     rc, _, err = run('workspace.py', 'import-character', other, bundle)
     check('bundle: never replaces a character', rc == 2 and 'already' in err, err)
+    third = os.path.join(tmp, 'third-brand')
+    run('workspace.py', 'init', third, '--brand', 'Third')
+    os.rename(os.path.join(bundle, 'consent.json'), os.path.join(tmp, 'elsewhere.json'))
+    os.symlink(os.path.join(tmp, 'elsewhere.json'), os.path.join(bundle, 'consent.json'))
+    rc, _, err = run('workspace.py', 'import-character', third, bundle)
+    check('bundle: a linked file is refused and nothing is written', rc == 2 and 'link' in err
+          and not os.path.exists(os.path.join(third, 'config', 'characters', 'newcomer')), err)
 
     # ---- variants recorded at intake
     rc, out, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'height=360', '--variant', 'silent')
@@ -180,6 +187,14 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, out, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1', '--accept-issues')
     made = {f['variant']: f['file'] for f in json.load(open(os.path.join(ws, out['folder'], 'manifest.json')))['files']} if rc == 0 else {}
     check('release: makes the recorded variants', set(made) == {None, 'square-360p', 'square-silent'}, f'{made} {err}')
+    number = out['folder'].rsplit('-v', 1)[-1] if rc == 0 else '0'
+    rc, extra, err = run('produce.py', 'variant', ws, video, '--release', number, '--height', '480')
+    check('variant: never enlarges a small copy in a release',
+          rc == 0 and extra['files'] and not any('360p' in f for f in extra['files']), f'{extra} {err}')
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scripts'))
+    import animate as ANIM
+    run('workspace.py', 'set-outputs', ws, video, '--main', 'square:night')
+    check('outputs: naming a shape keeps the main look', ANIM.wanted_outputs(ws, video, ['square'], None) == (['square'], 'night'))
     run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'format=portrait')
     rc, _, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1')
     check('release: a variant with no render is reported', rc == 2 and 'not covered' in err, err)

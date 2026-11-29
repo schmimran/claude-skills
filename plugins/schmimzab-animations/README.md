@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.10.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
+**Status: in development (0.10.1).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
 
 ---
 

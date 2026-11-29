@@ -45,6 +45,15 @@ The owner chooses the video's **energy**, not its length. Energy sets how fast t
 - **Pause on what matters.** For each important point, mark a pause: the picture holds for a moment (usually 0.6 to 1.5 seconds) while the music drops back, or stops for the strongest one. A few pauses punctuate; many just slow the video down. Nobody talks during a pause.
 - A speed change ("a bit faster overall") is a polish step, not an outline question.
 
+## Pace
+
+Short videos move quickly. At upbeat or punchy energy:
+
+- most beats run 2.5 to 4 seconds; a longer beat needs something new on screen every second or so;
+- a new caption lands about every 3 seconds;
+- a story arc that works: opening card (2 to 3 s) · setup · pressure that piles up, with arrivals under a second apart · **a pause with the music stopped** · a quieter turn · a build, panels filling piece by piece · payoff · end card revealed line by line;
+- energy follows that arc: rising into the pause, low just after it, climbing to the payoff.
+
 ## Time
 
 - **Do not ask how long the video should be.** The length comes from the content and the reading time. If the owner volunteers a limit (a platform cap, say), keep to it. Report the length the beats add up to.

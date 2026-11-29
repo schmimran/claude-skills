@@ -15,17 +15,17 @@ def _random(*parts):
     return random.Random(seed)
 
 
-def syllables(beat, who, at, seconds):
-    """One utterance as [dict(t, d, open, pitch)]: scene seconds, length, mouth opening 0-1, semitones."""
+def syllables(beat, who, at, seconds, size=1.0):
+    """One utterance as [dict(t, d, open, pitch)]: scene seconds, length, mouth opening 0-1, semitones.
+    Syllables run almost without gaps, about eleven a second; `size` stretches or shortens them."""
     rng = _random('speech', beat, who, at)
     out, t, end = [], at, at + seconds
     pitch = 0.0
-    while end - t >= 0.08:
-        d = min(rng.uniform(0.09, 0.19), end - t)
+    while end - t >= 0.05:
+        d = min(rng.uniform(0.065, 0.095) * size, end - t)
         pitch = max(-5.0, min(6.0, pitch * 0.6 + rng.uniform(-3.0, 3.5)))
         out.append(dict(t=round(t, 4), d=round(d, 4), open=round(rng.uniform(0.45, 1.0), 3), pitch=round(pitch, 2)))
-        # mostly a short gap; now and then a breath between words
-        t += d + (rng.uniform(0.14, 0.26) if rng.random() < 0.18 else rng.uniform(0.02, 0.06))
+        t += d + rng.uniform(0.0, 0.012)       # no breaths: gaps read as stalling
     return out
 
 

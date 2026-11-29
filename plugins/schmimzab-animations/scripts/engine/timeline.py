@@ -25,11 +25,13 @@ FPS_CHOICES = (24, 25, 30, 50, 60)
 TRANSITIONS = ('cut', 'dissolve', 'slide', 'wipe', 'iris')
 DEFAULT_TRANSITION = ('dissolve', 0.35)
 ENERGIES = ('low', 'mid', 'high')
-# what each energy does to the picture: transition length, how long things take to settle, the suggested
-# gap between arrivals, and the size of characters' movement. A film with no energy set behaves as "mid".
-PACE = {'low': dict(transition=0.5, settle=1.3, gap=1.8, motion=0.7),
-        'mid': dict(transition=0.35, settle=1.0, gap=1.4, motion=1.0),
-        'high': dict(transition=0.2, settle=0.75, gap=1.0, motion=1.4)}
+# what each energy does: transition length, how long things take to settle, the suggested gap between
+# arrivals, the size of characters' movement, the length of their babble syllables, and the music's tempo
+# and level. A film with no energy set behaves as "mid", except that its music keeps the style's own
+# tempo and an even level.
+PACE = {'low': dict(transition=0.5, settle=1.3, gap=1.6, motion=0.7, syllable=1.2, tempo=96, level_db=-5.0),
+        'mid': dict(transition=0.35, settle=1.0, gap=1.0, motion=1.0, syllable=1.0, tempo=120, level_db=-2.0),
+        'high': dict(transition=0.2, settle=0.75, gap=0.7, motion=1.4, syllable=0.9, tempo=128, level_db=0.0)}
 PAUSE_MUSIC = ('drop', 'stop', 'keep')
 MIN_CAPTION_SECONDS = 3.0
 CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
@@ -61,7 +63,8 @@ class Scene:
         self.speech = list(speech)          # (who, at, seconds), in order of "at"
         self.syllables = {}
         for who, at, length in self.speech:
-            self.syllables.setdefault(who, []).extend(S.syllables(beat, who, at, length))
+            self.syllables.setdefault(who, []).extend(
+                S.syllables(beat, who, at, length, PACE[energy or 'mid']['syllable']))
 
     @property
     def pace(self):

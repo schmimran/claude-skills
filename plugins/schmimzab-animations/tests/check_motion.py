@@ -128,6 +128,9 @@ check('speech: the same timeline gives the same syllables', one.syllables == two
 check('speech: syllables stay inside the utterance and never overlap',
       all(0.5 <= x['t'] and x['t'] + x['d'] <= 2.5 + 1e-3 for x in one.syllables['a'])
       and all(x['t'] + x['d'] <= y['t'] for x, y in zip(one.syllables['a'], one.syllables['a'][1:])))
+check('speech: babble runs without breaks, about eleven syllables a second',
+      max(y['t'] - x['t'] - x['d'] for x, y in zip(one.syllables['a'], one.syllables['a'][1:])) < 0.02
+      and 9 <= len(one.syllables['a']) / 2 <= 14, str(len(one.syllables['a'])))
 first = one.syllables['a'][0]
 check('speech: the mouth opens mid-syllable and is shut outside speech',
       S.openness(one.syllables['a'], first['t'] + first['d'] / 2) > 0.3 and S.openness(one.syllables['a'], 3.5) == 0)
@@ -237,6 +240,10 @@ with tempfile.TemporaryDirectory() as tmp:
         levels = SND.energies(Timeline(line({'beat': 1, 'seconds': 2}, {'beat': 2, 'seconds': 2, 'energy': 'low'},
                                             {'beat': 3, 'seconds': 2}, energy='high')), {3: 'high'})
         check('sound: energy comes from sound.json, then the scene, then the video', levels == ['mid', 'low', 'high'], str(levels))
+        step = Timeline(line({'beat': 1, 'seconds': 6, 'energy': 'low'}, {'beat': 2, 'seconds': 6, 'energy': 'high'}, energy='high'))
+        bed = SND.music(step, 'calm')
+        power = lambda a, b: float((bed[int(a * SND.SR):int(b * SND.SR)] ** 2).mean() ** 0.5)
+        check('sound: a high-energy beat is clearly louder than a low one', power(7, 9) > 1.5 * power(2, 4), f'{power(2, 4)} {power(7, 9)}')
 
     # ---- movement
     from engine import characters as C

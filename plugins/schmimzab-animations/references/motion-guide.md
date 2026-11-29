@@ -71,7 +71,7 @@ with s.appear(1.4, x, y):
 s.character('host', 400, s.L.ground, arms=s.gesture('down', 'point', 0.8))
 ```
 
-Give a viewer time: labels arrive one or two at a time and the last one lands well before the scene ends. Space them by `s.gap` (1.8 s at low energy, 1.4 s at mid, 1.0 s at high), as in `s.appear(0.5 + 2 * s.gap, x, y)`. Leave `seconds` off `appear`, `move`, `progress` and `gesture` so they settle faster or slower with the energy; energy also sets how big breathing, head tilt and the arrival overshoot are.
+Give a viewer time: labels arrive one or two at a time and the last one lands well before the scene ends. Space them by `s.gap` (1.6 s at low energy, 1.0 s at mid, 0.7 s at high), as in `s.appear(0.5 + 2 * s.gap, x, y)`. Leave `seconds` off `appear`, `move`, `progress` and `gesture` so they settle faster or slower with the energy; energy also sets how big breathing, head tilt and the arrival overshoot are.
 
 ## Re-rendering part of a film
 
@@ -97,7 +97,7 @@ Voices follow the timeline's `speech`. Effects come from wipe, slide and iris tr
 {"music": "calm", "energy": {"3": "low", "10": "high"}, "effects": true}
 ```
 
-`energy` here overrides, for the music only, how full a beat sounds. Without it the music follows the timeline's energy, one step quieter on the first and last beats. Pauses lower or stop the music as the timeline says. Changing sound settings needs only a new `sound` run. Changing the timeline needs a new render first, because sound follows the draft's own copy.
+The video's energy sets the tempo (96, 120 or 128 beats a minute), and each beat's energy sets how loud and busy it is; with no energy set the style keeps its own tempo and an even level. `energy` here overrides, for the music only, how full and loud a beat sounds. Without it the music follows the timeline's energy, one step quieter on the first and last beats. Pauses lower or stop the music as the timeline says. Changing sound settings needs only a new `sound` run. Changing the timeline needs a new render first, because sound follows the draft's own copy.
 
 **Nobody making the video can hear it.** Say so every time. The numbers show that levels and timing are in range, not that it sounds good.
 

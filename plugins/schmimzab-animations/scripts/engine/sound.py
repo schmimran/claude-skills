@@ -11,7 +11,7 @@ import wave
 import numpy as np
 from scipy import signal
 
-from .timeline import ENERGIES, TimelineError
+from .timeline import ENERGIES, PACE, TimelineError
 
 SR = 48000
 PAUSE_DEPTH = {'drop': 0.35, 'stop': 0.0}       # how far the music falls during a pause
@@ -144,7 +144,10 @@ def music(timeline, style, wanted=None):
     st = STYLES[style]
     bus = silence(timeline)
     random = rng('music', style)
-    beat = 60.0 / st['bpm']
+    # a video with an energy takes its tempo and a level that follows each scene; without one, the
+    # style's own tempo and an even level, as before
+    paced = any(s.energy for s in timeline.scenes)
+    beat = 60.0 / (PACE[timeline.energy]['tempo'] if timeline.energy else st['bpm'])
     level = energies(timeline, wanted)
     # the last chord starts a little before the end so it can ring out
     last = timeline.seconds - min(3.0, max(1.5, timeline.scenes[-1].end_seconds * 0.5))
@@ -174,8 +177,11 @@ def music(timeline, style, wanted=None):
         if e != 'low' and in_bar % 2 == 1:                          # answering notes on the offbeats
             note = chord[1 + (bar + in_bar) % 3] + 12
             place(bus, keys(note, min(beat, room)), t, 0.07, 0.4 if in_bar % 4 == 1 else -0.4)
-        if e != 'low' and in_bar in (0, 4):
+        driving = paced and e == 'high'
+        if e != 'low' and (in_bar in (0, 4) or (driving and in_bar % 2 == 0)):
             place(bus, kick(), t, 0.22)
+        if driving:                                                 # sixteenths between the eighths
+            place(bus, hat(random), t + beat / 4, 0.04, -0.25)
         if e == 'high' or (e == 'mid' and in_bar % 2 == 1):
             place(bus, hat(random), t, 0.045 if e == 'mid' else 0.06, 0.25)
     for i, note in enumerate(st['chords'][0][1:]):
@@ -186,6 +192,13 @@ def music(timeline, style, wanted=None):
     # phones cannot play the deepest part, and it would only take up headroom
     bus = signal.sosfilt(signal.butter(2, 55, 'high', fs=SR, output='sos'), bus, axis=0)
     bus *= envelope(len(bus), 0.4, 1.2)[:, None]
+    if paced:
+        curve = np.ones(len(bus))
+        for s, e in zip(timeline.scenes, level):
+            curve[int(s.start * SR):int((s.start + s.end_seconds) * SR)] = 10 ** (PACE[e]['level_db'] / 20)
+        ramp = int(0.15 * SR)                                       # a short glide between sections
+        total = np.concatenate(([0.0], np.cumsum(np.pad(curve, (ramp // 2, ramp - ramp // 2), mode='edge'))))
+        bus *= ((total[ramp:] - total[:-ramp]) / ramp)[:len(bus), None]
     for mode, depth in PAUSE_DEPTH.items():
         spans = [(s.start + s.pause[0], s.start + s.pause[0] + s.pause[1])
                  for s in timeline.scenes if s.pause and s.pause[2] == mode]

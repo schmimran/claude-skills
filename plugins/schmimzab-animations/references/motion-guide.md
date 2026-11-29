@@ -63,6 +63,8 @@ In a film every character breathes and blinks on its own rhythm, and talks (mout
 |---|---|
 | `with s.appear(at, cx, cy, how='pop'):` | Everything drawn inside arrives at `at` seconds: `pop` grows from `(cx, cy)`, `rise` moves up, `fade` fades |
 | `s.character(..., arms=s.gesture('down', 'wave', at))` | Arms ease from one named pose to another |
+| `s.character(..., mood=s.feel('neutral', 'worried', at))` | The face changes mid-scene |
+| `s.character(..., turn=s.move(0, 0.8, at), gaze=1, lean=3)` | Head turn, eye direction, body lean |
 | `s.move(start, end, at, seconds)` | A number that eases, for positions and sizes |
 | `s.progress(at, seconds)` | The bare 0 to 1 |
 
@@ -72,7 +74,7 @@ with s.appear(1.4, x, y):
 s.character('host', 400, s.L.ground, arms=s.gesture('down', 'point', 0.8))
 ```
 
-Give a viewer time: labels arrive one or two at a time and the last one lands well before the scene ends. Space them by `s.gap` (1.6 s at low energy, 1.0 s at mid, 0.7 s at high), as in `s.appear(0.5 + 2 * s.gap, x, y)`. Leave `seconds` off `appear`, `move`, `progress` and `gesture` so they settle faster or slower with the energy; energy also sets how big breathing, head tilt and the arrival overshoot are.
+Give a viewer time: labels arrive one or two at a time and the last one lands well before the scene ends. Space them by `s.gap` (1.6 s at low energy, 1.0 s at mid, 0.7 s at high), as in `s.appear(0.5 + 2 * s.gap, x, y)`. Match gestures and faces to the moment, a change every few seconds on whoever the viewer should watch. Leave `seconds` off `appear`, `move`, `progress`, `gesture` and `feel` so they settle faster or slower with the energy; energy also sets how big breathing, head tilt and the arrival overshoot are.
 
 ## Camera, transitions and colour
 

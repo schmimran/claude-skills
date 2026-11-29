@@ -168,7 +168,8 @@ class Stage:
 
     # ------------------------------------------------------------ characters
     def character(self, name, x, y, scale=None, **pose):
-        """A workspace character with its feet at (x, y). pose: face, mood, arms, talk, blink, shadow.
+        """A workspace character with its feet at (x, y). pose: face, mood, arms, talk, blink, shadow, turn,
+        gaze, lean.
         In a film it breathes, blinks and talks when the timeline says so, unless the pose sets those."""
         k = self.L.k if scale is None else scale
         self.drawn_names.add(name)
@@ -189,8 +190,10 @@ class Stage:
                     face = S.MOODS[self.motion.moods.get((who, at), 'neutral')]['face']
                     if face:                                # the face follows the voice unless the scene set one
                         pose.setdefault('mood', face)
-        C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
-        head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
+        spec = C.load(self.brand.workspace, name)
+        C.draw(self.c, spec, x, y, k, **pose)
+        tall = spec['height']
+        head = (x - 118 * k, y - 585 * k * tall, 236 * k, 255 * k * tall)
         self.check_box(head, f'the head of {name}')
         self.character_boxes.append((self.on_screen(head), name))
 
@@ -254,6 +257,11 @@ class Stage:
     def gesture(self, name_from, name_to, at, seconds=None):
         """An arms pose that eases from one named pose to another, for s.character(arms=...)."""
         seconds = 0.35 * self.pace['settle'] if seconds is None else seconds
+        return (name_from, name_to, self.progress(at, seconds))
+
+    def feel(self, name_from, name_to, at, seconds=None):
+        """A face that changes from one mood to another, for s.character(mood=...)."""
+        seconds = 0.3 * self.pace['settle'] if seconds is None else seconds
         return (name_from, name_to, self.progress(at, seconds))
 
     @contextlib.contextmanager

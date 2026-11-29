@@ -136,6 +136,15 @@ with tempfile.TemporaryDirectory() as tmp:
         for arms in C.ARMS:
             C.draw(Stage(b, 'square').c, {}, 500, 800, face=-1, mood=mood, arms=arms, talk=0.5)
     check('characters: every style, mood and pose draws', True)
+    plainly = C.merge({})
+    for part, values in (('head', C.HEADS), ('build', C.BUILDS), ('brows', C.BROWS), ('nose', C.NOSES)):
+        for v in values:
+            C.draw(Stage(b, 'square').c, {part: v}, 500, 800, mood=('neutral', 'surprised', 0.5), arms='think', turn=0.5, lean=4)
+    check('characters: new parts default to the earlier look',
+          (plainly['head'], plainly['build'], plainly['height'], plainly['brows'], plainly['nose']) == ('oval', 'regular', 1.0, 'plain', 'button'))
+    for name, spec, word in (('head', {'head': 'cube'}, 'head must be'), ('build', {'build': 5}, 'build must be'),
+                             ('height', {'height': 2}, 'height'), ('glasses', {'glasses': 'star'}, 'glasses')):
+        refuses(f'characters: refuses a bad {name}', lambda spec=spec: C.merge(spec), word)
     refuses('characters: unknown hair', lambda: C.merge({'hair': {'style': 'mohawk'}}), 'hair style')
     refuses('characters: unknown setting', lambda: C.merge({'wings': True}), 'unknown character settings')
     refuses('characters: path as a name', lambda: C.load(ws, '../host'), 'not a character name')

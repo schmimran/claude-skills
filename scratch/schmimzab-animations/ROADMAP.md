@@ -95,8 +95,8 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 | [x] 3 | 0.12.0 | Variants at intake |
 | [x] 4 | 0.13.0 | Transitions, camera and colour drain |
 | [x] 5 | 0.14.0 | Babble moods and spoken line (whether mood is audible is unjudged: owner to listen) |
-| [ ] 6 | 0.15.0 | Character command |
-| [ ] 7 | 0.16.0 | Likeness and movement (spike first: option sheet) |
+| [x] 7 | 0.15.0 | Likeness parts, faces, head and gestures (built first; likeness unjudged by the owner) |
+| [ ] 6 | 0.16.0 | Character command |
 | [ ] 8 | 0.17.0 | Sound analysis and confirmation (spike first: tempo, key, sections) |
 | [ ] 9 | 0.18.0 | Motion and pacing analysis |
 

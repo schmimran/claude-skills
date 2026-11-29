@@ -40,7 +40,7 @@ Established characters and the few details that make each one read as that chara
 - Opening card:
 - End card (what appears, and what must not):
 - Captions (face, case, bar style):
-- Formats (orientation, resolution, usual length):
+- Formats (orientation, resolution, usual energy):
 
 ## Sound
 

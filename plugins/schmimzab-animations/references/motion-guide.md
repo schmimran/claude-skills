@@ -21,11 +21,13 @@ It needs the drawing environment (see [engine-guide.md](engine-guide.md), which 
 {
   "version": 1,
   "fps": 30,
+  "energy": "mid",
   "scenes": [
     {"beat": 1, "seconds": 4},
     {"beat": 2, "seconds": 5, "transition": {"type": "slide", "seconds": 0.5}},
     {"beat": 3, "seconds": 7, "transition": {"type": "cut"}, "caption": {"in": 1, "out": 6},
-     "speech": [{"who": "host", "at": 1, "seconds": 2.5}]}
+     "speech": [{"who": "host", "at": 1, "seconds": 2.5}],
+     "energy": "high", "pause": {"at": 5, "seconds": 1.2, "music": "stop"}}
   ]
 }
 ```
@@ -33,9 +35,12 @@ It needs the drawing environment (see [engine-guide.md](engine-guide.md), which 
 | Key | Meaning |
 |---|---|
 | `fps` | 24, 25, 30 (default), 50 or 60 |
+| `energy` | `low`, `mid` or `high`, for the video or for one scene (the scene's wins). Unset behaves as `mid`. |
+| `pause` | `at` and `seconds` within the scene, and `music`: `drop` (default), `stop` or `keep`. The picture holds still; the scene's `seconds` includes it. Speech may not overlap it. |
+| `rate` | How fast the scene's own movement plays, 0.25 to 4. `retime --scale` sets it. |
 | `scenes` | Played in this order, end to end. The film's length is the sum of `seconds`. |
 | `beat` | The beat number in `scenes.py` |
-| `transition` | `cut`, `dissolve`, `slide`, `wipe` or `iris`, happening in the scene's first moments over the one before. The first scene can only cut; later ones dissolve for 0.35 s unless set. |
+| `transition` | `cut`, `dissolve`, `slide`, `wipe` or `iris`, happening in the scene's first moments over the one before. The first scene can only cut; later ones dissolve unless set. A transition without `seconds` takes 0.5 s at low energy, 0.35 s at mid, 0.2 s at high. |
 | `caption` | `in` and `out`, in seconds into the scene. Default: from the end of the transition to the end of the scene. |
 | `speech` | Who talks when: `who` (a character's folder name), `at` and `seconds` within the scene. Mouths follow it; beep voices read the same entries. |
 
@@ -45,7 +50,7 @@ Dissolves between two busy scenes can look doubled for a moment. Use `slide`, `w
 
 ## Scenes in motion
 
-A scene function is called once per frame with `s.t`, the seconds into the scene, so a scene that ignores `s.t` holds still. During the next scene's transition it is called with `s.t` past its own length. Draw from `s.t` alone: no counters, randomness or state between calls, because frames are drawn out of order and in separate processes.
+A scene function is called once per frame with `s.t`, the seconds into the scene's movement (it stands still during a pause and runs at the scene's `rate`), so a scene that ignores `s.t` holds still. During the next scene's transition it is called with `s.t` past its own length. Draw from `s.t` alone: no counters, randomness or state between calls, because frames are drawn out of order and in separate processes.
 
 `s.caption(text)` stays the way to caption a beat. In a film the engine holds it back and draws it above the transition.
 
@@ -66,7 +71,7 @@ with s.appear(1.4, x, y):
 s.character('host', 400, s.L.ground, arms=s.gesture('down', 'point', 0.8))
 ```
 
-Give a viewer time: labels arrive one or two at a time, about every 1.4 s, and the last one lands well before the scene ends.
+Give a viewer time: labels arrive one or two at a time and the last one lands well before the scene ends. Space them by `s.gap` (1.8 s at low energy, 1.4 s at mid, 1.0 s at high), as in `s.appear(0.5 + 2 * s.gap, x, y)`. Leave `seconds` off `appear`, `move`, `progress` and `gesture` so they settle faster or slower with the energy; energy also sets how big breathing, head tilt and the arrival overshoot are.
 
 ## Re-rendering part of a film
 
@@ -92,7 +97,7 @@ Voices follow the timeline's `speech`. Effects come from wipe, slide and iris tr
 {"music": "calm", "energy": {"3": "low", "10": "high"}, "effects": true}
 ```
 
-`energy` (`low`, `mid`, `high`) sets how full the music is during a beat; the first and last beats are `low` unless set. Changing sound settings needs only a new `sound` run. Changing the timeline needs a new render first, because sound follows the draft's own copy.
+`energy` here overrides, for the music only, how full a beat sounds. Without it the music follows the timeline's energy, one step quieter on the first and last beats. Pauses lower or stop the music as the timeline says. Changing sound settings needs only a new `sound` run. Changing the timeline needs a new render first, because sound follows the draft's own copy.
 
 **Nobody making the video can hear it.** Say so every time. The numbers show that levels and timing are in range, not that it sounds good.
 

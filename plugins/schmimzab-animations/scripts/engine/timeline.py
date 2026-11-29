@@ -8,6 +8,10 @@ Standard library only, so anything can read it without the drawing packages.
                  "caption": {"in": 0.5, "out": 5},
                  "speech": [{"who": "host", "at": 1, "seconds": 2}]}]}
 
+Optional, all of them: a top-level "energy" ("low", "mid" or "high") that a scene's own "energy"
+overrides; "pause": {"at": 3, "seconds": 1, "music": "drop"}, where the picture holds and the music
+drops, stops or keeps going; and "rate", how fast the scene's own movement plays (2 is twice as fast).
+
 Scenes play end to end, so the film's length is the sum of "seconds". A scene's transition happens in
 its own first moments, over the scene before it. "caption" times are seconds into the scene.
 "who" is a character's folder name; "at" and "seconds" are within the scene.
@@ -20,6 +24,13 @@ from . import speech as S
 FPS_CHOICES = (24, 25, 30, 50, 60)
 TRANSITIONS = ('cut', 'dissolve', 'slide', 'wipe', 'iris')
 DEFAULT_TRANSITION = ('dissolve', 0.35)
+ENERGIES = ('low', 'mid', 'high')
+# what each energy does to the picture: transition length, how long things take to settle, the suggested
+# gap between arrivals, and the size of characters' movement. A film with no energy set behaves as "mid".
+PACE = {'low': dict(transition=0.5, settle=1.3, gap=1.8, motion=0.7),
+        'mid': dict(transition=0.35, settle=1.0, gap=1.4, motion=1.0),
+        'high': dict(transition=0.2, settle=0.75, gap=1.0, motion=1.4)}
+PAUSE_MUSIC = ('drop', 'stop', 'keep')
 MIN_CAPTION_SECONDS = 3.0
 CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
 MAX_WORDS_PER_SECOND = 3.0
@@ -30,7 +41,12 @@ class TimelineError(ValueError):
 
 
 class Scene:
-    def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out, speech=()):
+    def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out, speech=(),
+                 energy=None, own_energy=None, pause=None, rate=1.0):
+        self.energy = energy                # the scene's, else the video's, else None
+        self.own_energy = own_energy
+        self.pause = pause                  # (at, seconds, music) or None
+        self.rate = rate
         self.beat = beat
         self.seconds = seconds
         self.start_frame = start_frame
@@ -47,6 +63,25 @@ class Scene:
         for who, at, length in self.speech:
             self.syllables.setdefault(who, []).extend(S.syllables(beat, who, at, length))
 
+    @property
+    def pace(self):
+        return PACE[self.energy or 'mid']
+
+    def held(self, t):
+        """t seconds into the scene, with time standing still during the pause."""
+        if self.pause is None or t < self.pause[0]:
+            return t
+        return max(self.pause[0], t - self.pause[1])
+
+    def code_time(self, t):
+        """The time the scene's own code sees at t seconds into the scene."""
+        return self.held(t) * self.rate
+
+    def real_time(self, code):
+        """Seconds into the scene at which the scene's code reaches `code`."""
+        t = code / self.rate
+        return t + self.pause[1] if self.pause is not None and t >= self.pause[0] else t
+
     def caption_alpha(self, t):
         """0 to 1 at t seconds into the scene. A caption that runs to the scene's end stays solid
         there; the next scene's cut or transition takes it away."""
@@ -60,15 +95,24 @@ class Scene:
 
     def key(self):
         """What a rendered segment of this scene depends on, besides the drawing code and brand."""
-        return [self.beat, self.start_frame, self.frames, self.transition, self.transition_frames,
-                round(self.caption_in, 4), round(self.caption_out, 4), [list(x) for x in self.speech]]
+        key = [self.beat, self.start_frame, self.frames, self.transition, self.transition_frames,
+               round(self.caption_in, 4), round(self.caption_out, 4), [list(x) for x in self.speech]]
+        extra = {}                          # left out when unset, so earlier drafts still match
+        if self.energy is not None:
+            extra['energy'] = self.energy
+        if self.pause is not None:
+            extra['pause'] = list(self.pause[:2])
+        if self.rate != 1:
+            extra['rate'] = self.rate
+        return key + [extra] if extra else key
 
 
 class Timeline:
     def __init__(self, data):
         if not isinstance(data, dict) or data.get('version') != 1:
             raise TimelineError('the timeline must be an object with "version": 1')
-        _known(data, ('version', 'fps', 'scenes'), 'the timeline')
+        _known(data, ('version', 'fps', 'energy', 'scenes'), 'the timeline')
+        self.energy = _energy(data.get('energy'), 'the timeline')
         fps = data.get('fps', 30)
         if fps not in FPS_CHOICES:
             raise TimelineError(f'fps must be one of: {", ".join(map(str, FPS_CHOICES))}')
@@ -84,7 +128,7 @@ class Timeline:
                 raise TimelineError(f'scene {i + 1} needs a whole number "beat"')
             beat = e['beat']
             where = f'beat {beat}'
-            _known(e, ('beat', 'seconds', 'transition', 'caption', 'speech'), where)
+            _known(e, ('beat', 'seconds', 'transition', 'caption', 'speech', 'energy', 'pause', 'rate'), where)
             if beat in seen:
                 raise TimelineError(f'{where} appears twice')
             seen.add(beat)
@@ -93,7 +137,9 @@ class Timeline:
             elapsed += seconds
             end = int(round(elapsed * fps))
             frames, start, frame = end - frame, frame, end
-            kind, trans = self._transition(e.get('transition'), i, where)
+            own = _energy(e.get('energy'), where)
+            energy = own or self.energy
+            kind, trans = self._transition(e.get('transition'), i, where, PACE[energy or 'mid']['transition'])
             trans_frames = int(round(trans * fps))
             if trans_frames >= frames:
                 raise TimelineError(f'{where}: the transition is as long as the scene')
@@ -106,14 +152,17 @@ class Timeline:
             if cap_out <= cap_in:
                 raise TimelineError(f'{where}: the caption ends before it starts')
             speech = self._speech(e.get('speech'), max(seconds, frames / fps), where)
-            self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out, speech))
+            pause = self._pause(e.get('pause'), seconds, speech, where)
+            rate = _number(e.get('rate', 1), f'{where} "rate"', 0.25, 4)
+            self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out, speech,
+                                     energy, own, pause, rate))
         self.frames = frame
         self.seconds = frame / fps
 
     @staticmethod
-    def _transition(value, index, where):
+    def _transition(value, index, where, usual):
         if value is None:
-            return ('cut', 0.0) if index == 0 else DEFAULT_TRANSITION
+            return ('cut', 0.0) if index == 0 else (DEFAULT_TRANSITION[0], usual)
         if not isinstance(value, dict):
             raise TimelineError(f'{where} "transition" must be an object')
         _known(value, ('type', 'seconds'), f'{where} transition')
@@ -124,7 +173,7 @@ class Timeline:
             return 'cut', 0.0
         if index == 0:
             raise TimelineError(f'{where} is first, so it has nothing to {kind} from')
-        return kind, _number(value.get('seconds', DEFAULT_TRANSITION[1]), f'{where} transition "seconds"', 0.1, 5)
+        return kind, _number(value.get('seconds', usual), f'{where} transition "seconds"', 0.1, 5)
 
     @staticmethod
     def _speech(value, length, where):
@@ -149,6 +198,25 @@ class Timeline:
                 raise TimelineError(f'{where}: {who} has two speech entries at once')
             busy[who] = at + seconds
         return out
+
+    @staticmethod
+    def _pause(value, length, speech, where):
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            raise TimelineError(f'{where} "pause" must be an object')
+        _known(value, ('at', 'seconds', 'music'), f'{where} pause')
+        at = _number(value.get('at'), f'{where} pause "at"', 0, length)
+        seconds = _number(value.get('seconds'), f'{where} pause "seconds"', 0.2, 10)
+        if at + seconds > length + 1e-6:
+            raise TimelineError(f'{where}: the pause runs past the end of the scene')
+        music = value.get('music', 'drop')
+        if music not in PAUSE_MUSIC:
+            raise TimelineError(f'{where}: pause music must be one of: {", ".join(PAUSE_MUSIC)}')
+        for who, start, said in speech:
+            if start < at + seconds - 1e-6 and start + said > at + 1e-6:
+                raise TimelineError(f'{where}: {who} is talking during the pause')
+        return at, seconds, music
 
     @classmethod
     def load(cls, path):
@@ -183,12 +251,13 @@ class Timeline:
 def dumps(data):
     """A timeline as file text, one scene to a line."""
     scenes = ',\n    '.join(json.dumps(e, ensure_ascii=False) for e in data['scenes'])
-    return ('{\n  "version": 1,\n  "fps": %d,\n  "scenes": [\n    %s\n  ]\n}\n' % (data.get('fps', 30), scenes))
+    energy = '  "energy": %s,\n' % json.dumps(data['energy']) if data.get('energy') else ''
+    return ('{\n  "version": 1,\n  "fps": %d,\n%s  "scenes": [\n    %s\n  ]\n}\n' % (data.get('fps', 30), energy, scenes))
 
 
 def retime(data, scale=None, add=None):
-    """Change valid timeline data in place: scale each scene's length and its caption and speech times
-    (transition lengths stay), then add seconds to the beats in `add`."""
+    """Change valid timeline data in place: scale each scene's length and its caption, speech and pause
+    times, and its movement rate to match (transition lengths stay), then add seconds to the beats in `add`."""
     for e in data['scenes']:
         if scale is not None:
             length = e['seconds']
@@ -196,16 +265,25 @@ def retime(data, scale=None, add=None):
             for key in ('in', 'out'):
                 if key in (e.get('caption') or {}):
                     e['caption'][key] = round(e['caption'][key] * scale, 3)
-            for said in e.get('speech') or []:
-                # round the two ends, not the length, so entries that touched or ended with the scene still do
-                start, end = said['at'], said['at'] + said['seconds']
-                said['at'] = round(start * scale, 3)
+            for span in (e.get('speech') or []) + ([e['pause']] if e.get('pause') else []):
+                # round the two ends, not the length, so spans that touched or ended with the scene still do
+                start, end = span['at'], span['at'] + span['seconds']
+                span['at'] = round(start * scale, 3)
                 new_end = round(end * scale, 3)
                 if end <= length + 1e-6:
                     new_end = min(new_end, e['seconds'])
-                said['seconds'] = round(new_end - said['at'], 3)
+                span['seconds'] = round(new_end - span['at'], 3)
+            rate = round(e.pop('rate', 1) / scale, 4)
+            if abs(rate - 1) > 0.001:
+                e['rate'] = rate
         if e['beat'] in (add or {}):
             e['seconds'] = round(e['seconds'] + add[e['beat']], 3)
+
+
+def _energy(value, where):
+    if value is not None and value not in ENERGIES:
+        raise TimelineError(f'{where}: energy must be one of: {", ".join(ENERGIES)}')
+    return value
 
 
 def _known(obj, keys, where):

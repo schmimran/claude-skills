@@ -25,7 +25,7 @@ Hard-won rules from making earlier videos in this style. They apply to every bra
 - Captions stay on screen three seconds or more.
 - Labels arrive in pairs about every 1.4 seconds, not all at once.
 - A comparison holds for around nine seconds.
-- Expect a teaching video to grow past its first target length.
+- A teaching video runs longer than first imagined. Do not trim to a length the owner never set.
 
 ## Energy
 

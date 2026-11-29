@@ -1,6 +1,6 @@
 # Outline guide
 
-How Phase 2 writes `outline.md`. The outline is words only: no drawings, no timings finer than a second or two. It is cheap to change, so it is where the story is settled.
+How Phase 2 writes `outline.md`. The outline is words only: no drawings, no timings finer than a second or two. It also settles the video's energy and where it pauses. It is cheap to change, so it is where the story is settled.
 
 ## Read first
 
@@ -10,7 +10,7 @@ The video's brief, its topic brief when there is one, the style guide and the op
 
 1. **Themes.** Two to four things the viewer should take away. If there are more, it is two videos.
 2. **Structure.** Pick one (below) and say why.
-3. **Beat table.** One row per beat: time, beat, caption, what we see.
+3. **Beat table.** One row per beat: time, beat, caption, what we see, energy and pause.
 4. **Open questions**, each with a proposed default.
 5. **Stand-ins** used in the beats.
 
@@ -31,11 +31,25 @@ A neutral second character gives a host someone to talk to and delivers the payo
 - Follow the brand's voice and case rule from `style-guide.md`. A title card carries the title.
 - When characters talk, they make wordless beeps; the caption is what the viewer reads. Write the caption, not a script.
 
+## Energy and pauses
+
+The owner chooses the video's **energy**, not its length. Energy sets how fast things arrive and settle, how short the transitions are, how big characters move and how full the music is.
+
+| Energy | In the files | Feels like |
+|---|---|---|
+| Calm | `low` | unhurried, room to read, soft movement |
+| Upbeat | `mid` | the usual pace |
+| Punchy | `high` | quick arrivals and transitions, bigger movement |
+
+- Propose where energy **rises and falls**: put a different energy on the beats that need it (a calm explanation, a punchy payoff). Leave the column empty where the video's energy applies.
+- **Pause on what matters.** For each important point, mark a pause: the picture holds for a moment (usually 0.6 to 1.5 seconds) while the music drops back, or stops for the strongest one. A few pauses punctuate; many just slow the video down. Nobody talks during a pause.
+- A speed change ("a bit faster overall") is a polish step, not an outline question.
+
 ## Time
 
-- State a target length. Treat it as negotiable: a video that teaches may need to run longer than first planned, and that is usually accepted.
+- **Do not ask how long the video should be.** The length comes from the content and the reading time. If the owner volunteers a limit (a platform cap, say), keep to it. Report the length the beats add up to.
 - Give every caption at least three seconds on screen.
-- Give the important points more: a comparison or a takeaway needs to linger. Mark those beats "hold".
+- Give the important points more: a comparison or a takeaway needs to linger, and usually gets a pause.
 - Do not spend time on what is not important. A beat with nothing to learn or feel is cut or shortened.
 - Small actions land about every half second in this style; a beat that holds for many seconds needs something moving in it.
 
@@ -67,11 +81,12 @@ Questions belong **in the outline**, not before it. Write the outline as if each
 
 | # | Question | Proposed default |
 |---|---|---|
-| 1 | Who appears? | The established host character |
-| 2 | Which formats? | Landscape for the site, portrait for social |
+| 1 | What energy: calm, upbeat or punchy? | Upbeat, calmer while explaining |
+| 2 | Who appears? | The established host character |
+| 3 | Which formats? | Landscape for the site, portrait for social |
 
-Include any Phase 1 flag still open. Ask only what this video needs and the config does not answer: who appears, which formats, target length, sound or silent, the opening and end card, missing branding. Keep the list short. If the config answers a question, do not ask it.
+Include any Phase 1 flag still open. Ask only what this video needs and the config does not answer: the energy, who appears, which formats, sound or silent, the opening and end card, missing branding. Keep the list short. If the config answers a question, do not ask it.
 
 ## What to leave out of an outline
 
-Camera moves, transitions, exact timings, colours, music. Those belong to the storyboards.
+Camera moves, transitions, exact timings (including a pause's exact second), colours, the choice of music. Those belong to the storyboards.

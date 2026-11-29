@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.9.1).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
+**Status: in development (0.10.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
 
 ---
 
@@ -15,7 +15,7 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | 0 | Assess inputs | built | Reads the workspace: what the config holds, what is blank, which videos exist and where each stands. Recognises a folder of prior-run material and proposes where each piece would go. |
 | 0b | Set up a brand | built | For a missing or empty folder: asks once for the brand name and whatever already shows the brand (a website, existing videos, documents, logos), then fills the workspace from them. |
 | 1 | Ground truth | built | Lists the gaps *this video* needs, reads the brand's own site (exact colours and fonts from the live CSS, wording, process), researches the topic with citations, and records everything with its source. |
-| 2 | Outline | built | Writes themes, a structure, and a beat table (time, beat, caption, what we see). Open questions sit inside the outline, each with a proposed default. |
+| 2 | Outline | built | Writes themes, a structure, and a beat table (time, beat, caption, what we see, energy, pause). It asks for the video's energy, never its length. Open questions sit inside the outline, each with a proposed default. |
 | 3 | Sketch storyboard | built | Draws one still per beat in each format with the brand's colours, fonts and characters, and flags text that does not fit. |
 | 4 | Animation storyboard | built | Labelled character options, stills drawn by the real scene code, and three music styles as audio to choose from. |
 | 5 | First full draft | built | Animated films with synthesised music, voices and effects; a review pack per round (stills from the film, checks, what changed). |
@@ -155,7 +155,7 @@ Scene files, character settings and colour roles are described in [references/en
 
 | Command | Does |
 |---|---|
-| `init <workspace> <video>` | Writes `source/scenes.py` and `source/timeline.json` from a sketch version. Never overwrites. |
+| `init <workspace> <video> [--energy low\|mid\|high]` | Writes `source/scenes.py` and `source/timeline.json` from a sketch version. Never overwrites. |
 | `check <workspace> <video>` | Layout faults and captions that are too short or too fast to read, without rendering. |
 | `render <workspace> <video>` | A new `renders/draft-v<N>/`: one film per format and one file per scene. `--only 4,7 --from 2` redraws some scenes and reuses the rest. |
 | `music <workspace> <video> [--draft N]` | Each music style as audio alone. |

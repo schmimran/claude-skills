@@ -113,7 +113,7 @@ One existing video is evidence of what was done once, not a rule. Record what it
 
 | Observed | Recorded in `brand.json` `video_defaults` as |
 |---|---|
-| Orientation, length | `policy: ask-each-run`, with the observed value as `default` |
+| Orientation | `policy: ask-each-run`, with the observed value as `default` |
 | Opening card, end card | `policy: ask-each-run`, with a short description as `default` |
 | Sound present | `sound`: `policy: ask-each-run`, `default: true` |
 

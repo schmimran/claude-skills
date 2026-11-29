@@ -72,7 +72,7 @@ Return, in this order:
 
 **Trigger:** `MODE: topic`
 
-You receive: `WORKSPACE` (path), `TOPIC`, `SLUG`, `AUDIENCE`, `LENGTH` (target seconds), and `BRAND SAYS` (what the brand's own material already claims about the topic, or "nothing"). Read `config/grounding/company.md` first: it may already say whether the business offers this.
+You receive: `WORKSPACE` (path), `TOPIC`, `SLUG`, `AUDIENCE`, `LIMIT` (a length limit the owner set, or "none"), and `BRAND SAYS` (what the brand's own material already claims about the topic, or "nothing"). Read `config/grounding/company.md` first: it may already say whether the business offers this.
 
 ### Steps
 
@@ -80,7 +80,7 @@ You receive: `WORKSPACE` (path), `TOPIC`, `SLUG`, `AUDIENCE`, `LENGTH` (target s
 2. For each finding, keep the source and whether it is a fact, a maker's specification, or a marketing claim.
 3. Compare what sources say with `BRAND SAYS`. Where a claim is absolute or sources disagree, find the wording the sources support.
 4. Drop any number you cannot source.
-5. Cut to what fits `LENGTH`: a short video carries a few ideas, not the whole subject.
+5. Cut to what one short video can carry (a few ideas, not the whole subject), and to `LIMIT` when there is one.
 
 ### Write
 
@@ -91,7 +91,7 @@ You receive: `WORKSPACE` (path), `TOPIC`, `SLUG`, `AUDIENCE`, `LENGTH` (target s
 3. **Claims to soften**: a table of the claim as commonly made, what sources support, and suggested wording.
 4. **Left out**: numbers and details dropped, and why.
 5. **Flags for the owner**: facts about this particular business that sources cannot settle.
-6. **First outline**: two to four themes and a rough order, sized for `LENGTH`.
+6. **First outline**: two to four themes and a rough order, within `LIMIT` when there is one.
 7. **Sources**: every URL, with the date read.
 
 ### Report

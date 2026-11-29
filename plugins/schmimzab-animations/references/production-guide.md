@@ -10,8 +10,8 @@ From an approved sketch to released films. The tools are `animate.py` (formats, 
 
 Entry: the sketch is approved.
 
-1. `animate.py init <workspace> <video> --sketch <approved version>` creates `source/`.
-2. **Direct the movement** in `source/scenes.py` and `source/timeline.json`: who talks when, what arrives when, gestures, transitions, per the motion guide. Keep captions word for word.
+1. `animate.py init <workspace> <video> --sketch <approved version> --energy <the outline's: low, mid or high>` creates `source/`.
+2. **Direct the movement** in `source/scenes.py` and `source/timeline.json`: who talks when, what arrives when, gestures, transitions, and the outline's energy changes and pauses, per the motion guide. Keep captions word for word.
 3. A look decision (a character, an outfit, a palette) is shown as labelled options first:
    - `produce.py options <workspace> <character> --file options.json`, where the file is a list like `[{"label": "A  glasses", "settings": {"glasses": true}}, ...]` (2 to 6). Write it in the video folder. When one is chosen, copy its settings into `character.json`.
    - Palettes and looks: `storyboard.py render ... --look <name>` for each.
@@ -39,8 +39,8 @@ Gate: the owner is happy with a draft. Name the draft and sound version in `brie
 
 Entry: a draft is approved.
 
-- Timing: `produce.py retime <workspace> <video> --scale 1.1`, or `--beat 4=1.5` / `--beat 4=-1`. The old timeline is kept in `source/history/`. Times written inside `scenes.py` are not scaled: run `check` and adjust them.
-- A vague request ("more energy", "it drags") gets three options that differ only in sound, made by changing `source/sound.json` and running `sound` for each, before any picture change.
+- Timing: `produce.py retime <workspace> <video> --scale 1.1`, or `--beat 4=1.5` / `--beat 4=-1`. The old timeline is kept in `source/history/`. `--scale` speeds up or slows down the movement in `scenes.py` too; `--beat` only adds or removes time, so run `check` and look.
+- "Faster" or "slower" is a `retime`. "More energy" or "calmer" is the timeline's `energy` (whole video or some beats) and needs a render. A vague request gets up to three options, starting with ones that differ only in sound (`source/sound.json`, then `sound` for each).
 - Confirm the music, and that every stand-in in `config/open-items.md` for this video is replaced or accepted.
 - After the last change: render, sound, review. Then `produce.py release <workspace> <video> --draft N --sound M` copies the films into `final/release-vR/` with a manifest. It refuses when issues are open or `source/` has changed since the draft. Use `--accept-issues` only after the owner has seen the list and said yes; use `--silent` only when the owner wants no sound.
 

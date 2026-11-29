@@ -48,8 +48,34 @@ def line(*scenes, **extra):
     return dict(dict(version=1, fps=30, scenes=list(scenes)), **extra)
 
 
+# ---------------------------------------------------------------- energy, pauses and speed
+from engine.timeline import dumps, retime                  # noqa: E402
+plain = Timeline(line({'beat': 1, 'seconds': 4}, {'beat': 2, 'seconds': 4}))
+check('energy: unset leaves transitions and segment keys as before',
+      plain.scenes[1].transition_frames == 10, plain.scenes[1].key())
+check('energy: unset adds nothing to a segment key', len(plain.scenes[0].key()) == 8)
+loud = Timeline(line({'beat': 1, 'seconds': 4}, {'beat': 2, 'seconds': 4}, {'beat': 3, 'seconds': 4, 'energy': 'low'},
+                     energy='high'))
+check('energy: sets transition length, and a scene overrides the video',
+      [s.transition_frames for s in loud.scenes[1:]] == [6, 15] and [s.energy for s in loud.scenes] == ['high', 'high', 'low'])
+held = Timeline(line({'beat': 1, 'seconds': 6, 'pause': {'at': 2, 'seconds': 1}, 'rate': 2})).scenes[0]
+check('pause: the picture stands still, then carries on',
+      [held.code_time(t) for t in (1, 2, 2.5, 3, 4)] == [2, 4, 4, 4, 6])
+check('pause: scene times map back to the film', held.real_time(2) == 1 and held.real_time(6) == 4)
+refuses('pause: speech over a pause is refused', line({'beat': 1, 'seconds': 6, 'pause': {'at': 2, 'seconds': 1},
+        'speech': [{'who': 'h', 'at': 1.5, 'seconds': 1}]}), 'during the pause')
+refuses('pause: past the scene end is refused', line({'beat': 1, 'seconds': 3, 'pause': {'at': 2.5, 'seconds': 1}}), 'past the end')
+refuses('energy: unknown name is refused', line({'beat': 1, 'seconds': 3}, energy='wild'), 'energy must be')
+full = line({'beat': 1, 'seconds': 6, 'energy': 'low', 'pause': {'at': 2, 'seconds': 1, 'music': 'stop'}}, energy='high')
+check('timeline: writing it back keeps energy and pauses', json.loads(dumps(full)) == full)
+retime(full, 0.5)
+check('retime: pause and movement speed follow the scale',
+      full['scenes'][0]['pause'] == {'at': 1.0, 'seconds': 0.5, 'music': 'stop'} and full['scenes'][0]['rate'] == 2.0
+      and full['energy'] == 'high' and Timeline(full).frames == 90)
+retime(full, 2)
+check('retime: scaling back removes the rate', 'rate' not in full['scenes'][0])
+
 # ---------------------------------------------------------------- retiming
-from engine.timeline import retime                        # noqa: E402
 touching = line({'beat': 1, 'seconds': 2, 'speech': [{'who': 'h', 'at': 0.445, 'seconds': 0.555},
                                                      {'who': 'h', 'at': 1.0, 'seconds': 1.0}]})
 retime(touching, 0.9)
@@ -181,6 +207,36 @@ with tempfile.TemporaryDirectory() as tmp:
         check('film: a beat missing from the scenes is refused', False)
     except EngineError as e:
         check('film: a beat missing from the scenes is refused', '9' in str(e))
+
+    # ---- pauses and speed in a film
+    def slider(s):
+        s.ground('#000000')
+        D.rect(s.c, s.t * 100, 0, 50, 50, '#FFFFFF')
+        with s.appear(3, 100, 100):
+            pass
+
+    beats = [dict(n=1, draw=slider)]
+    paused = Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 6, 'rate': 2,
+                                                   'pause': {'at': 2, 'seconds': 1}})), beats)
+    shot = lambda n: paused.frame(0, n)[0].tobytes()
+    check('film: the picture holds through a pause and moves outside it',
+          shot(60) == shot(75) == shot(89) and shot(30) != shot(45) and shot(105) != shot(120))
+    check('film: an arrival cue is in film time', paused.scene(0, 0).cues == [1.5],
+          paused.scene(0, 0).cues)
+    check('film: nothing is flagged as arriving too late', not paused.settled(0).issues, paused.settled(0).issues)
+    try:
+        from engine import sound as SND
+    except ImportError:
+        print('SKIP: numpy/scipy missing; pause music is not tested')
+    else:
+        bars = lambda mode: Timeline(line({'beat': 1, 'seconds': 8, 'pause': {'at': 3, 'seconds': 2, 'music': mode}}))
+        loud = {m: float(abs(SND.music(bars(m), 'calm')[int(3.2 * SND.SR):int(4.8 * SND.SR)]).max())
+                for m in ('keep', 'drop', 'stop')}
+        check('sound: music drops or stops during a pause',
+              abs(loud['drop'] / loud['keep'] - 0.35) < 0.01 and loud['stop'] == 0, str(loud))
+        levels = SND.energies(Timeline(line({'beat': 1, 'seconds': 2}, {'beat': 2, 'seconds': 2, 'energy': 'low'},
+                                            {'beat': 3, 'seconds': 2}, energy='high')), {3: 'high'})
+        check('sound: energy comes from sound.json, then the scene, then the video', levels == ['mid', 'low', 'high'], str(levels))
 
     # ---- movement
     from engine import characters as C

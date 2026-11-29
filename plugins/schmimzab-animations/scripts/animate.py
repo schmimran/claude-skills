@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make a moving draft from a video's scene file and timeline, then add sound to it. Run with the plugin's Python environment.
 
-    animate.py init <workspace> <video> [--sketch N]                   source/ from a sketch version
+    animate.py init <workspace> <video> [--sketch N] [--energy low|mid|high]   source/ from a sketch
     animate.py check <workspace> <video> [--formats ...]               timing and layout, nothing rendered
     animate.py render <workspace> <video> [--formats ...] [--look NAME] [--jobs N]
                       [--only 3,4 --from N]                            re-render some beats, reuse the rest of draft N
@@ -36,7 +36,7 @@ from engine import characters as C                  # noqa: E402
 from engine.brand import Brand                      # noqa: E402
 from engine.draw import EngineError                 # noqa: E402
 from engine.film import Film                        # noqa: E402
-from engine.timeline import (DEFAULT_TRANSITION, MAX_WORDS_PER_SECOND, MIN_CAPTION_SECONDS,  # noqa: E402
+from engine.timeline import (ENERGIES, MAX_WORDS_PER_SECOND, MIN_CAPTION_SECONDS,  # noqa: E402
                              Timeline, TimelineError, dumps)
 
 TIME_RE = re.compile(r'^\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*s?\b')
@@ -95,7 +95,7 @@ def build(parent, prefix, fill):
     return n, out, result
 
 
-def init(workspace, video, sketch=None):
+def init(workspace, video, sketch=None, energy=None):
     ws, vdir = SB.video_dir(workspace, video)
     board = os.path.join(vdir, 'storyboard')
     if sketch is None:
@@ -118,11 +118,10 @@ def init(workspace, video, sketch=None):
         if previous_end is not None and abs(start - previous_end) > 0.01:
             raise EngineError(f'beat {b["n"]} starts at {start:g} s but the beat before ends at {previous_end:g} s')
         previous_end = end
-        entry = dict(beat=b['n'], seconds=round(end - start, 3))
-        if entries:
-            entry['transition'] = dict(type=DEFAULT_TRANSITION[0], seconds=DEFAULT_TRANSITION[1])
-        entries.append(entry)
+        entries.append(dict(beat=b['n'], seconds=round(end - start, 3)))
     data = dict(version=1, fps=30, scenes=entries)
+    if energy:
+        data['energy'] = energy
     timeline = Timeline(data)
     os.makedirs(source, exist_ok=True)
     shutil.copyfile(scenes, targets[0])
@@ -163,9 +162,9 @@ def check(workspace, video, formats=('landscape', 'portrait'), look=None):
     for beat, rate in timeline.fast_captions(captioned):
         issues.append(dict(beat=beat, format='all',
                            issue=f'caption reads at {rate:g} words a second, over {MAX_WORDS_PER_SECOND:g}'))
-    return dict(seconds=timeline.seconds, frames=timeline.frames, fps=timeline.fps,
-                beats=[dict(beat=s.beat, start=round(s.start, 3), seconds=s.seconds,
-                            transition=s.transition) for s in timeline.scenes],
+    return dict(seconds=timeline.seconds, frames=timeline.frames, fps=timeline.fps, energy=timeline.energy,
+                beats=[dict(beat=s.beat, start=round(s.start, 3), seconds=s.seconds, transition=s.transition,
+                            energy=s.energy, pause=s.pause and list(s.pause), rate=s.rate) for s in timeline.scenes],
                 brand_warnings=brand.warnings, issues=issues)
 
 
@@ -466,7 +465,7 @@ def add_sound(workspace, video, number, music=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    p = sub.add_parser('init'); p.add_argument('workspace'); p.add_argument('video'); p.add_argument('--sketch', type=int)
+    p = sub.add_parser('init'); p.add_argument('workspace'); p.add_argument('video'); p.add_argument('--sketch', type=int); p.add_argument('--energy', choices=ENERGIES)
     for name in ('check', 'render'):
         p = sub.add_parser(name); p.add_argument('workspace'); p.add_argument('video')
         p.add_argument('--formats', default='landscape,portrait'); p.add_argument('--look')
@@ -478,7 +477,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'init':
-            out = init(a.workspace, a.video, a.sketch)
+            out = init(a.workspace, a.video, a.sketch, a.energy)
         elif a.cmd == 'music':
             out = music_options(a.workspace, a.video, a.draft)
         elif a.cmd == 'sound':

@@ -145,6 +145,13 @@ def timeline_changes(before, after):
             out.append(f'beat {beat}: caption timing changed')
         if a.speech != b.speech:
             out.append(f'beat {beat}: speech changed')
+        if a.energy != b.energy:
+            out.append(f'beat {beat}: energy {a.energy or "unset"} to {b.energy or "unset"}')
+        if a.pause != b.pause:
+            said = lambda p: f'{p[1]:g} s at {p[0]:g} s, music {p[2]}' if p else 'none'
+            out.append(f'beat {beat}: pause {said(a.pause)} to {said(b.pause)}')
+        if a.rate != b.rate:
+            out.append(f'beat {beat}: movement rate {a.rate:g} to {b.rate:g}')
     if before.seconds != after.seconds:
         out.append(f'film length {before.seconds:g} s to {after.seconds:g} s')
     return out
@@ -247,7 +254,8 @@ def retime(workspace, video, scale=None, beats=None):
         fh.write(TL.dumps(data))
     os.replace(temp, path)
     return dict(kept=os.path.relpath(kept, ws), seconds=after.seconds, changes=timeline_changes(before, after),
-                note='Times inside scenes.py (appear, gesture, move) are not changed. Run animate.py check, then render.')
+                note='--scale also changes how fast movement in scenes.py plays; --beat only adds or removes time. '
+                     'Run animate.py check, then render.')
 
 
 # ------------------------------------------------------------------ release and variants

@@ -11,10 +11,10 @@ import wave
 import numpy as np
 from scipy import signal
 
-from .timeline import TimelineError
+from .timeline import ENERGIES, TimelineError
 
 SR = 48000
-ENERGIES = ('low', 'mid', 'high')
+PAUSE_DEPTH = {'drop': 0.35, 'stop': 0.0}       # how far the music falls during a pause
 
 # Each style is original: a tempo, a four-bar chord loop (MIDI notes) and how busy it is.
 STYLES = {
@@ -119,14 +119,18 @@ def hat(random):
 
 
 def energies(timeline, wanted=None):
-    """One of ENERGIES per scene: the opener and end card are quiet unless told otherwise."""
+    """One of ENERGIES per scene. `wanted` (from sound.json) wins, then the scene's own energy, then the
+    video's (mid when unset), one step down for the opener and end card."""
     wanted = wanted or {}
     unknown = sorted(set(wanted) - {s.beat for s in timeline.scenes})
     if unknown:
         raise SoundError(f'energy is set for beats the timeline lacks: {unknown}')
     out = []
     for i, s in enumerate(timeline.scenes):
-        e = wanted.get(s.beat, 'low' if i in (0, len(timeline.scenes) - 1) else 'mid')
+        usual = timeline.energy or 'mid'
+        if i in (0, len(timeline.scenes) - 1):
+            usual = ENERGIES[max(0, ENERGIES.index(usual) - 1)]
+        e = wanted.get(s.beat, s.own_energy or usual)
         if e not in ENERGIES:
             raise SoundError(f'energy must be one of: {", ".join(ENERGIES)}')
         out.append(e)
@@ -182,6 +186,11 @@ def music(timeline, style, wanted=None):
     # phones cannot play the deepest part, and it would only take up headroom
     bus = signal.sosfilt(signal.butter(2, 55, 'high', fs=SR, output='sos'), bus, axis=0)
     bus *= envelope(len(bus), 0.4, 1.2)[:, None]
+    for mode, depth in PAUSE_DEPTH.items():
+        spans = [(s.start + s.pause[0], s.start + s.pause[0] + s.pause[1])
+                 for s in timeline.scenes if s.pause and s.pause[2] == mode]
+        if spans:
+            bus *= duck(len(bus), spans, depth, before=0.12, after=0.25)[:, None]
     return bus
 
 

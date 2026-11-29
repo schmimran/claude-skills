@@ -10,13 +10,19 @@ from . import speech as S
 from . import text as T
 from .draw import EngineError
 from .layout import Layout
+from .timeline import PACE
 
 
 class Stage:
     def __init__(self, brand, fmt, t=1.0, hold_captions=False, motion=None):
         self.brand = brand
         self.L = Layout(fmt)
-        self.t = t                      # seconds into the beat; stills use a settled moment
+        # t is what the scene's code sees. In a film it stands still during a pause and runs at the scene's
+        # rate; `real` is the unaltered time, which speech and captions follow.
+        self.real = t
+        self.t = t if motion is None else motion.code_time(t)
+        self.energy = None if motion is None else motion.energy
+        self.pace = PACE['mid'] if motion is None else motion.pace
         self.surface = skia.Surface(self.L.W, self.L.H)
         self.c = self.surface.getCanvas()
         self.issues = []
@@ -159,46 +165,57 @@ class Stage:
         k = self.L.k if scale is None else scale
         self.drawn_names.add(name)
         if self.motion is not None:
-            film_t = self.motion.start + self.t
+            held = self.motion.held(self.real)
+            film_t = self.motion.start + held
+            size = self.pace['motion']
             voice = self.motion.syllables.get(name, [])
-            talk = S.openness(voice, self.t)
+            talk = S.openness(voice, self.real)
             pose.setdefault('talk', talk)
             pose.setdefault('blink', S.blink(name, film_t))
             phase = (sum(map(ord, name)) % 17) / 17 * 2 * math.pi
-            pose.setdefault('stretch', 1 + 0.006 * math.sin(2 * math.pi * film_t / 3.4 + phase) + 0.008 * talk)
+            pose.setdefault('stretch', 1 + size * (0.006 * math.sin(2 * math.pi * film_t / 3.4 + phase) + 0.008 * talk))
             for who, at, length in self.motion.speech:
-                if who == name and at <= self.t < at + length:
-                    ramp = D.smooth(min(self.t - at, at + length - self.t) / 0.2)     # eased in and out
-                    pose.setdefault('tilt', 2.4 * ramp * math.sin(2 * math.pi * self.t * 0.9 + phase))
+                if who == name and at <= self.real < at + length:
+                    ramp = D.smooth(min(self.real - at, at + length - self.real) / 0.2)     # eased in and out
+                    pose.setdefault('tilt', size * 2.4 * ramp * math.sin(2 * math.pi * held * 0.9 + phase))
         C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
         head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
         self.check_box(head, f'the head of {name}')
         self.character_boxes.append((head, name))
 
     # ------------------------------------------------------------ movement
-    def progress(self, at=0.0, seconds=0.4):
-        """0 before `at`, easing to 1 over `seconds`. A still is always settled, so it returns 1."""
+    @property
+    def gap(self):
+        """The suggested seconds between one arrival and the next, at this scene's energy."""
+        return self.pace['gap']
+
+    def progress(self, at=0.0, seconds=None):
+        """0 before `at`, easing to 1 over `seconds` (longer at low energy unless given). A still is
+        always settled, so it returns 1."""
         if self.motion is None:
             return 1.0
+        seconds = 0.4 * self.pace['settle'] if seconds is None else seconds
         return D.smooth((self.t - at) / max(seconds, 1e-6))
 
-    def move(self, start, end, at=0.0, seconds=0.4):
+    def move(self, start, end, at=0.0, seconds=None):
         """A value that eases from start to end. A still shows the end."""
         return start + (end - start) * self.progress(at, seconds)
 
-    def gesture(self, name_from, name_to, at, seconds=0.35):
+    def gesture(self, name_from, name_to, at, seconds=None):
         """An arms pose that eases from one named pose to another, for s.character(arms=...)."""
+        seconds = 0.35 * self.pace['settle'] if seconds is None else seconds
         return (name_from, name_to, self.progress(at, seconds))
 
     @contextlib.contextmanager
-    def appear(self, at, cx=None, cy=None, how='pop', seconds=0.35):
+    def appear(self, at, cx=None, cy=None, how='pop', seconds=None):
         """Everything drawn inside arrives at `at` seconds: 'pop' grows from (cx, cy), 'rise' moves up
         into place, 'fade' only fades. Layout checks see the settled position."""
         if how not in ('pop', 'rise', 'fade'):
             raise EngineError("how must be 'pop', 'rise' or 'fade'")
-        if self.motion is not None and at >= self.motion.end_seconds:
+        if self.motion is not None and at >= self.motion.code_time(self.motion.end_seconds):
             self.issue(f'something is set to appear at {at:g} s, after the scene has ended')
-        self.cues.append(float(at))
+        self.cues.append(float(at) if self.motion is None else self.motion.real_time(at))
+        seconds = 0.35 * self.pace['settle'] if seconds is None else seconds
         p = self.progress(at, seconds)
         if p >= 1:
             yield
@@ -206,7 +223,7 @@ class Stage:
         self.c.saveLayerAlpha(None, int(round(255 * p)))
         if how == 'pop':
             x, y = self.L.cx if cx is None else cx, self.L.cy if cy is None else cy
-            scale = 0.7 + 0.3 * p + 0.12 * math.sin(math.pi * p)      # a small overshoot
+            scale = 0.7 + 0.3 * p + 0.12 * self.pace['motion'] * math.sin(math.pi * p)      # a small overshoot
             self.c.translate(x, y)
             self.c.scale(scale, scale)
             self.c.translate(-x, -y)

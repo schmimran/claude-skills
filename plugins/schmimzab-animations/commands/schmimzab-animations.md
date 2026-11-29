@@ -135,7 +135,7 @@ The intake takes what the artifacts readily give and stops. It does not research
    Launch the `schmimzab-researcher` agent, once per job. When both are needed, run `MODE: brand` first and the topic after it, so the topic research knows what the business offers.
 
    - `MODE: brand` when brand basics or the business's process are missing. Give it: the workspace path, the brand name, the site address, and the list of gaps.
-   - `MODE: topic` when the video explains a subject. Give it: the workspace path, the topic, the topic slug, the audience and target length, and what the brand's own material already says.
+   - `MODE: topic` when the video explains a subject. Give it: the workspace path, the topic, the topic slug, the audience, any length limit the owner volunteered, and what the brand's own material already says.
 
 4. **Check the report before recording it.** The agent's report is a lead. Open the files it wrote (copy filled grounding files to a temporary folder before launching, so a merge that lost something shows). For values that will be drawn on screen (colours, font names, the web address, handles), confirm each against what the agent quoted from the source, and re-fetch when a value has no quoted source. Anything you cannot confirm goes to `unconfirmed`. A look the site shows that differs from the earlier videos goes under `looks`, not over the top-level values.
 
@@ -151,10 +151,11 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 2. Read the video's `brief.md`, its topic brief under `config/grounding/topics/` when there is one (its "Claims to soften" bind the captions), and `config/open-items.md`.
 
-3. **Write `outline.md`** in the video folder, following the template's sections: structure and why, themes, the beat table (time, beat, caption, what we see), target length, open questions, stand-ins. Remove the unfilled marker.
+3. **Write `outline.md`** in the video folder, following the template's sections: structure and why, themes, the beat table (time, beat, caption, what we see, energy, pause), the video's energy, the length the beats add up to, open questions, stand-ins. Remove the unfilled marker.
    - Choose the structure (host to camera, mock scenario, cut scenes) from the subject and from who is available to appear.
-   - Use `brand.json` `video_defaults` with `policy: permanent` without asking. For `ask-each-run` entries, and for anything the config lacks (opening card, end card, lead-ins, catch phrases, who appears, formats, length, sound), write the outline using a proposed default and add the question to **Open questions**.
+   - Use `brand.json` `video_defaults` with `policy: permanent` without asking. For `ask-each-run` entries, and for anything the config lacks (opening card, end card, lead-ins, catch phrases, who appears, formats, energy, sound), write the outline using a proposed default and add the question to **Open questions**.
    - Do not ask any of these before the outline exists.
+   - Never ask how long the video should be. Propose the energy and where it rises, falls and pauses, as the outline guide describes.
    - Every caption follows the brand's voice and case rule. Mark the beats that must linger.
 
 4. **Present it.** Show the outline in the conversation (the beat table in full) with the path to the file, then ask for feedback and the open questions together. Run `set-phase ... 2-outline awaiting-approval`.

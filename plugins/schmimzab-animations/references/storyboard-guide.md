@@ -6,7 +6,7 @@ How Phase 3 turns an approved outline into a sketch the owner can approve. A ske
 
 1. **Read** the video's `outline.md`, `brief.md`, topic brief, the style guide, and look at the stills in `config/assets/reference/`.
 2. **Set up the look.** Fill `brand.json` `roles` and `logo` if empty, from the style guide and reference stills. Check fonts are in `config/assets/fonts/`.
-3. **Characters.** For each character the outline needs and the workspace lacks, write `character.json` from its reference still, then draw the character sheet and compare. A new or invented character is shown as three or four labelled options before any beat is drawn.
+3. **Characters.** For each character the outline needs and the workspace lacks, write `character.json` from its reference still, then draw the character sheet and compare. A new or invented character is made by [character-guide.md](character-guide.md): three or four labelled options, approved, before any beat is drawn.
 4. **Write `storyboard/sketch.py`**, one function per outline beat, using the outline's captions word for word. A caption that does not fit is an outline change: raise it, do not reword silently.
 5. **Render** both formats the video needs, then **look at every sheet**, and at full-size stills of the busiest beats.
 6. **Fix** what the report lists and what you see, and render again. Earlier versions stay.

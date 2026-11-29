@@ -11,10 +11,10 @@ import wave
 import numpy as np
 from scipy import signal
 
-from .timeline import TimelineError
+from .timeline import ENERGIES, PACE, TimelineError
 
 SR = 48000
-ENERGIES = ('low', 'mid', 'high')
+PAUSE_DEPTH = {'drop': 0.35, 'stop': 0.0}       # how far the music falls during a pause
 
 # Each style is original: a tempo, a four-bar chord loop (MIDI notes) and how busy it is.
 STYLES = {
@@ -119,14 +119,18 @@ def hat(random):
 
 
 def energies(timeline, wanted=None):
-    """One of ENERGIES per scene: the opener and end card are quiet unless told otherwise."""
+    """One of ENERGIES per scene. `wanted` (from sound.json) wins, then the scene's own energy, then the
+    video's (mid when unset), one step down for the opener and end card."""
     wanted = wanted or {}
     unknown = sorted(set(wanted) - {s.beat for s in timeline.scenes})
     if unknown:
         raise SoundError(f'energy is set for beats the timeline lacks: {unknown}')
     out = []
     for i, s in enumerate(timeline.scenes):
-        e = wanted.get(s.beat, 'low' if i in (0, len(timeline.scenes) - 1) else 'mid')
+        usual = timeline.energy or 'mid'
+        if i in (0, len(timeline.scenes) - 1):
+            usual = ENERGIES[max(0, ENERGIES.index(usual) - 1)]
+        e = wanted.get(s.beat, s.own_energy or usual)
         if e not in ENERGIES:
             raise SoundError(f'energy must be one of: {", ".join(ENERGIES)}')
         out.append(e)
@@ -140,7 +144,10 @@ def music(timeline, style, wanted=None):
     st = STYLES[style]
     bus = silence(timeline)
     random = rng('music', style)
-    beat = 60.0 / st['bpm']
+    # a video with an energy takes its tempo and a level that follows each scene; without one, the
+    # style's own tempo and an even level, as before
+    paced = timeline.paced
+    beat = 60.0 / (PACE[timeline.energy]['tempo'] if timeline.energy else st['bpm'])
     level = energies(timeline, wanted)
     # the last chord starts a little before the end so it can ring out
     last = timeline.seconds - min(3.0, max(1.5, timeline.scenes[-1].end_seconds * 0.5))
@@ -170,8 +177,11 @@ def music(timeline, style, wanted=None):
         if e != 'low' and in_bar % 2 == 1:                          # answering notes on the offbeats
             note = chord[1 + (bar + in_bar) % 3] + 12
             place(bus, keys(note, min(beat, room)), t, 0.07, 0.4 if in_bar % 4 == 1 else -0.4)
-        if e != 'low' and in_bar in (0, 4):
+        driving = paced and e == 'high'
+        if e != 'low' and (in_bar in (0, 4) or (driving and in_bar % 2 == 0)):
             place(bus, kick(), t, 0.22)
+        if driving:                                                 # sixteenths between the eighths
+            place(bus, hat(random), t + beat / 4, 0.04, -0.25)
         if e == 'high' or (e == 'mid' and in_bar % 2 == 1):
             place(bus, hat(random), t, 0.045 if e == 'mid' else 0.06, 0.25)
     for i, note in enumerate(st['chords'][0][1:]):
@@ -182,6 +192,28 @@ def music(timeline, style, wanted=None):
     # phones cannot play the deepest part, and it would only take up headroom
     bus = signal.sosfilt(signal.butter(2, 55, 'high', fs=SR, output='sos'), bus, axis=0)
     bus *= envelope(len(bus), 0.4, 1.2)[:, None]
+    if paced:
+        curve = np.ones(len(bus))
+        for s, e in zip(timeline.scenes, level):
+            curve[int(s.start * SR):int((s.start + s.end_seconds) * SR)] = 10 ** (PACE[e]['level_db'] / 20)
+        bus *= glide(curve)[:, None]
+    return pauses(timeline, bus)
+
+
+def glide(curve, seconds=0.15):
+    """A gain curve with its steps smoothed into short ramps."""
+    ramp = int(seconds * SR)
+    total = np.concatenate(([0.0], np.cumsum(np.pad(curve, (ramp // 2, ramp - ramp // 2), mode='edge'))))
+    return ((total[ramp:] - total[:-ramp]) / ramp)[:len(curve)]
+
+
+def pauses(timeline, bus):
+    """Lower or stop the music during the timeline's pauses."""
+    for mode, depth in PAUSE_DEPTH.items():
+        spans = [(s.start + s.pause[0], s.start + s.pause[0] + s.pause[1])
+                 for s in timeline.scenes if s.pause and s.pause[2] == mode]
+        if spans:
+            bus *= duck(len(bus), spans, depth, before=0.12, after=0.25)[:, None]
     return bus
 
 
@@ -195,7 +227,23 @@ def voice_pitch(who, setting=None):
     return float(rng('voice', who).integers(53, 68))
 
 
-def syllable(note, seconds, random):
+def voice_pitches(settings, apart=4.0):
+    """{name: base MIDI note} for the speakers, where `settings` holds each one's voice_pitch or None.
+    Unset voices are spread as far from the others as possible. Returns (pitches, warnings about set ones)."""
+    taken = {who: voice_pitch(who, s) for who, s in settings.items() if s is not None}
+    chosen = dict(taken)
+    for who in sorted(w for w, s in settings.items() if s is None):
+        own = voice_pitch(who)
+        options = [own] + [float(n) for n in range(50, 75)]
+        # the speaker's own note if it is clear of the others, else the clearest note nearest to it
+        chosen[who] = max(options, key=lambda n: (min([apart] + [abs(n - p) for p in chosen.values()]), -abs(n - own)))
+    names = sorted(chosen)
+    close = [f'{a} and {b} sound nearly alike ({abs(chosen[a] - chosen[b]):g} semitones apart); change a voice_pitch'
+             for i, a in enumerate(names) for b in names[i + 1:] if abs(chosen[a] - chosen[b]) < 3]
+    return chosen, close
+
+
+def syllable(note, seconds, random, rough=0.0):
     """One beep with vowel colour: harmonics through two moving-formant bands, with a small glide."""
     t = clock(seconds)
     glide = random.uniform(-1.5, 1.5)
@@ -204,6 +252,9 @@ def syllable(note, seconds, random):
     source = sum(np.sin(k * phase) / k for k in range(1, 12))
     f1, f2 = ((750, 1200), (500, 900), (450, 1900), (320, 2200), (350, 800))[int(random.integers(0, 5))]
     x = 0.45 * source + 2.0 * band(source, f1 * 0.75, f1 * 1.25) + 1.2 * band(source, f2 * 0.85, f2 * 1.15)
+    if rough:                                                   # a growl: drive it and flutter it
+        x = x / (np.max(np.abs(x)) + 1e-9)
+        x = np.tanh(x * (1 + 4 * rough)) * (1 - 0.35 * rough * (0.5 + 0.5 * np.sin(2 * math.pi * 70 * t)))
     x = low(x, 4200)
     return x / (np.max(np.abs(x)) + 1e-9) * envelope(len(t), 0.012, 0.035)
 
@@ -218,7 +269,7 @@ def voices(timeline, pitches):
         for who, syls in s.syllables.items():
             for i, syl in enumerate(syls):
                 random = rng('syllable', s.beat, who, i)
-                x = syllable(pitches[who] + syl['pitch'], syl['d'], random)
+                x = syllable(pitches[who] + syl['pitch'], syl['d'], random, syl.get('rough', 0.0))
                 place(bus, x, s.start + syl['t'], 0.35 * (0.6 + 0.4 * syl['open']), pans[who])
         spans += [(s.start + at, s.start + at + length) for _, at, length in s.speech]
     return bus, sorted(spans)
@@ -309,7 +360,7 @@ def rms(x, spans=None):
     return db(np.sqrt(np.mean(x ** 2))) if len(x) else None
 
 
-def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5):
+def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5, extra=None):
     """Duck the music under speech, set it `margin` dB below the voices while they talk, and keep peaks
     under `ceiling` dBFS. Returns the stereo mix and what was measured."""
     ducked = bed * duck(len(bed), spans)[:, None]
@@ -321,6 +372,8 @@ def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5):
             music_gain = 10 ** ((v - margin - m) / 20)
     bed_part = ducked * music_gain
     total = bed_part + voice + fx
+    if extra is not None:
+        total = total + extra * music_gain           # placed clips keep their level against the music
     peak = np.max(np.abs(total))
     gain = 10 ** (ceiling / 20) / peak if peak > 0 else 1.0
     total = total * gain
@@ -329,6 +382,17 @@ def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5):
     if spans:
         measured['voice_over_music_db'] = round(rms(voice, spans) - rms(bed_part, spans), 2)
     return total, measured
+
+
+def pcm(wave_reader):
+    """The frames of a 16-bit stereo WAV opened with `wave`, as floats."""
+    data = np.frombuffer(wave_reader.readframes(wave_reader.getnframes()), dtype='<i2')
+    return data.reshape(-1, 2).astype(float) / 32767
+
+
+def peak_to(x, level_db):
+    """x scaled so its loudest sample sits at `level_db` dBFS."""
+    return x * (10 ** (level_db / 20) / max(np.abs(x).max(), 1e-9))
 
 
 def save(path, stereo):

@@ -10,13 +10,19 @@ from . import speech as S
 from . import text as T
 from .draw import EngineError
 from .layout import Layout
+from .timeline import PACE
 
 
 class Stage:
     def __init__(self, brand, fmt, t=1.0, hold_captions=False, motion=None):
         self.brand = brand
         self.L = Layout(fmt)
-        self.t = t                      # seconds into the beat; stills use a settled moment
+        # t is what the scene's code sees. In a film it stands still during a pause and runs at the scene's
+        # rate; `real` is the unaltered time, which speech and captions follow.
+        self.real = t
+        self.t = t if motion is None else motion.code_time(t)
+        self.energy = None if motion is None else motion.energy
+        self.pace = PACE['mid'] if motion is None else motion.pace
         self.surface = skia.Surface(self.L.W, self.L.H)
         self.c = self.surface.getCanvas()
         self.issues = []
@@ -29,6 +35,7 @@ class Stage:
         self.text_boxes = []            # (box, text) for the overlap check
         self.caption_boxes = []
         self.character_boxes = []
+        self.zoom, self.shift = 1.0, (0.0, 0.0)     # scene point to screen point, while the camera is on
         self.c.clear(D.color(brand.roles['ground']))
 
     def color(self, key):
@@ -38,8 +45,17 @@ class Stage:
         if message not in self.issues:
             self.issues.append(message)
 
-    def check_box(self, box, what):
+    def on_screen(self, box):
+        """Where a box drawn by the scene lands in the frame."""
         x, y, w, h = box
+        return (x * self.zoom + self.shift[0], y * self.zoom + self.shift[1], w * self.zoom, h * self.zoom)
+
+    def check_box(self, box, what, seen=False, croppable=True):
+        """Report `what` leaving the frame. `seen` boxes are already in frame coordinates; a close view may
+        crop croppable things."""
+        x, y, w, h = box if seen else self.on_screen(box)
+        if self.zoom > 1.01 and croppable:
+            return                                  # a close view crops people and props on purpose
         if x < -1 or y < -1 or x + w > self.L.W + 1 or y + h > self.L.H + 1:
             self.issue(f'{what} leaves the frame')
 
@@ -76,8 +92,8 @@ class Stage:
         elif used < size * 0.75:
             self.issue(f'text shrunk to {used / size:.0%} to fit: "{s}"')
         box = T.draw(self.c, self.brand, s, x, y, weight, used, self.color(col), align, a, track * used / size)
-        self.check_box(box, f'text "{s}"')
-        self.text_boxes.append((box, s))
+        self.check_box(box, f'text "{s}"', croppable=False)
+        self.text_boxes.append((self.on_screen(box), s))
         return box
 
     def label(self, s, cx, cy, size=34, col='card_ink', bar='card_ground', maxw=None, a=255, edge=None):
@@ -88,7 +104,7 @@ class Stage:
         h = used * 1.9
         D.rrect(self.c, cx - w / 2, cy - h / 2, w, h, h / 2, self.color(bar), a,
                 edge=None if edge is None else self.color(edge))
-        self.check_box((cx - w / 2, cy - h / 2, w, h), f'label "{s}"')
+        self.check_box((cx - w / 2, cy - h / 2, w, h), f'label "{s}"', croppable=False)
         self.text(s, cx, cy, used, col, 'label', a=a)
         return (cx - w / 2, cy - h / 2, w, h)
 
@@ -130,7 +146,7 @@ class Stage:
             self.held.append(placed)
         else:
             self._draw_caption(self.c, placed)
-        self.check_box(box, f'caption "{s}"')
+        self.check_box(box, f'caption "{s}"', seen=True, croppable=False)
         self.caption_boxes.append(box)
         return box
 
@@ -154,51 +170,112 @@ class Stage:
 
     # ------------------------------------------------------------ characters
     def character(self, name, x, y, scale=None, **pose):
-        """A workspace character with its feet at (x, y). pose: face, mood, arms, talk, blink, shadow.
+        """A workspace character with its feet at (x, y). pose: face, mood, arms, talk, blink, shadow, turn,
+        gaze, lean.
         In a film it breathes, blinks and talks when the timeline says so, unless the pose sets those."""
         k = self.L.k if scale is None else scale
         self.drawn_names.add(name)
         if self.motion is not None:
-            film_t = self.motion.start + self.t
+            held = self.motion.held(self.real)
+            film_t = self.motion.start + held
+            size = self.pace['motion']
             voice = self.motion.syllables.get(name, [])
-            talk = S.openness(voice, self.t)
+            talk = S.openness(voice, self.real)
             pose.setdefault('talk', talk)
             pose.setdefault('blink', S.blink(name, film_t))
             phase = (sum(map(ord, name)) % 17) / 17 * 2 * math.pi
-            pose.setdefault('stretch', 1 + 0.006 * math.sin(2 * math.pi * film_t / 3.4 + phase) + 0.008 * talk)
+            pose.setdefault('stretch', 1 + size * (0.006 * math.sin(2 * math.pi * film_t / 3.4 + phase) + 0.008 * talk))
             for who, at, length in self.motion.speech:
-                if who == name and at <= self.t < at + length:
-                    ramp = D.smooth(min(self.t - at, at + length - self.t) / 0.2)     # eased in and out
-                    pose.setdefault('tilt', 2.4 * ramp * math.sin(2 * math.pi * self.t * 0.9 + phase))
-        C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
-        head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
+                if who == name and at <= self.real < at + length:
+                    ramp = D.smooth(min(self.real - at, at + length - self.real) / 0.2)     # eased in and out
+                    pose.setdefault('tilt', size * 2.4 * ramp * math.sin(2 * math.pi * held * 0.9 + phase))
+                    face = S.MOODS[self.motion.moods.get((who, at), 'neutral')]['face']
+                    if face:                                # the face follows the voice unless the scene set one
+                        pose.setdefault('mood', face)
+        spec = C.load(self.brand.workspace, name)
+        C.draw(self.c, spec, x, y, k, **pose)
+        tall = spec['height']
+        head = (x - 118 * k, y - 585 * k * tall, 236 * k, 255 * k * tall)
         self.check_box(head, f'the head of {name}')
-        self.character_boxes.append((head, name))
+        self.character_boxes.append((self.on_screen(head), name))
+
+    # ------------------------------------------------------------ camera and colour
+    @contextlib.contextmanager
+    def camera(self):
+        """The timeline's camera moves around everything the scene draws; captions are drawn outside it."""
+        zoom, x, y, shake = (1.0, 0.5, 0.5, 0.0) if self.motion is None else self.motion.view(self.t)
+        W, H = self.L.W, self.L.H
+        zoom = max(zoom, 1 + 2.5 * shake / min(W, H))
+        if zoom <= 1.0001:
+            yield
+            return
+        # keep the view inside the drawn frame, so no edge ever shows
+        wobble = (shake * math.sin(self.t * 47), shake * math.cos(self.t * 61))
+        left = min(max(W / 2 - x * W * zoom, W - W * zoom), 0.0) + wobble[0]
+        top = min(max(H / 2 - y * H * zoom, H - H * zoom), 0.0) + wobble[1]
+        self.zoom, self.shift = zoom, (min(0.0, max(W - W * zoom, left)), min(0.0, max(H - H * zoom, top)))
+        self.c.save()
+        self.c.translate(*self.shift)
+        self.c.scale(zoom, zoom)
+        try:
+            yield
+        finally:
+            self.c.restore()
+
+    @contextlib.contextmanager
+    def grey(self, amount=1.0):
+        """Everything drawn inside loses its colour, 0 to 1. Draw what should stay in colour outside it."""
+        amount = max(0.0, min(1.0, float(amount)))
+        if amount == 0:
+            yield
+            return
+        keep = 1 - amount
+        r, g, b = 0.2126 * amount, 0.7152 * amount, 0.0722 * amount
+        matrix = [r + keep, g, b, 0, 0, r, g + keep, b, 0, 0, r, g, b + keep, 0, 0, 0, 0, 0, 1, 0]
+        self.c.saveLayer(None, skia.Paint(ColorFilter=skia.ColorFilters.Matrix(matrix)))
+        try:
+            yield
+        finally:
+            self.c.restore()
 
     # ------------------------------------------------------------ movement
-    def progress(self, at=0.0, seconds=0.4):
-        """0 before `at`, easing to 1 over `seconds`. A still is always settled, so it returns 1."""
+    @property
+    def gap(self):
+        """The suggested seconds between one arrival and the next, at this scene's energy."""
+        return self.pace['gap']
+
+    def progress(self, at=0.0, seconds=None):
+        """0 before `at`, easing to 1 over `seconds` (longer at low energy unless given). A still is
+        always settled, so it returns 1."""
         if self.motion is None:
             return 1.0
+        seconds = 0.4 * self.pace['settle'] if seconds is None else seconds
         return D.smooth((self.t - at) / max(seconds, 1e-6))
 
-    def move(self, start, end, at=0.0, seconds=0.4):
+    def move(self, start, end, at=0.0, seconds=None):
         """A value that eases from start to end. A still shows the end."""
         return start + (end - start) * self.progress(at, seconds)
 
-    def gesture(self, name_from, name_to, at, seconds=0.35):
+    def gesture(self, name_from, name_to, at, seconds=None):
         """An arms pose that eases from one named pose to another, for s.character(arms=...)."""
+        seconds = 0.35 * self.pace['settle'] if seconds is None else seconds
+        return (name_from, name_to, self.progress(at, seconds))
+
+    def feel(self, name_from, name_to, at, seconds=None):
+        """A face that changes from one mood to another, for s.character(mood=...)."""
+        seconds = 0.3 * self.pace['settle'] if seconds is None else seconds
         return (name_from, name_to, self.progress(at, seconds))
 
     @contextlib.contextmanager
-    def appear(self, at, cx=None, cy=None, how='pop', seconds=0.35):
+    def appear(self, at, cx=None, cy=None, how='pop', seconds=None):
         """Everything drawn inside arrives at `at` seconds: 'pop' grows from (cx, cy), 'rise' moves up
         into place, 'fade' only fades. Layout checks see the settled position."""
         if how not in ('pop', 'rise', 'fade'):
             raise EngineError("how must be 'pop', 'rise' or 'fade'")
-        if self.motion is not None and at >= self.motion.end_seconds:
+        if self.motion is not None and at >= self.motion.code_time(self.motion.end_seconds):
             self.issue(f'something is set to appear at {at:g} s, after the scene has ended')
-        self.cues.append(float(at))
+        self.cues.append(float(at) if self.motion is None else self.motion.real_time(at))
+        seconds = 0.35 * self.pace['settle'] if seconds is None else seconds
         p = self.progress(at, seconds)
         if p >= 1:
             yield
@@ -206,7 +283,7 @@ class Stage:
         self.c.saveLayerAlpha(None, int(round(255 * p)))
         if how == 'pop':
             x, y = self.L.cx if cx is None else cx, self.L.cy if cy is None else cy
-            scale = 0.7 + 0.3 * p + 0.12 * math.sin(math.pi * p)      # a small overshoot
+            scale = 0.7 + 0.3 * p + 0.12 * self.pace['motion'] * math.sin(math.pi * p)      # a small overshoot
             self.c.translate(x, y)
             self.c.scale(scale, scale)
             self.c.translate(-x, -y)

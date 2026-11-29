@@ -50,11 +50,19 @@ One folder per character: `config/characters/<name>/character.json`. Every key i
   "hair": {"style": "short", "color": "#2F2420"},
   "beard": {"style": "none", "color": null},
   "glasses": false,
-  "top": {"style": "shirt", "color": "#6C8FC0", "under": "#FFFFFF", "tie": null},
+  "top": {"style": "shirt", "color": "#6C8FC0", "under": "#FFFFFF", "tie": null, "bow": null},
   "pants": "#2E3445",
   "shoes": "#1E1E24",
   "lanyard": null,
   "voice_pitch": null,
+  "head": "oval",
+  "build": "regular",
+  "height": 1.0,
+  "brows": "plain",
+  "nose": "button",
+  "eyes": {"color": null, "size": "regular"},
+  "freckles": false,
+  "earrings": null,
   "badge": {"color": "#333333", "polygons": [[[0, 100], [40, 0], [100, 0]]]},
   "notes": "what makes this character read as itself"
 }
@@ -62,12 +70,23 @@ One folder per character: `config/characters/<name>/character.json`. Every key i
 
 | Setting | Values |
 |---|---|
-| `hair.style` | `short`, `bun`, `long`, `bob`, `curly`, `spiky`, `sides`, `none` |
+| `hair.style` | `short`, `bun`, `long`, `bob`, `curly`, `spiky`, `sides`, `none`, `ponytail`, `buzz`, `afro` |
+| `head` | `oval`, `round`, `long`, `square`, `heart` |
+| `build` | `slim`, `regular`, `broad` (body width) |
+| `height` | 0.85 to 1.12 |
+| `brows` | `thin`, `plain`, `thick` |
+| `nose` | `button`, `small`, `wide`, `long` |
+| `eyes` | `size`: `small`, `regular`, `large`; `color`: a hex colour adds an iris |
+| `glasses` | `false`, `true`, `"round"`, `"square"` |
+| `freckles`, `earrings` | `true`/`false`; a hex colour or `null` |
+| `top.tie`, `top.bow` | a colour for a long tie or a bow tie, shown with `suit` |
 | `beard.style` | `none`, `full`, `short`, `moustache` |
 | `top.style` | `shirt`, `polo`, `hoodie`, `suit`, `tee` |
-| pose `mood` | `neutral`, `happy`, `worried`, `surprised`, `stern` |
-| pose `arms` | `down`, `hold`, `point`, `wave`, `raise`, `shrug` |
+| pose `mood` | `neutral`, `happy`, `worried`, `surprised`, `stern`; `s.feel(a, b, at)` changes mid-scene |
+| pose `arms` | `down`, `hold`, `point`, `wave`, `raise`, `shrug`, `open`, `crossed`, `think`, `facepalm`; `s.gesture(a, b, at)` moves between |
 | pose `face` | `-1` left, `0` ahead, `1` right |
+| pose `turn`, `gaze` | -1 to 1: the head alone, the eyes alone; ease them with `s.move` |
+| pose `lean` | degrees the body tips from the hips; a few is plenty |
 
 `badge` is a chest mark as polygons in a 100 by 100 box. Add the character's folder name to `brand.json` `characters`.
 
@@ -102,7 +121,7 @@ BEATS = [
 ]
 ```
 
-A scene takes a stage `s` and draws one moment. For a sketch `s.t` is the beat's `t` (default 1); in a film it is the seconds into the scene (see [motion-guide.md](motion-guide.md)).
+A scene takes a stage `s` and draws one moment. For a sketch `s.t` is the beat's `t` (default 1); in a film it is the seconds into the scene's movement, which pauses and speed changes affect (see [motion-guide.md](motion-guide.md)).
 
 | Stage member | Does |
 |---|---|

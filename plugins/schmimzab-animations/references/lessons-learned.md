@@ -23,9 +23,13 @@ Hard-won rules from making earlier videos in this style. They apply to every bra
 ## Time to read
 
 - Captions stay on screen three seconds or more.
-- Labels arrive in pairs about every 1.4 seconds, not all at once.
+- Labels arrive one or two at a time, about a second apart; faster while pressure builds.
 - A comparison holds for around nine seconds.
-- Expect a teaching video to grow past its first target length.
+- A teaching video runs longer than first imagined. Do not trim to a length the owner never set.
+
+## Voices
+
+- Babble carries feeling: set a mood on each speech entry and change it as the story turns.
 
 ## Energy
 

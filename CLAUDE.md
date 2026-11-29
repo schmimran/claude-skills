@@ -197,8 +197,10 @@ plugins/
     .claude-plugin/
       plugin.json                 # Plugin manifest
     commands/
-      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, 4 stills + music options, 5 drafts + review rounds, 6 polish + release, 7 variants
+      schmimzab-character.md      # Character command — rounds of drawn options from photos, a picture or a description, saved on approval
+      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, 4 stills + music options, 5 drafts + review rounds, 6 polish, variants + release
     agents/
+      schmimzab-character-artist.md # Draws one round of character options; never saves
       schmimzab-researcher.md     # Phases 0b + 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
       schmimzab-artifact-reader.md # Phase 0b: reads local documents, logos, images and videos (via video_frames.py); tags every value exact or approximate; no web
     references/
@@ -209,17 +211,19 @@ plugins/
       outline-guide.md            # Themes → structure → beat table; captions; reading time; open questions live inside the outline
       engine-guide.md             # Drawing environment, colour roles, character settings, scene files, what the checks catch
       storyboard-guide.md         # Phase 3: from approved outline to a sketch the owner approves
-      production-guide.md         # Phases 4-7: stills, options, review rounds, retime, release, variants, headless limits
+      production-guide.md         # Phases 4-6: stills, options, review rounds, retime, release, variants, headless limits
+      character-guide.md          # Making a character: consent, privacy, rounds, saving, voice
       motion-guide.md             # Films: timeline format, transitions, movement, rendering, partial re-render, sound
       lessons-learned.md          # Brand-neutral rules from earlier videos: method, story, timing, characters, colour, layout, sound, delivery
       templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
     scripts/
       requirements.txt            # Pinned drawing/sound packages (venv outside the repo; SCHMIMZAB_ANIMATIONS_PYTHON)
       storyboard.py               # render (one still per beat + sheets, new version each run) | characters (sheet) (Skia)
-      produce.py                  # stills | options | review | retime | release | variant (Skia + ffmpeg)
+      produce.py                  # stills | options | sheet | review | retime | release | variant (Skia + ffmpeg)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
-      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound (numpy/scipy) — brand data comes from the workspace
-      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read — never overwrites; status and inventory never write (stdlib)
+      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound, audio and line (numpy/scipy; line uses the Mac `say` for a placeholder voice) — brand data comes from the workspace
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs | save-character | export-character | import-character | observe | confirm — never overwrites; status and inventory never write (stdlib)
+      analyse.py                  # sound and motion estimates from an existing video + half-second sheets (numpy/scipy + ffmpeg)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
       check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
@@ -227,6 +231,8 @@ plugins/
       check_engine.py             # Tests the engine and storyboard.py on a made-up brand; skips without skia-python
       check_produce.py            # Light tests for produce.py; skips without the drawing packages or ffmpeg
       check_motion.py             # Tests the timeline, film frames, sound and animate.py; render tests skip without skia-python or ffmpeg
+      check_audio.py              # Tests adding brand clips, theme beds, placement and levels; skips without numpy/scipy or ffmpeg
+      check_analyse.py            # Tests video analysis on a made-up clip, and observe/confirm; skips without numpy/scipy or ffmpeg
     README.md                     # Plugin-specific documentation
 ```
 
@@ -423,6 +429,14 @@ python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 
 ```bash
 ~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_produce.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_audio.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_analyse.py
 ```
 
 Exception: `dead-air` ships Python scripts with fixture tests. Run them after any change to its `scripts/` or `tests/fixtures/`:

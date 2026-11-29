@@ -142,6 +142,72 @@ with tempfile.TemporaryDirectory() as tmp:
     check('variant: refuses an altered release', rc == 2 and 'manifest' in err
           and not [n for n in os.listdir(os.path.join(vdir, 'variants')) if n.endswith('.partial')], err)
 
+    # ---- characters
+    spec = os.path.join(tmp, 'spec.json')
+    json.dump({'head': 'round', 'glasses': 'round'}, open(spec, 'w'))
+    rc, out, err = run('produce.py', 'options', ws, 'newcomer', '--file',
+                       (lambda p: (json.dump([{'label': 'A', 'settings': {'head': 'long'}}, {'label': 'B', 'settings': {}}], open(p, 'w')), p)[1])(os.path.join(tmp, 'o.json')))
+    check('character: options for one that does not exist yet', rc == 0, err)
+    rc, _, err = run('workspace.py', 'save-character', ws, 'newcomer', '--file', spec, '--real-person')
+    check('character: a real person needs consent', rc == 2 and 'consent' in err
+          and not os.path.exists(os.path.join(ws, 'config', 'characters', 'newcomer', 'character.json')), err)
+    rc, out, err = run('workspace.py', 'save-character', ws, 'newcomer', '--file', spec, '--real-person', '--consent', 'test subject agreed', '--note', 'first')
+    check('character: saved with consent', rc == 0 and out['real_person'] and out['earlier_version'] is None, err)
+    rc, out, err = run('workspace.py', 'save-character', ws, 'newcomer', '--file', spec)
+    check('character: saving again keeps the earlier version', rc == 0 and out['earlier_version'].endswith(os.path.join('versions', 'v1')), err)
+    rc, out, err = run('produce.py', 'sheet', ws, 'newcomer')
+    check('character: approval sheet', rc == 0 and os.path.isfile(os.path.join(ws, out['sheet'])), err)
+    rc, out, err = run('animate.py', 'voice', ws, 'newcomer')
+    check('character: voice sample', rc == 0 and os.path.isfile(os.path.join(ws, out['file'])) and 'excited' in out['moods'], err)
+
+    bundle, other = os.path.join(tmp, 'bundle'), os.path.join(tmp, 'other-brand')
+    rc, _, err = run('workspace.py', 'export-character', ws, 'newcomer', bundle)
+    check('bundle: exported with consent and sheet', rc == 0 and sorted(os.listdir(bundle)) ==
+          ['character-bundle.json', 'character.json', 'consent.json', 'notes.md', 'sheet.png'], f'{err}')
+    run('workspace.py', 'init', other, '--brand', 'Other')
+    rc, out, err = run('workspace.py', 'import-character', other, bundle)
+    check('bundle: imported into another workspace', rc == 0 and out['real_person']
+          and run('produce.py', 'sheet', other, 'newcomer')[0] == 0, err)
+    rc, _, err = run('workspace.py', 'import-character', other, bundle)
+    check('bundle: never replaces a character', rc == 2 and 'already' in err, err)
+    third = os.path.join(tmp, 'third-brand')
+    run('workspace.py', 'init', third, '--brand', 'Third')
+    os.rename(os.path.join(bundle, 'consent.json'), os.path.join(tmp, 'elsewhere.json'))
+    os.symlink(os.path.join(tmp, 'elsewhere.json'), os.path.join(bundle, 'consent.json'))
+    rc, _, err = run('workspace.py', 'import-character', third, bundle)
+    check('bundle: a linked file is refused and nothing is written', rc == 2 and 'link' in err
+          and not os.path.exists(os.path.join(third, 'config', 'characters', 'newcomer')), err)
+
+    # ---- variants recorded at intake
+    rc, out, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'height=360', '--variant', 'silent')
+    check('outputs: main and variants are recorded',
+          rc == 0 and [v['id'] for v in out['variants']] == ['square-360p', 'square-silent'], err)
+    rc, _, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'format=square')
+    check('outputs: a variant equal to the main is refused', rc == 2 and 'same as the main' in err, err)
+    rc, out, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1', '--accept-issues')
+    made = {f['variant']: f['file'] for f in json.load(open(os.path.join(ws, out['folder'], 'manifest.json')))['files']} if rc == 0 else {}
+    check('release: makes the recorded variants', set(made) == {None, 'square-360p', 'square-silent'}, f'{made} {err}')
+    number = out['folder'].rsplit('-v', 1)[-1] if rc == 0 else '0'
+    rc, extra, err = run('produce.py', 'variant', ws, video, '--release', number, '--height', '480')
+    check('variant: never enlarges a small copy in a release',
+          rc == 0 and extra['files'] and not any('360p' in f for f in extra['files']), f'{extra} {err}')
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scripts'))
+    import animate as ANIM
+    run('workspace.py', 'set-outputs', ws, video, '--main', 'square:night')
+    check('outputs: naming a shape keeps the main look', ANIM.wanted_outputs(ws, video, ['square'], None) == (['square'], 'night'))
+    sp = os.path.join(vdir, 'state.json')
+    state = json.load(open(sp))
+    state['variants'] = [dict(id='x', format='square', look=None, silent=False,
+                              height="360':-2,metadata=mode=print:file=planted.txt,scale='2")]
+    json.dump(state, open(sp, 'w'))
+    before = sorted(os.listdir(os.path.join(vdir, 'final')))
+    rc, _, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1', '--accept-issues')
+    check('release: a crafted variant in state.json is refused before anything is made', rc == 2
+          and 'would not write' in err and sorted(os.listdir(os.path.join(vdir, 'final'))) == before, err)
+    run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'format=portrait')
+    rc, _, err = run('produce.py', 'release', ws, video, '--draft', '2', '--sound', '1')
+    check('release: a variant with no render is reported', rc == 2 and 'not covered' in err, err)
+
     pyc = [r for r, _, _ in os.walk(os.path.dirname(HERE)) if '__pycache__' in r]
     check('no __pycache__ left behind', not pyc, str(pyc))
 

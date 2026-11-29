@@ -10,16 +10,41 @@ from .stage import Stage
 SAMPLING = skia.SamplingOptions(skia.FilterMode.kLinear)
 
 
-def transition(c, kind, a, b, p, L, edge):
-    """The frame p of the way (0 to 1) from picture a to picture b."""
+def transition(c, kind, a, b, p, L, edge, angle=0.0, band=0.0, reverse=False):
+    """The frame p of the way (0 to 1) from picture a to picture b. A wipe may be tilted by `angle`
+    degrees and lead with a band of the edge colour; `reverse` runs a wipe or slide right to left."""
     if kind == 'slide':
         shift = round(L.W * p)
-        c.drawImage(a, -shift, 0)
-        c.drawImage(b, L.W - shift, 0)
+        c.drawImage(a, shift if reverse else -shift, 0)
+        c.drawImage(b, shift - L.W if reverse else L.W - shift, 0)
         return
     c.drawImage(a, 0, 0)
     if kind == 'dissolve':
         c.drawImage(b, 0, 0, SAMPLING, skia.Paint(Alphaf=p))
+        return
+    if kind == 'wipe' and (angle or band or reverse):
+        lean = math.tan(math.radians(angle)) * L.H / 2       # how far the edge sits from its middle, top and bottom
+        reach = abs(lean)
+        middle = -reach + (L.W + 2 * reach + band) * p       # the leading edge, at mid height
+        x = (lambda v: L.W - v) if reverse else (lambda v: v)
+
+        def behind(at):
+            path = skia.Path()
+            path.moveTo(x(-2 * L.W), -2)
+            path.lineTo(x(at + lean), -2)
+            path.lineTo(x(at - lean), L.H + 2)
+            path.lineTo(x(-2 * L.W), L.H + 2)
+            path.close()
+            return path
+
+        if band:
+            c.drawPath(behind(middle), D.fill(edge))
+        c.save()
+        c.clipPath(behind(middle - band), skia.ClipOp.kIntersect, True)
+        c.drawImage(b, 0, 0)
+        c.restore()
+        if not band:
+            c.drawLine(x(middle + lean), -2, x(middle - lean), L.H + 2, D.stroke(edge, 14 * (1 - p) + 4))
         return
     path = skia.Path()
     if kind == 'wipe':
@@ -51,7 +76,8 @@ class Film:
         sc = self.timeline.scenes[index]
         try:
             stage = Stage(self.brand, self.fmt, t, hold_captions=True, motion=sc)
-            self.draws[sc.beat](stage)
+            with stage.camera():
+                self.draws[sc.beat](stage)
         except EngineError as e:
             raise EngineError(f'beat {sc.beat} ({self.fmt}): {e}')
         except Exception as e:
@@ -82,7 +108,9 @@ class Film:
         out = skia.Surface(cur.L.W, cur.L.H)
         c = out.getCanvas()
         a, b = before.surface.makeImageSnapshot(), cur.surface.makeImageSnapshot()
-        transition(c, sc.transition, a, b, p, cur.L, cur.color('accent'))
+        style = dict(self.brand.transitions.get(sc.transition, {}), **sc.style)
+        edge = cur.color(style.pop('color', 'accent'))
+        transition(c, sc.transition, a, b, p, cur.L, edge, **style)
         # the earlier caption leaves in the first half, so two captions are never printed over each other
         if prev.caption_alpha(prev.frames / self.timeline.fps - 1 / self.timeline.fps) > 0:
             before.draw_captions(c, max(0.0, 1 - 2 * p))

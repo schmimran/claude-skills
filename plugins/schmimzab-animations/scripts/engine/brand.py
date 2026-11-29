@@ -5,6 +5,7 @@ import os
 import skia
 
 from .draw import EngineError, contrast, rgb
+from .timeline import STYLE_KEYS, TRANSITIONS, TimelineError, transition_style
 
 # Neutral stand-ins for any role the workspace does not set. Using one is reported as a warning.
 DEFAULT_ROLES = {
@@ -29,8 +30,21 @@ class Brand:
                 raise EngineError(f'no look named {look!r}; the workspace has: {", ".join(looks) or "none"}')
             # a named look replaces colours and fonts whole, so two looks never blend
             data = dict(data, palette=looks[look].get('palette') or {}, fonts=looks[look].get('fonts') or {},
-                        roles=looks[look].get('roles') or {}, world_palette=looks[look].get('world_palette') or {})
+                        roles=looks[look].get('roles') or {}, world_palette=looks[look].get('world_palette') or {},
+                        transitions=looks[look].get('transitions', data.get('transitions')))
         self.data = data
+        # how this brand's transitions look: {"wipe": {"angle": 30, "color": "accent", "band": 240}}
+        self.transitions = {}
+        given = data.get('transitions') or {}
+        if not isinstance(given, dict) or set(given) - set(TRANSITIONS[1:]):
+            raise EngineError('brand.json "transitions" is an object keyed by slide, wipe, iris or dissolve')
+        for kind, value in given.items():
+            if not isinstance(value, dict) or set(value) - set(STYLE_KEYS):
+                raise EngineError(f'brand.json transitions "{kind}" takes {", ".join(STYLE_KEYS)}')
+            try:
+                self.transitions[kind] = transition_style(value, kind, f'brand.json transitions {kind}')
+            except TimelineError as e:
+                raise EngineError(str(e))
         self.name = data.get('name', '')
         self.lines = data.get('lines') or ([self.name] if self.name else [])
         self.tagline = data.get('tagline', '')

@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.5.2 is merged into `stage` (PR 66). Phases 0-3 built; Phase 3 approved on a real outline. All phases are built (0.9.1) on `feature/schmimzab-motion`, reviewed, with a pull request into `integration`. Next: the owner runs a mock request end to end in a fresh session and workspace, without help, and takes notes to review together. The owner chose the calm music for the test video; no verdict on movement. The owner's brand workspaces live outside the repo (a continuing one, plus numbered fresh ones for rerunning intake). Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.9.1 (all phases) is merged into `integration` (PR 69), not yet into `stage`. The owner ran it end to end in a fresh session, took notes, and settled each one; the plan is under "Second round" below. All nine slices and character bundles are built (0.18.3) on `feature/schmimzab-analysis`, passed `/simplify`, code review and security review (2026-11-29), with one pull request into `integration`. Next: the owner's execution test. The owner's brand workspaces live outside the repo. Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -71,6 +71,37 @@ Python + Skia drawing, numpy/scipy sound synthesis, ffmpeg for encode, concat an
 The goal is the plugin, not the test video; iteration on the Intune video has stopped. Reach a beta or MVP first: the plugin only has to be able to iterate to where a video needs to go. Then come back for targeted quality rounds, followed by a clean video build from scratch.
 
 - The owner is collecting notes for the second round. Known so far: unhappy with the quality of the characters and visuals. Details are deliberately left open; do not guess at them or start on them.
+
+## Second round (owner, 2026-11-28)
+
+Decisions from the owner's notes on the end-to-end run. They replace the "intake and characters from photos" proposals further down where they differ.
+
+1. Never ask length. Ask energy; the outline proposes where it rises, falls and pauses (picture holds, music drops or stops). Speed changes are polish.
+2. A separate character command, also reached from the main one: photos, a picture or a description; 3-4 options; saves character, sheet, notes, voice and consent, keeping old versions. Likeness: more drawing parts.
+3. Brand audio (theme, chimes, stings, effects) at intake, drafts or polish; approved clips copied or cut into the workspace with source and rights recorded; no downloaded music.
+4. Source analysis learns sound, motion and pacing as estimates; the owner confirms each as always, ask each video, or this video only; engine gaps are reported at intake.
+5. Variants are asked at intake, with defaults from config, not a phase; main version first; built before polish ends; one release. Shorter cuts are out of this round.
+6. Transitions adjustable per brand (angle, direction, colour, edge).
+7. Movement first: camera moves, expressions and head, richer gestures. Walking later.
+8. Characters keep wordless babble, distinct and emotional, automatic. A spoken line is optional, for punctuation only, one speaker per brand; the built-in Mac voice is a draft placeholder and release is blocked while it remains.
+9. Level jumps are a brand rule: balance automatically, keep deliberate drops, report, save adjustments.
+
+Assumed unless the owner corrects: the video's energy wins over a brand's usual pace; no per-video choice between spoken words and key points in captions; analysis is confirmed from one table and headless applies only confirmed values; photos and likenesses never enter this repo.
+
+| Slice | Version | Content |
+|---|---|---|
+| [x] 1 | 0.10.0 | Energy, pauses, speed |
+| [x] 2 | 0.11.0 | Brand audio and levels (cut times are owner-given; bar-line finding not built) |
+| [x] 3 | 0.12.0 | Variants at intake |
+| [x] 4 | 0.13.0 | Transitions, camera and colour drain |
+| [x] 5 | 0.14.0 | Babble moods and spoken line (whether mood is audible is unjudged: owner to listen) |
+| [x] 7 | 0.15.0 | Likeness parts, faces, head and gestures (built first; likeness unjudged by the owner) |
+| [x] 6 | 0.16.0 | Character command (never run as a command yet) |
+| [x] 8-9 | 0.17.0 | Sound, motion and pacing analysis with owner confirmation (key and named sections not built) |
+
+- Deferred by the owner until after general availability (2026-11-29): character likeness. 0.18.0 added bundle export and import and a bow tie; one bundle was drawn as a test and not approved. Known limits: generic face, short-crop hair and stubble missing, dark arms vanish on dark tops, think and facepalm poses, head turn barely shows; a second character was not drawn.
+- 0.10.1: after the first samples dragged, energy also drives tempo (96/120/128), level and babble; a throwaway prototype of the owner's reference pacing was judged "definitely better". The proof is an execution test after the build.
+- 0.10.0: existing timelines render bit-identically; scene files move with energy only where they leave `seconds` off and space arrivals by `s.gap`.
 
 ## Slices
 
@@ -146,10 +177,10 @@ The goal is the plugin, not the test video; iteration on the Intune video has st
 - [ ] Not built: sizes above 1080p, three sound options as one command
 
 ### Left before an MVP can be called tested
-- [ ] One end-to-end run of the command, installed or with `--plugin-dir`, from a fresh workspace
-- [ ] Owner's verdict on movement
+- [x] One end-to-end run of the command with `--plugin-dir`, from a fresh workspace (owner, 2026-11-28): reasonably good up to polish; the problems are the second-round notes
+- [x] Owner's verdict on movement: the engine needs camera moves, expressions and richer gestures (second round)
 - [x] `/simplify`, code review (ten findings, all fixed in 0.9.1) and security review (no findings) before the pull request, 2026-11-28
-- [ ] Optional hardening noted by the security review, below its reporting bar: quote or file-pass URLs and summaries the agents put in shell commands; run the command's setup snippet with `python3 -I`
+- [ ] Optional hardening noted by the security review, below its reporting bar: quote or file-pass URLs and summaries the agents put in shell commands; run the command's setup snippet with `python3 -I` (done in 0.16.0)
 
 ### After the current build: video intake and characters from photos
 Deferred by the owner (2026-11-28) until the slices above are finished. Proposals only; plan with the owner first.

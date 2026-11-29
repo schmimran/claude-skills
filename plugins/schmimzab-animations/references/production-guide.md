@@ -2,7 +2,7 @@
 
 From an approved sketch to released films. The tools are `animate.py` (formats, movement, rendering and sound are in [motion-guide.md](motion-guide.md)) and `produce.py`, both run with the drawing environment's Python. Everything is versioned: no run overwrites an earlier output.
 
-**Quality limit of this version.** Characters come from a fixed set of settings and the movement set is small (gestures, blinks, talking, things arriving, transitions; no walking or camera moves). Say so when presenting; do not promise art the engine cannot draw.
+**Quality limit of this version.** Characters come from a fixed set of settings and the movement set is small (gestures, blinks, talking, things arriving, camera moves, transitions; no walking). Say so when presenting; do not promise art the engine cannot draw.
 
 **Nobody making the video can watch or hear it.** Picture is judged from stills and sound from measurements. Say it every time.
 
@@ -11,7 +11,7 @@ From an approved sketch to released films. The tools are `animate.py` (formats, 
 Entry: the sketch is approved.
 
 1. `animate.py init <workspace> <video> --sketch <approved version> --energy <the outline's: low, mid or high>` creates `source/`.
-2. **Direct the movement** in `source/scenes.py` and `source/timeline.json`: who talks when, what arrives when, gestures, transitions, and the outline's energy changes and pauses, per the motion guide. Keep captions word for word.
+2. **Direct the movement** in `source/scenes.py` and `source/timeline.json`: who talks when, what arrives when, gestures, camera moves, transitions, and the outline's energy changes and pauses, per the motion guide. Keep captions word for word.
 3. A look decision (a character, an outfit, a palette) is shown as labelled options first:
    - `produce.py options <workspace> <character> --file options.json`, where the file is a list like `[{"label": "A  glasses", "settings": {"glasses": true}}, ...]` (2 to 6). Write it in the video folder. When one is chosen, copy its settings into `character.json`.
    - Palettes and looks: `storyboard.py render ... --look <name>` for each.

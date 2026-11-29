@@ -8,6 +8,11 @@ Standard library only, so anything can read it without the drawing packages.
                  "caption": {"in": 0.5, "out": 5},
                  "speech": [{"who": "host", "at": 1, "seconds": 2}]}]}
 
+A transition may carry its own "angle", "color", "band" and "reverse" over the brand's. A scene's
+"camera" is a list of moves, timed like the scene's own movement:
+{"at": 0, "seconds": 3, "zoom": 1.3, "x": 0.6, "y": 0.5} eases to that view, and {"at": 2, "seconds": 1,
+"shake": 8} shakes.
+
 Optional, all of them: a top-level "energy" ("low", "mid" or "high") that a scene's own "energy"
 overrides; "pause": {"at": 3, "seconds": 1, "music": "drop"}, where the picture holds and the music
 drops, stops or keeps going; and "rate", how fast the scene's own movement plays (2 is twice as fast).
@@ -33,6 +38,7 @@ PACE = {'low': dict(transition=0.5, settle=1.3, gap=1.6, motion=0.7, syllable=1.
         'mid': dict(transition=0.35, settle=1.0, gap=1.0, motion=1.0, syllable=1.0, tempo=120, level_db=-2.0),
         'high': dict(transition=0.2, settle=0.75, gap=0.7, motion=1.4, syllable=0.9, tempo=128, level_db=0.0)}
 PAUSE_MUSIC = ('drop', 'stop', 'keep')
+STYLE_KEYS = ('angle', 'color', 'band', 'reverse')
 MIN_CAPTION_SECONDS = 3.0
 CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
 MAX_WORDS_PER_SECOND = 3.0
@@ -44,7 +50,9 @@ class TimelineError(ValueError):
 
 class Scene:
     def __init__(self, beat, seconds, start_frame, frames, fps, kind, trans_frames, cap_in, cap_out, speech=(),
-                 energy=None, own_energy=None, pause=None, rate=1.0):
+                 energy=None, own_energy=None, pause=None, rate=1.0, style=None, camera=()):
+        self.style = style or {}            # this transition's own settings, over the brand's
+        self.camera = list(camera)          # moves, in order of "at", in the scene's movement time
         self.energy = energy                # the scene's, else the video's, else None
         self.own_energy = own_energy
         self.pause = pause                  # (at, seconds, music) or None
@@ -65,6 +73,24 @@ class Scene:
         for who, at, length in self.speech:
             self.syllables.setdefault(who, []).extend(
                 S.syllables(beat, who, at, length, PACE[energy or 'mid']['syllable']))
+
+    def view(self, t):
+        """The camera at t seconds into the scene's movement: (zoom, x, y, shake). x and y are the point
+        looked at, as fractions of the frame."""
+        zoom, x, y, shake = 1.0, 0.5, 0.5, 0.0
+        for m in self.camera:
+            if t < m['at']:
+                continue
+            p = min(1.0, (t - m['at']) / m['seconds'])
+            if 'shake' in m:
+                if p < 1:
+                    shake = max(shake, m['shake'] * min(1.0, p / 0.2, (1 - p) / 0.2))
+                continue
+            e = p * p * (3 - 2 * p)
+            zoom += (m.get('zoom', zoom) - zoom) * e
+            x += (m.get('x', x) - x) * e
+            y += (m.get('y', y) - y) * e
+        return zoom, x, y, shake
 
     @property
     def pace(self):
@@ -107,6 +133,10 @@ class Scene:
             extra['pause'] = list(self.pause[:2])
         if self.rate != 1:
             extra['rate'] = self.rate
+        if self.style:
+            extra['style'] = self.style
+        if self.camera:
+            extra['camera'] = self.camera
         return key + [extra] if extra else key
 
 
@@ -131,7 +161,7 @@ class Timeline:
                 raise TimelineError(f'scene {i + 1} needs a whole number "beat"')
             beat = e['beat']
             where = f'beat {beat}'
-            _known(e, ('beat', 'seconds', 'transition', 'caption', 'speech', 'energy', 'pause', 'rate'), where)
+            _known(e, ('beat', 'seconds', 'transition', 'caption', 'speech', 'energy', 'pause', 'rate', 'camera'), where)
             if beat in seen:
                 raise TimelineError(f'{where} appears twice')
             seen.add(beat)
@@ -158,7 +188,9 @@ class Timeline:
             pause = self._pause(e.get('pause'), seconds, speech, where)
             rate = _number(e.get('rate', 1), f'{where} "rate"', 0.25, 4)
             self.scenes.append(Scene(beat, seconds, start, frames, fps, kind, trans_frames, cap_in, cap_out, speech,
-                                     energy, own, pause, rate))
+                                     energy, own, pause, rate,
+                                     transition_style(e.get('transition'), kind, f'{where} transition'),
+                                     self._camera(e.get('camera'), where)))
         self.frames = frame
         self.seconds = frame / fps
 
@@ -168,7 +200,7 @@ class Timeline:
             return ('cut', 0.0) if index == 0 else (DEFAULT_TRANSITION[0], usual)
         if not isinstance(value, dict):
             raise TimelineError(f'{where} "transition" must be an object')
-        _known(value, ('type', 'seconds'), f'{where} transition')
+        _known(value, ('type', 'seconds') + STYLE_KEYS, f'{where} transition')
         kind = value.get('type')
         if kind not in TRANSITIONS:
             raise TimelineError(f'{where}: transition type must be one of: {", ".join(TRANSITIONS)}')
@@ -201,6 +233,28 @@ class Timeline:
                 raise TimelineError(f'{where}: {who} has two speech entries at once')
             busy[who] = at + seconds
         return out
+
+    @staticmethod
+    def _camera(value, where):
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise TimelineError(f'{where} "camera" must be a list of moves')
+        out = []
+        for m in value:
+            if not isinstance(m, dict):
+                raise TimelineError(f'{where}: each camera move must be an object')
+            _known(m, ('at', 'seconds', 'zoom', 'x', 'y', 'shake'), f'{where} camera')
+            move = dict(at=_number(m.get('at'), f'{where} camera "at"', 0, 600),
+                        seconds=_number(m.get('seconds'), f'{where} camera "seconds"', 0.05, 600))
+            aimed = [k for k in ('zoom', 'x', 'y') if k in m]
+            if bool(aimed) == ('shake' in m):
+                raise TimelineError(f'{where}: a camera move sets "zoom", "x" or "y", or else "shake"')
+            for key, lo, hi in (('zoom', 1, 3), ('x', 0, 1), ('y', 0, 1), ('shake', 0, 40)):
+                if key in m:
+                    move[key] = _number(m[key], f'{where} camera "{key}"', lo, hi)
+            out.append(move)
+        return sorted(out, key=lambda m: m['at'])
 
     @staticmethod
     def _pause(value, length, speech, where):
@@ -281,6 +335,26 @@ def retime(data, scale=None, add=None):
                 e['rate'] = rate
         if e['beat'] in (add or {}):
             e['seconds'] = round(e['seconds'] + add[e['beat']], 3)
+
+
+def transition_style(value, kind, where):
+    """The settings a transition may set for itself (also used for the brand's own), checked."""
+    if not value or kind == 'cut':
+        return {}
+    out = {}
+    if 'angle' in value:
+        out['angle'] = _number(value['angle'], f'{where} "angle"', -70, 70)
+    if 'band' in value:
+        out['band'] = _number(value['band'], f'{where} "band"', 0, 800)
+    if 'color' in value:
+        if not isinstance(value['color'], str):
+            raise TimelineError(f'{where} "color" must be a colour name or #RRGGBB')
+        out['color'] = value['color']
+    if 'reverse' in value:
+        if not isinstance(value['reverse'], bool):
+            raise TimelineError(f'{where} "reverse" must be true or false')
+        out['reverse'] = value['reverse']
+    return out
 
 
 def _energy(value, where):

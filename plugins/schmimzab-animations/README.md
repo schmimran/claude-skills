@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.12.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
+**Status: in development (0.13.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
 
 ---
 
@@ -223,6 +223,6 @@ The second needs ffmpeg, the third the drawing environment, the fourth both (its
 
 ## Limits
 
-- Characters come from a fixed set of settings; there is no walking or camera movement, and nothing larger than 1080p.
+- Characters come from a fixed set of settings; there is no walking, and nothing larger than 1080p.
 - Documents the available tools cannot read (some office formats) are reported as unread; supply them as PDF or text.
 - The maker of these videos cannot hear audio or watch playback. Picture is checked from pulled frames and sound by measurement, and every delivery says so.

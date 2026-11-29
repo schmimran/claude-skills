@@ -38,6 +38,7 @@ It needs the drawing environment (see [engine-guide.md](engine-guide.md), which 
 | `energy` | `low`, `mid` or `high`, for the video or for one scene (the scene's wins). Unset behaves as `mid`. |
 | `pause` | `at` and `seconds` within the scene, and `music`: `drop` (default), `stop` or `keep`. The picture holds still; the scene's `seconds` includes it. Speech may not overlap it. |
 | `rate` | How fast the scene's own movement plays, 0.25 to 4. `retime --scale` sets it. |
+| `camera` | A list of camera moves for the scene; see "Camera, transitions and colour" |
 | `scenes` | Played in this order, end to end. The film's length is the sum of `seconds`. |
 | `beat` | The beat number in `scenes.py` |
 | `transition` | `cut`, `dissolve`, `slide`, `wipe` or `iris`, happening in the scene's first moments over the one before. The first scene can only cut; later ones dissolve unless set. A transition without `seconds` takes 0.5 s at low energy, 0.35 s at mid, 0.2 s at high. |
@@ -72,6 +73,27 @@ s.character('host', 400, s.L.ground, arms=s.gesture('down', 'point', 0.8))
 ```
 
 Give a viewer time: labels arrive one or two at a time and the last one lands well before the scene ends. Space them by `s.gap` (1.6 s at low energy, 1.0 s at mid, 0.7 s at high), as in `s.appear(0.5 + 2 * s.gap, x, y)`. Leave `seconds` off `appear`, `move`, `progress` and `gesture` so they settle faster or slower with the energy; energy also sets how big breathing, head tilt and the arrival overshoot are.
+
+## Camera, transitions and colour
+
+**Camera** moves go in the timeline, timed like the scene's own movement:
+
+```json
+"camera": [{"at": 0, "seconds": 3, "zoom": 1.35, "x": 0.65, "y": 0.55},
+           {"at": 2.2, "seconds": 0.8, "shake": 9}]
+```
+
+`zoom` (1 to 3) and the point looked at, `x` and `y` (fractions of the frame), ease from wherever the camera is; a move of almost no length (0.05) is a cut to that view. `shake` rattles for the move's length. The view never shows past the frame, captions stay put, and a close view is allowed to crop people and props (cropped text is still reported). Use cameras for pressure and punctuation: a slow push-in as things pile up, a pan between speakers, one short shake at the peak. Positions are per frame, so check each format.
+
+**Transitions** can be given a brand's look. In `brand.json` (or inside a named look):
+
+```json
+"transitions": {"wipe": {"angle": 45, "color": "accent", "band": 260}}
+```
+
+`angle` tilts a wipe's edge (-70 to 70 degrees), `band` leads it with a strip of `color` that many pixels wide, `reverse` runs a wipe or slide right to left; `color` also colours an iris rim. The same keys on one timeline `transition` override the brand for that cut.
+
+**Draining colour:** `with s.grey(s.progress(0.1, 0.4)):` greys everything drawn inside, in a film or a still. Draw whoever stays in colour outside the block.
 
 ## Re-rendering part of a film
 

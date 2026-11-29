@@ -245,6 +245,39 @@ with tempfile.TemporaryDirectory() as tmp:
         power = lambda a, b: float((bed[int(a * SND.SR):int(b * SND.SR)] ** 2).mean() ** 0.5)
         check('sound: a high-energy beat is clearly louder than a low one', power(7, 9) > 1.5 * power(2, 4), f'{power(2, 4)} {power(7, 9)}')
 
+    # ---- camera, colour and transition looks
+    def box(s):
+        s.ground('#000000')
+        D.rect(s.c, 440, 440, 200, 200, '#FF0000')
+
+    flat = Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 4})), [dict(n=1, draw=box)])
+    close = Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 4, 'camera': [
+        {'at': 0, 'seconds': 1, 'zoom': 2.0}, {'at': 2, 'seconds': 1, 'shake': 12}]})), [dict(n=1, draw=box)])
+    check('camera: starts wide and eases to a close view',
+          pixel(close.frame(0, 0)[0], 380, 540) == (0, 0, 0) and pixel(close.frame(0, 45)[0], 380, 540) == (255, 0, 0)
+          and pixel(flat.frame(0, 45)[0], 380, 540) == (0, 0, 0))
+    check('camera: shake moves the picture and ends', close.frame(0, 75)[0].tobytes() != close.frame(0, 45)[0].tobytes()
+          and close.frame(0, 100)[0].tobytes() == close.frame(0, 45)[0].tobytes())
+    edge = Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 2, 'camera': [{'at': 0, 'seconds': 0.1, 'zoom': 2, 'x': 0, 'y': 0}]})),
+                [dict(n=1, draw=lambda s: s.ground('#00FF00'))])
+    check('camera: never shows past the frame', pixel(edge.frame(0, 30)[0], 1, 1) == (0, 255, 0) == pixel(edge.frame(0, 30)[0], 1078, 1078))
+    refuses('camera: a move must aim or shake', line({'beat': 1, 'seconds': 3, 'camera': [{'at': 0, 'seconds': 1}]}), 'or else')
+    from engine.stage import Stage as _S
+    g = _S(brand, 'square', 0.0)
+    with g.grey(1.0):
+        D.rect(g.c, 0, 0, 100, 100, '#FF0000')
+    r, gg, bb = pixel(g.surface.makeImageSnapshot(), 50, 50)
+    check('colour: grey drains what is drawn inside', r == gg == bb and 40 < r < 70, f'{r} {gg} {bb}')
+    wiped = lambda **style: Film(brand, 'square', Timeline(line({'beat': 1, 'seconds': 2},
+        {'beat': 2, 'seconds': 2, 'transition': dict(type='wipe', seconds=1, **style)})),
+        [dict(n=1, draw=lambda s: s.ground('#FF0000')), dict(n=2, draw=lambda s: s.ground('#0000FF'))]).frame(1, 14)[0]
+    tilted = wiped(angle=45)
+    check('transition: a tilted wipe reaches further at the top than the bottom',
+          pixel(tilted, 700, 20) == (0, 0, 255) and pixel(tilted, 700, 1060) == (255, 0, 0), f'{pixel(tilted, 700, 20)}')
+    check('transition: reverse runs from the right', pixel(wiped(reverse=True), 1060, 540) == (0, 0, 255))
+    check('transition: a band shows its colour', pixel(wiped(band=300, color='#00FF00'), 560, 540) == (0, 255, 0),
+          str(pixel(wiped(band=300, color='#00FF00'), 560, 540)))
+
     # ---- movement
     from engine import characters as C
     from engine.stage import Stage

@@ -151,6 +151,10 @@ def timeline_changes(before, after):
         if a.pause != b.pause:
             said = lambda p: f'{p[1]:g} s at {p[0]:g} s, music {p[2]}' if p else 'none'
             out.append(f'beat {beat}: pause {said(a.pause)} to {said(b.pause)}')
+        if a.camera != b.camera:
+            out.append(f'beat {beat}: camera changed')
+        if a.style != b.style:
+            out.append(f'beat {beat}: transition look changed')
         if a.rate != b.rate:
             out.append(f'beat {beat}: movement rate {a.rate:g} to {b.rate:g}')
     if before.seconds != after.seconds:

@@ -35,6 +35,7 @@ class Stage:
         self.text_boxes = []            # (box, text) for the overlap check
         self.caption_boxes = []
         self.character_boxes = []
+        self.zoom, self.shift = 1.0, (0.0, 0.0)     # scene point to screen point, while the camera is on
         self.c.clear(D.color(brand.roles['ground']))
 
     def color(self, key):
@@ -44,8 +45,15 @@ class Stage:
         if message not in self.issues:
             self.issues.append(message)
 
-    def check_box(self, box, what):
+    def on_screen(self, box):
+        """Where a box drawn by the scene lands in the frame."""
         x, y, w, h = box
+        return (x * self.zoom + self.shift[0], y * self.zoom + self.shift[1], w * self.zoom, h * self.zoom)
+
+    def check_box(self, box, what, seen=False):
+        x, y, w, h = box if seen else self.on_screen(box)
+        if self.zoom > 1.01 and not seen and not what.startswith(('text', 'label')):
+            return                                  # a close view crops people and props on purpose
         if x < -1 or y < -1 or x + w > self.L.W + 1 or y + h > self.L.H + 1:
             self.issue(f'{what} leaves the frame')
 
@@ -83,7 +91,7 @@ class Stage:
             self.issue(f'text shrunk to {used / size:.0%} to fit: "{s}"')
         box = T.draw(self.c, self.brand, s, x, y, weight, used, self.color(col), align, a, track * used / size)
         self.check_box(box, f'text "{s}"')
-        self.text_boxes.append((box, s))
+        self.text_boxes.append((self.on_screen(box), s))
         return box
 
     def label(self, s, cx, cy, size=34, col='card_ink', bar='card_ground', maxw=None, a=255, edge=None):
@@ -136,7 +144,7 @@ class Stage:
             self.held.append(placed)
         else:
             self._draw_caption(self.c, placed)
-        self.check_box(box, f'caption "{s}"')
+        self.check_box(box, f'caption "{s}"', seen=True)
         self.caption_boxes.append(box)
         return box
 
@@ -181,7 +189,46 @@ class Stage:
         C.draw(self.c, C.load(self.brand.workspace, name), x, y, k, **pose)
         head = (x - 118 * k, y - 585 * k, 236 * k, 255 * k)
         self.check_box(head, f'the head of {name}')
-        self.character_boxes.append((head, name))
+        self.character_boxes.append((self.on_screen(head), name))
+
+    # ------------------------------------------------------------ camera and colour
+    @contextlib.contextmanager
+    def camera(self):
+        """The timeline's camera moves around everything the scene draws; captions are drawn outside it."""
+        zoom, x, y, shake = (1.0, 0.5, 0.5, 0.0) if self.motion is None else self.motion.view(self.t)
+        W, H = self.L.W, self.L.H
+        zoom = max(zoom, 1 + 2.5 * shake / min(W, H))
+        if zoom <= 1.0001:
+            yield
+            return
+        # keep the view inside the drawn frame, so no edge ever shows
+        wobble = (shake * math.sin(self.t * 47), shake * math.cos(self.t * 61))
+        left = min(max(W / 2 - x * W * zoom, W - W * zoom), 0.0) + wobble[0]
+        top = min(max(H / 2 - y * H * zoom, H - H * zoom), 0.0) + wobble[1]
+        self.zoom, self.shift = zoom, (min(0.0, max(W - W * zoom, left)), min(0.0, max(H - H * zoom, top)))
+        self.c.save()
+        self.c.translate(*self.shift)
+        self.c.scale(zoom, zoom)
+        try:
+            yield
+        finally:
+            self.c.restore()
+
+    @contextlib.contextmanager
+    def grey(self, amount=1.0):
+        """Everything drawn inside loses its colour, 0 to 1. Draw what should stay in colour outside it."""
+        amount = max(0.0, min(1.0, float(amount)))
+        if amount == 0:
+            yield
+            return
+        keep = 1 - amount
+        r, g, b = 0.2126 * amount, 0.7152 * amount, 0.0722 * amount
+        matrix = [r + keep, g, b, 0, 0, r, g + keep, b, 0, 0, r, g, b + keep, 0, 0, 0, 0, 0, 1, 0]
+        self.c.saveLayer(None, skia.Paint(ColorFilter=skia.ColorFilters.Matrix(matrix)))
+        try:
+            yield
+        finally:
+            self.c.restore()
 
     # ------------------------------------------------------------ movement
     @property

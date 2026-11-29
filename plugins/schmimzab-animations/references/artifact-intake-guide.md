@@ -82,11 +82,35 @@ Seen in frames (approximate):
 - **Look:** drawing style, outlines, background, palette and its temperature.
 - **Pacing:** roughly how often the picture changes, judged from the spread of stills.
 
-The reader cannot hear. Report that a video has sound and nothing more about it. Music, voices and any audio lead-in are questions for the owner, noted in `open-items.md`.
+The reader cannot hear. What measurement shows about sound and movement comes from the analysis below; beyond that, report that a video has sound and nothing more about it. Which sounds are the brand's (theme, opening or closing chime), and who may use them, are questions for the owner; approved ones are added with `workspace.py add-clip`, cut from the video if the owner wants that.
 
 If `video_frames.py` exits with code 3, ffmpeg is not installed: the video stays logged and is reported as unread.
 
-### A folder
+### How a video sounds and moves
+
+For each video chosen, run (with the drawing Python):
+
+```bash
+<PY> -B <PLUGIN ROOT>/scripts/analyse.py <video> --out <new temporary folder>
+```
+
+Read `analysis.json` and look at every half-second sheet. Without the packages or ffmpeg, say that sound and motion were not analysed.
+
+| Take | From | Sure enough? |
+|---|---|---|
+| Tempo | `sound.tempo` | Only when its note says it agrees; half and double readings happen |
+| Level arc, full stops, sharp jumps | `sound.level_every_2s`, `full_stops` | Times and levels are measured; what they are (music, effect, speech) is not known |
+| Pace: time between picture and caption changes | `picture` | Estimates; captions are found only as dark bars near the bottom |
+| Camera moves | `picture.camera`, confirmed on the sheets | Often missed |
+| Transitions (shape, tilt, colour), how things arrive, gestures, walking, colour changes, opening and end cards | **your own reading of the sheets** | Say "read from frames" |
+
+**Nothing found this way is the brand until the owner says so.** Hold each finding with `workspace.py observe <workspace> <key> --value <JSON> --source "<video, estimate or read from frames>"`. The engine reads `transitions.wipe|slide|iris|dissolve` (`angle`, `color`, `band`, `reverse`) and `sound.opening|closing|clips_over_music_db|speaker` by itself. `energy`, `orientation`, `variants`, `sound`, `music`, `opening_card` and `end_card` become video defaults, which you apply when writing the outline and recording outputs. Anything else takes a plain name such as `motion.arrivals` or `pacing.caption_seconds`, and is applied by following it when writing outlines and scenes.
+
+**Confirm in one table**: finding, what was seen (with a still), your proposed answer, and for each the owner chooses **always**, **ask each video**, **this video only**, or **no**. Record with `workspace.py confirm <workspace> <key> --scope ...`; "this video only" before a video exists stays pending until it does. Headless: apply nothing; leave findings pending and report them.
+
+**Name the gaps at the same time.** Say which confirmed things the engine cannot reproduce: check them against the lists in the engine and motion guides (poses, moods, transitions, camera moves, music styles; tempo follows energy at 96, 120 or 128, so another tempo needs the brand's own theme; no walking).
+
+## A folder
 
 Run `workspace.py inventory <folder> --full`, then choose. Read a representative set, not everything:
 
@@ -96,7 +120,9 @@ Run `workspace.py inventory <folder> --full`, then choose. Read a representative
 | Logos, brand books, tokens, documents | All of them |
 | Reference pictures | Those a character or look is based on |
 | Lessons documents | Distil what applies into `config/learnings.md`; never paste whole |
-| Audio, fonts, source code | Not read. Note what is there; copy a lead-in, chosen music or a font into `config/assets/` only if the owner agrees |
+| A folder holding `character-bundle.json` | Import it with `workspace.py import-character`, as the character guide describes |
+| Audio | Not heard. Note what is there and ask which are the brand's theme, chimes or sign-off sounds, and who may use them. Add each one the owner approves with `workspace.py add-clip` |
+| Fonts, source code | Not read. Note what is there; copy a font into `config/assets/` only if the owner agrees |
 
 Say which files were chosen and why a video's latest cut was judged so when there is no `final/` folder.
 
@@ -113,7 +139,7 @@ One existing video is evidence of what was done once, not a rule. Record what it
 
 | Observed | Recorded in `brand.json` `video_defaults` as |
 |---|---|
-| Orientation, length | `policy: ask-each-run`, with the observed value as `default` |
+| Orientation | `policy: ask-each-run`, with the observed value as `default` |
 | Opening card, end card | `policy: ask-each-run`, with a short description as `default` |
 | Sound present | `sound`: `policy: ask-each-run`, `default: true` |
 

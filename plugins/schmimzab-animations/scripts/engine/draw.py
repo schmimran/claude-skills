@@ -65,6 +65,12 @@ def seg(t, a, b):
     return clamp((t - a) / (b - a)) if b > a else (1.0 if t >= b else 0.0)
 
 
+def smooth(p):
+    """Smooth start and stop, 0 to 1."""
+    p = clamp(p)
+    return p * p * (3 - 2 * p)
+
+
 def lerp(a, b, p):
     return a + (b - a) * p
 

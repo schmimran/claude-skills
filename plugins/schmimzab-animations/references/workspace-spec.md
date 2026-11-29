@@ -20,7 +20,8 @@ A **workspace** is one folder holding everything the pipeline knows about one br
       topics/<slug>.md    research for a specific topic, with sources
     assets/
       logos/  fonts/  audio/  reference/
-    characters/<name>/    character sheet, reference stills, rig code
+    characters/<name>/    character.json (settings, including voice_pitch), versions/, notes.md, consent.json,
+                          sheet-v<N>.png, voice-v<N>.m4a
     sources/              sources.json, the log of what the owner supplied (below); the files are not kept
   videos/
     <YYYY-MM-DD>-<slug>/
@@ -29,6 +30,14 @@ A **workspace** is one folder holding everything the pipeline knows about one br
       outline.md          structure, themes, beat table, open questions
       storyboard/  animatic/  source/  audio/  renders/  final/  variants/
 ```
+
+From Phase 4, `source/` holds `scenes.py`, `timeline.json` and optionally `sound.json`, and each `renders/draft-v<N>/` holds the films, `segments/`, copies of the scenes and timeline, `report.json`, and any `music-options-v<M>/`, `sound-v<M>/` and `review-v<M>/` folders. `source/history/` keeps earlier timelines; `animatic/stills-v<N>/`, `audio/music-options-v<N>/`, `final/release-v<N>/` and `variants/set-v<N>/` hold the other outputs. Formats are in [motion-guide.md](motion-guide.md) and [production-guide.md](production-guide.md).
+
+`assets/audio/` holds approved brand clips as `<id>.wav` with `clips.json` (id, role, seconds, hash, source, cut, rights, date added), written only by `workspace.py add-clip`; see the motion guide. `brand.json` `sound` holds the standing rules: `opening`, `closing`, `clips_over_music_db`, and `speaker` (the placeholder voice for a spoken line).
+
+`brand.json` `transitions` holds the brand's transition look (see the motion guide); set it only from what the owner supplied or confirmed.
+
+`brand.json` `observed` holds findings awaiting the owner (written by `workspace.py observe`); `confirm` moves each to the setting it names, to `learned` (`{value, policy, source, confirmed}`), to a video's overrides, or drops it. `learned` entries with `permanent` are followed without asking.
 
 ## The unfilled marker
 
@@ -64,7 +73,7 @@ Each entry is `{"value": <any>, "policy": "permanent" | "ask-each-run", "default
 - `permanent`: use `value` without asking.
 - `ask-each-run`: ask on every interactive run; `default` (when present) is what a headless run uses.
 
-The scaffold starts every entry as `{"value": null, "policy": "ask-each-run"}`. Entries: `orientation`, `length_seconds`, `sound`, `music`, `opening_card`, `end_card`. Add entries as new recurring decisions appear.
+The scaffold starts every entry as `{"value": null, "policy": "ask-each-run"}`. Entries: `orientation` (the main shape), `variants` (the usual extra versions, as `set-outputs` specs; always asked), `energy` (`low`, `mid` or `high`), `sound`, `music`, `opening_card`, `end_card`. Add entries as new recurring decisions appear. Length is not one: it follows from the content, so a `length_seconds` entry in an older workspace is not asked or applied unless the owner states a limit.
 
 A **one-off** override is not written to `brand.json`. It goes in the video's `state.json` under `overrides`. An answer that contradicts nothing recorded (an `ask-each-run` decision, an accepted default) is not an override: it goes in `brief.md` under "Decided for this video".
 
@@ -83,16 +92,17 @@ A **one-off** override is not written to `brand.json`. It goes in the video's `s
     "3-sketch-storyboard": {"status": "pending"},
     "4-animation-storyboard": {"status": "pending"},
     "5-first-draft": {"status": "pending"},
-    "6-polish": {"status": "pending"},
-    "7-variants": {"status": "pending"}
+    "6-polish": {"status": "pending"}
   },
+  "main": {"format": "landscape", "look": null},
+  "variants": [{"id": "portrait", "format": "portrait", "look": null, "height": null, "silent": false}],
   "overrides": []
 }
 ```
 
 Phase `status` is one of `pending`, `in-progress`, `awaiting-approval`, `approved`, `skipped`. Change it with `workspace.py set-phase`, not by hand.
 
-An override entry is `{"decision": "orientation", "value": "portrait", "config_value": "landscape", "date": "2026-01-31"}`.
+An override entry is `{"field": "orientation", "value": "portrait", "scope": "one-off", "date": "2026-01-31", "reason": "asked for this video"}`.
 
 ## `sources/sources.json`
 
@@ -134,6 +144,12 @@ The log of everything the owner handed over. Written only by `workspace.py add-s
 | `inventory <dir> [--full]` | Lists what a folder holds, by kind, with a proposed destination for each; `--full` names every file | nothing |
 | `add-source <dir> <path-or-url>` | Logs an artifact by path or link; copies nothing. A repeat is reported as a duplicate | `sources.json` |
 | `source-read <dir> <id> "<note>"` | Marks a logged source as read | `sources.json` |
+| `set-outputs <dir> <video> --main SHAPE[:look] [--variant SPEC]...` | Records what the video is delivered as | `state.json` |
+| `add-clip <dir> <file> --id N --role R --rights T [--from S] [--to S]` | Copies or cuts an audio clip | `assets/audio/` |
+| `save-character <dir> <name> --file F [--note T] [--real-person --consent T]` | Saves character settings, keeping the earlier version | `characters/<name>/` |
+| `export-character <dir> <name> <folder>`, `import-character <dir> <folder>` | A character bundle out or in; never replaces | new files only |
+| `observe <dir> <key> --value JSON --source T` | Holds a finding | `brand.json` |
+| `confirm <dir> <key> --scope always\|ask\|video\|no [--video V] [--value JSON]` | Records the owner's answer | `brand.json` or `state.json` |
 
 `scripts/video_frames.py` reads videos: `probe <file>` reports length, size, orientation, frame rate and whether there is sound; `frames <file> --out <empty dir> [--count N]` pulls evenly spaced stills and a contact sheet; `still <file> --at S --out <new .png> [--crop X,Y,W,H]` pulls one full-resolution still or a crop of it. It needs `ffmpeg` and `ffprobe`, and exits with code 3 when they are missing.
 

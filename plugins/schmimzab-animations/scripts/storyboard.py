@@ -92,16 +92,24 @@ def sheet(images, labels, fmt, out):
     surface.makeImageSnapshot().save(out, skia.kPNG)
 
 
-def render(workspace, video, scene_file=None, formats=('landscape', 'portrait'), look=None):
+def video_dir(workspace, video):
     ws = require_workspace(workspace)
     if not VIDEO_DIR_RE.match(video):
         raise EngineError('video must be a folder name under videos/')
     vdir = os.path.join(ws, 'videos', video)
     if not os.path.isdir(vdir):
         raise EngineError(f'no video folder videos/{video}')
-    unknown = [f for f in formats if f not in FORMATS]
-    if unknown or not formats:
-        raise EngineError(f'formats must be from: {", ".join(FORMATS)}')
+    return ws, vdir
+
+
+def check_formats(formats):
+    if not formats or any(f not in FORMATS for f in formats) or len(set(formats)) != len(formats):
+        raise EngineError(f'formats must be from: {", ".join(FORMATS)}, each named once')
+
+
+def render(workspace, video, scene_file=None, formats=('landscape', 'portrait'), look=None):
+    ws, vdir = video_dir(workspace, video)
+    check_formats(formats)
     scene = os.path.realpath(os.path.join(vdir, scene_file or os.path.join('storyboard', 'sketch.py')))
     if not scene.startswith(os.path.realpath(vdir) + os.sep):
         raise EngineError('the scene file must be inside the video folder')

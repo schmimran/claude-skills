@@ -15,10 +15,12 @@ The two to four things the viewer should take away.
 
 ## Beats
 
-| # | Time | Beat | Caption (about eight words) | What we see |
-|---|---|---|---|---|
+| # | Time | Beat | Caption (about eight words) | What we see | Energy | Pause |
+|---|---|---|---|---|---|---|
 
-Target length:
+Energy of the video (calm, upbeat or punchy):
+
+Length (what the beats add up to):
 
 ## Open questions
 

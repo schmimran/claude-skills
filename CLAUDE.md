@@ -222,7 +222,8 @@ plugins/
       produce.py                  # stills | options | sheet | review | retime | release | variant (Skia + ffmpeg)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
       engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound, audio and line (numpy/scipy; line uses the Mac `say` for a placeholder voice) — brand data comes from the workspace
-      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs | save-character — never overwrites; status and inventory never write (stdlib)
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs | save-character | observe | confirm — never overwrites; status and inventory never write (stdlib)
+      analyse.py                  # sound and motion estimates from an existing video + half-second sheets (numpy/scipy + ffmpeg)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
       check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
@@ -231,6 +232,7 @@ plugins/
       check_produce.py            # Light tests for produce.py; skips without the drawing packages or ffmpeg
       check_motion.py             # Tests the timeline, film frames, sound and animate.py; render tests skip without skia-python or ffmpeg
       check_audio.py              # Tests adding brand clips, theme beds, placement and levels; skips without numpy/scipy or ffmpeg
+      check_analyse.py            # Tests video analysis on a made-up clip, and observe/confirm; skips without numpy/scipy or ffmpeg
     README.md                     # Plugin-specific documentation
 ```
 
@@ -431,6 +433,10 @@ python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 
 ```bash
 ~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_audio.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_analyse.py
 ```
 
 Exception: `dead-air` ships Python scripts with fixture tests. Run them after any change to its `scripts/` or `tests/fixtures/`:

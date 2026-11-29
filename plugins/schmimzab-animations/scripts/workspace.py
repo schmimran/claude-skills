@@ -11,6 +11,8 @@
                           [--from S] [--to S]              copy or cut an approved audio clip into the brand (needs ffmpeg)
     workspace.py set-outputs <dir> <video-dir-name> --main SHAPE[:look] [--variant "format=portrait,silent"]...
     workspace.py save-character <dir> <name> --file settings.json [--note TEXT] [--real-person --consent TEXT]
+    workspace.py observe <dir> <key> --value JSON --source TEXT        hold a finding until the owner answers
+    workspace.py confirm <dir> <key> --scope always|ask|video|no [--video V] [--value JSON]
     workspace.py inventory <dir> [--full]                  list a folder's material by kind (--full: every file)
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
@@ -278,7 +280,12 @@ def status(path):
     for d in ('assets/logos', 'assets/fonts', 'assets/audio', 'assets/reference', 'characters', 'grounding/topics'):
         p = os.path.join(cfg, d)
         assets[d] = len(entries(p)) if os.path.isdir(p) else 0
-    out['config'] = dict(present=present, missing=missing, unfilled=unfilled, brand_json_gaps=brand_gaps, counts=assets)
+    try:
+        pending = sorted(read_json(bp).get('observed') or {})
+    except (ValueError, OSError, AttributeError, TypeError):
+        pending = []
+    out['config'] = dict(present=present, missing=missing, unfilled=unfilled, brand_json_gaps=brand_gaps, counts=assets,
+                         awaiting_confirmation=pending)
     try:
         out['sources'] = [dict(id=e.get('id'), kind=e.get('kind'), mode=e.get('mode'), origin=e.get('origin'),
                                exists=None if e.get('mode') == 'url' else os.path.exists(e.get('origin') or ''),
@@ -595,6 +602,95 @@ def save_character(path, name, file, note=None, consent=None, real_person=False)
                 earlier_version=kept and os.path.relpath(kept, ws), real_person=os.path.isfile(agreed))
 
 
+LEARNED_DEFAULTS = ('energy', 'orientation', 'variants', 'opening_card', 'end_card')
+LEARNED_SOUND = ('opening', 'closing', 'clips_over_music_db', 'speaker')
+TRANSITION_KINDS = ('slide', 'wipe', 'iris', 'dissolve')
+SCOPES = ('always', 'ask', 'video', 'no')
+
+
+def learned_key(key):
+    if not re.match(r'^[a-z0-9_]+(\.[a-z0-9_-]+)*$', key):
+        raise Refuse('a finding is named in lowercase words joined by dots, e.g. transitions.wipe or motion.arrivals')
+    return key
+
+
+def brand_file(ws):
+    path = os.path.join(ws, 'config', 'brand.json')
+    try:
+        return path, read_json(path)
+    except (ValueError, OSError) as e:
+        raise Refuse(f'config/brand.json is not usable: {e}')
+
+
+def observe(path, key, value, source):
+    """Hold something read from the brand's material until the owner says what it is. Nothing is applied."""
+    ws = require_workspace(path)
+    learned_key(key)
+    try:
+        value = json.loads(value)
+    except ValueError:
+        raise Refuse('--value must be JSON, e.g. 120, "high" or {"angle": 45}')
+    if not source.strip():
+        raise Refuse('--source must say where this was read and how sure it is')
+    bp, brand = brand_file(ws)
+    brand.setdefault('observed', {})[key] = dict(value=value, source=source.strip(), added=today())
+    write_json(bp, brand, new=False)
+    return dict(key=key, pending=sorted(brand['observed']))
+
+
+def confirm(path, key, scope, video=None, value=None):
+    """Record the owner's answer about a pending finding: always the brand, ask each video, this video
+    only, or not at all."""
+    ws = require_workspace(path)
+    learned_key(key)
+    if scope not in SCOPES:
+        raise Refuse(f'--scope must be one of: {", ".join(SCOPES)}')
+    bp, brand = brand_file(ws)
+    pending = (brand.get('observed') or {}).get(key)
+    if pending is None:
+        raise Refuse(f'nothing pending is called {key}')
+    if value is not None:
+        try:
+            pending = dict(pending, value=json.loads(value))       # the owner corrected it
+        except ValueError:
+            raise Refuse('--value must be JSON')
+    v = pending['value']
+    where = 'dropped'
+    if scope == 'video':
+        if not video or not VIDEO_DIR_RE.match(video):
+            raise Refuse('--video names the video this applies to; with none yet, leave the finding pending')
+        sp = os.path.join(ws, 'videos', video, 'state.json')
+        if not os.path.isfile(sp):
+            raise Refuse(f'no state.json for videos/{video}')
+        state = read_json(sp)
+        state.setdefault('overrides', []).append(dict(field=key, value=v, scope='one-off', date=today(),
+                                                      reason=pending['source']))
+        write_json(sp, state, new=False)
+        where = f'videos/{video}/state.json overrides'
+    elif scope in ('always', 'ask'):
+        head, _, rest = key.partition('.')
+        policy = 'permanent' if scope == 'always' else 'ask-each-run'
+        if key in LEARNED_DEFAULTS:
+            entry = dict(value=v if scope == 'always' else None, policy=policy)
+            if scope == 'ask':
+                entry['default'] = v
+            brand.setdefault('video_defaults', {})[key] = entry
+            where = f'brand.json video_defaults.{key}'
+        elif scope == 'always' and head == 'transitions' and rest in TRANSITION_KINDS:
+            brand.setdefault('transitions', {})[rest] = v
+            where = f'brand.json transitions.{rest}'
+        elif scope == 'always' and head == 'sound' and rest in LEARNED_SOUND:
+            brand.setdefault('sound', {})[rest] = v
+            where = f'brand.json sound.{rest}'
+        else:
+            brand.setdefault('learned', {})[key] = dict(value=v, policy=policy, source=pending['source'], confirmed=today())
+            where = f'brand.json learned.{key}'
+    brand.setdefault('provenance', {})[key] = f'{pending["source"]}; owner answered "{scope}" {today()}'
+    del brand['observed'][key]
+    write_json(bp, brand, new=False)
+    return dict(key=key, scope=scope, recorded=where, pending=sorted(brand['observed']))
+
+
 def source_read(path, sid, note):
     ws = require_workspace(path)
     log = load_sources(ws)
@@ -618,6 +714,10 @@ def main(argv=None):
     p.add_argument('--variant', action='append', default=[])
     p = sub.add_parser('save-character'); p.add_argument('dir'); p.add_argument('name'); p.add_argument('--file', required=True)
     p.add_argument('--note'); p.add_argument('--consent'); p.add_argument('--real-person', action='store_true')
+    p = sub.add_parser('observe'); p.add_argument('dir'); p.add_argument('key'); p.add_argument('--value', required=True)
+    p.add_argument('--source', required=True)
+    p = sub.add_parser('confirm'); p.add_argument('dir'); p.add_argument('key'); p.add_argument('--scope', required=True)
+    p.add_argument('--video'); p.add_argument('--value')
     p = sub.add_parser('inventory'); p.add_argument('dir'); p.add_argument('--full', action='store_true')
     p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
     p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
@@ -638,6 +738,10 @@ def main(argv=None):
             out = set_outputs(a.dir, a.video, a.main, a.variant)
         elif a.cmd == 'save-character':
             out = save_character(a.dir, a.name, a.file, a.note, a.consent, a.real_person)
+        elif a.cmd == 'observe':
+            out = observe(a.dir, a.key, a.value, a.source)
+        elif a.cmd == 'confirm':
+            out = confirm(a.dir, a.key, a.scope, a.video, a.value)
         elif a.cmd == 'add-source':
             out = add_source(a.dir, a.source)
         elif a.cmd == 'add-clip':

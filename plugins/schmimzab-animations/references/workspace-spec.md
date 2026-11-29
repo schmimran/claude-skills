@@ -36,6 +36,8 @@ From Phase 4, `source/` holds `scenes.py`, `timeline.json` and optionally `sound
 
 `brand.json` `transitions` holds the brand's transition look (see the motion guide); set it only from what the owner supplied or confirmed.
 
+`brand.json` `observed` holds findings awaiting the owner (written by `workspace.py observe`); `confirm` moves each to the setting it names, to `learned` (`{value, policy, source, confirmed}`), to a video's overrides, or drops it. `learned` entries with `permanent` are followed without asking.
+
 ## The unfilled marker
 
 Every scaffolded markdown file starts with the line `<!-- schmimzab:unfilled -->`. `workspace.py status` lists a file as **unfilled** while that line is present. Remove the line when the file holds real content. Do not remove it from a file that is still a blank template.

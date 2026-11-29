@@ -4,7 +4,7 @@ The working plan for building the plugin across sessions. **Start here.** Tick b
 
 ## Start here (new session)
 
-**State at 2026-11-28:** 0.9.1 (all phases) is merged into `integration` (PR 69), not yet into `stage`. The owner ran it end to end in a fresh session, took notes, and settled each one; the plan is under "Second round" below. Slice 1 (0.10.0) is built on `feature/schmimzab-energy`. The owner's brand workspaces live outside the repo. Drawing environment: `~/.schmimzab/venv`.
+**State at 2026-11-28:** 0.9.1 (all phases) is merged into `integration` (PR 69), not yet into `stage`. The owner ran it end to end in a fresh session, took notes, and settled each one; the plan is under "Second round" below. All nine slices (to 0.17.0) are built on stacked local branches ending at `feature/schmimzab-analysis`; not pushed, not reviewed. Next: reviews and pull request(s), then the owner's execution test. The owner's brand workspaces live outside the repo. Drawing environment: `~/.schmimzab/venv`.
 
 1. Read this file, then `plugins/schmimzab-animations/README.md` and the repo `CLAUDE.md`.
 2. Branch from `integration` and PR back into it; `integration` is promoted to `stage` by its own PR. Follow the global rules: plan first, version bump on every plugin edit, one logical change per commit.
@@ -97,8 +97,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 | [x] 5 | 0.14.0 | Babble moods and spoken line (whether mood is audible is unjudged: owner to listen) |
 | [x] 7 | 0.15.0 | Likeness parts, faces, head and gestures (built first; likeness unjudged by the owner) |
 | [x] 6 | 0.16.0 | Character command (never run as a command yet) |
-| [ ] 8 | 0.17.0 | Sound analysis and confirmation (spike first: tempo, key, sections) |
-| [ ] 9 | 0.18.0 | Motion and pacing analysis |
+| [x] 8-9 | 0.17.0 | Sound, motion and pacing analysis with owner confirmation (key and named sections not built) |
 
 - 0.10.1: after the first samples dragged, energy also drives tempo (96/120/128), level and babble; a throwaway prototype of the owner's reference pacing was judged "definitely better". The proof is an execution test after the build.
 - 0.10.0: existing timelines render bit-identically; scene files move with energy only where they leave `seconds` off and space arrivals by `s.gap`.

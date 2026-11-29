@@ -105,8 +105,10 @@ Then read, in full:
 
 4. **Read them**, launching these in parallel where there are several kinds:
    - each **website** → `schmimzab-researcher`, `MODE: brand`, with the workspace path, the brand name, the link, and `GAPS: brand basics` (name and display lines, web address, handles, colours, fonts, voice, the customer's process);
-   - **documents, images and videos** → one `schmimzab-artifact-reader`, with the workspace path, the brand name, `PLUGIN ROOT: <SZA_ROOT>`, and the list of logged sources (id, kind, and `origin` as the path to read).
+   - **documents, images and videos** → one `schmimzab-artifact-reader`, with the workspace path, the brand name, `PLUGIN ROOT: <SZA_ROOT>`, the drawing Python when it is set up (check as in Phase 3; say that sound and motion go unread without it), and the list of logged sources (id, kind, and `origin` as the path to read).
 
+
+   When findings about sound or movement are pending (`status` lists `awaiting_confirmation`), put them to the owner as the intake guide's one table, record each answer with `workspace.py confirm`, and say what the engine cannot reproduce.
 5. **Check the reports before recording.** A report is a lead. Open the grounding files the agents wrote. For every value that will be drawn on screen (colours, font names, web address, handles), confirm the quoted source supports it; look at a still or re-read a passage yourself where a report is thin. Where artifacts disagree about branding, the earlier videos win and the other set is kept as a named look; for facts, exact text beats pixels. Mention each difference once. Where two sources of the same standing disagree, keep both and list it for the owner.
 
 6. **Record**, following "Where things go" and "What existing videos do and do not establish" in the intake guide:

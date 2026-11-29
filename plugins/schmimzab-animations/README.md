@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue with moods, original or brand music, and at most one spoken line.
 
-**Status: in development (0.16.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
+**Status: in development (0.17.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
 
 ---
 
@@ -139,6 +139,8 @@ When a run contradicts the config, the command does what was asked and then asks
 | `add-source <dir> <path-or-url>` | Logs an artifact you supplied. Copies nothing. |
 | `source-read <dir> <id> "<note>"` | Marks a logged source as read. |
 
+`scripts/analyse.py` estimates how an existing video sounds and moves (tempo, level arc, full stops, picture changes, camera moves, caption timing) and makes half-second sheets; findings are held until you confirm each as always, ask each video, this video only, or no.
+
 `scripts/video_frames.py` reads existing videos:
 
 | Command | Does |
@@ -223,6 +225,10 @@ python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 
 ```bash
 ~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_audio.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_analyse.py
 ```
 
 The second needs ffmpeg, the third the drawing environment, the fourth both (its timeline tests run without either) and the fifth both; each skips what it cannot run.

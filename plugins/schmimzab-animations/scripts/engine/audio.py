@@ -31,13 +31,31 @@ def clips(workspace):
         raise S.SoundError(f'config/assets/audio/clips.json is not usable: {e}')
 
 
+def clip_path(workspace, cid):
+    if os.path.basename(cid) != cid:
+        raise S.SoundError(f'not a clip name: {cid!r}')
+    return os.path.join(workspace, 'config', 'assets', 'audio', f'{cid}.wav')
+
+
+def lay(bus, x, start, gain_db=0.0):
+    """Add the stereo clip x to the bus at `start` seconds, faded out if the film ends first.
+    Returns whether it was cut short."""
+    i = int(round(start * S.SR))
+    if i >= len(bus):
+        raise S.SoundError('starts after the film ends')
+    part = x[:len(bus) - i] * 10 ** (gain_db / 20)
+    cut = len(part) < len(x)
+    if cut:
+        part *= S.envelope(len(part), 0.0, 0.2)[:, None]
+    bus[i:i + len(part)] += part
+    return cut
+
+
 def read(workspace, found, cid):
     """A clip as float stereo, after checking it is the file that was added."""
     if cid not in found:
         raise S.SoundError(f'no audio clip named {cid!r}; the workspace has: {", ".join(found) or "none"}')
-    if os.path.basename(cid) != cid:
-        raise S.SoundError(f'not a clip name: {cid!r}')
-    path = os.path.join(workspace, 'config', 'assets', 'audio', f'{cid}.wav')
+    path = clip_path(workspace, cid)
     try:
         with open(path, 'rb') as fh:
             raw = fh.read()
@@ -46,12 +64,12 @@ def read(workspace, found, cid):
         with wave.open(io.BytesIO(raw)) as w:
             if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (2, 2, S.SR):
                 raise S.SoundError(f'clip {cid!r} is not 16-bit stereo at {S.SR} Hz; add it with workspace.py add-clip')
-            data = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2')
+            data = S.pcm(w)
     except (OSError, EOFError, wave.Error) as e:
         raise S.SoundError(f'cannot read clip {cid!r}: {e}')
-    if len(data) < 2 * S.SR // 20:
+    if len(data) < S.SR // 20:
         raise S.SoundError(f'clip {cid!r} is shorter than 0.05 s')
-    return data.reshape(-1, 2).astype(float) / 32767
+    return data
 
 
 def loud_db(x):
@@ -88,7 +106,7 @@ def bed(timeline, x, wanted=None):
     its energy, without lifting passages the theme itself drops. Returns (stereo bed, changes made)."""
     out = loop(x, len(S.silence(timeline)))
     level = S.energies(timeline, wanted)
-    paced = any(s.energy for s in timeline.scenes)
+    paced = timeline.paced
     spans = [(int(s.start * S.SR), int((s.start + s.end_seconds) * S.SR)) for s in timeline.scenes]
     found = [loud_db(out[a:b]) for a, b in spans]
     heard = [v for v in found if v is not None]
@@ -121,17 +139,13 @@ def place(timeline, workspace, found, placements, music, over_db=3.0):
             raise S.SoundError(f'clip {p["clip"]!r} is placed on beat {p["beat"]}, which the timeline lacks')
         x = read(workspace, found, p['clip'])
         start = scenes[p['beat']].start + p['at']
-        i = int(round(start * S.SR))
-        if i >= len(bus):
-            raise S.SoundError(f'clip {p["clip"]!r} starts after the film ends')
         own = loud_db(x)
         auto = 0.0 if own is None or base is None else max(-18.0, min(18.0, base + over_db - own))
         gain = auto + p['gain_db']
-        part = x[:len(bus) - i] * 10 ** (gain / 20)
-        cut = len(part) < len(x)
-        if cut:
-            part *= S.envelope(len(part), 0.0, 0.2)[:, None]
-        bus[i:i + len(part)] += part
+        try:
+            cut = lay(bus, x, start, gain)
+        except S.SoundError as e:
+            raise S.SoundError(f'clip {p["clip"]!r} {e}')
         report.append(dict(clip=p['clip'], beat=p['beat'], at=p['at'], starts=round(start, 3),
                            seconds=round(len(x) / S.SR, 3), gain_db=round(gain, 1), cut_short=cut))
     return bus, report

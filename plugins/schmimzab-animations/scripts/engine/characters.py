@@ -66,10 +66,15 @@ def merge(spec):
     return out
 
 
-def load(workspace, name):
+def folder(workspace, name):
+    """The character's folder, refusing a name that is a path."""
     if os.path.basename(name) != name or name in ('', '.', '..'):
         raise EngineError(f'not a character name: {name!r}')
-    p = os.path.join(workspace, 'config', 'characters', name, 'character.json')
+    return os.path.join(workspace, 'config', 'characters', name)
+
+
+def load(workspace, name):
+    p = os.path.join(folder(workspace, name), 'character.json')
     try:
         with open(p, encoding='utf-8') as fh:
             spec = json.load(fh)

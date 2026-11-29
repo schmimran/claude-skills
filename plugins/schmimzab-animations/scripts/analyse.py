@@ -119,11 +119,18 @@ def sound(audio):
                 level_every_2s=per2, full_stops=stops, sharp_level_changes=jumps)
 
 
+WINDOW = np.outer(np.hanning(H // 2), np.hanning(W // 2))
+
+
+def spectrum(patch):
+    return np.fft.rfft2((patch - patch.mean()) * WINDOW)
+
+
 def shift(a, b):
-    window = np.outer(np.hanning(a.shape[0]), np.hanning(a.shape[1]))
-    r = np.fft.fft2((a - a.mean()) * window) * np.conj(np.fft.fft2((b - b.mean()) * window))
+    """How far the patch moved between two spectra, and how clearly."""
+    r = a * np.conj(b)
     r /= np.abs(r) + 1e-9
-    c = np.real(np.fft.ifft2(r))
+    c = np.fft.irfft2(r, s=WINDOW.shape)
     at = np.unravel_index(np.argmax(c), c.shape)
     d = [x - n if x > n // 2 else x for x, n in zip(at, c.shape)]
     return np.array([-d[1], -d[0]], float), float(c.max())
@@ -139,11 +146,15 @@ def picture(v):
     lengths = np.diff([0.0] + cuts + [seconds])
     quarters = [(slice(0, H // 2), slice(0, W // 2), (-1, -1)), (slice(0, H // 2), slice(W // 2, W), (1, -1)),
                 (slice(H // 2, H), slice(0, W // 2), (-1, 1)), (slice(H // 2, H), slice(W // 2, W), (1, 1))]
-    kinds = []
-    for i in range(len(v) - 3):
+    kinds, recent = [], []
+    for i in range(len(v)):
+        recent.append([spectrum(v[i][ys, xs]) for ys, xs, _ in quarters])
+        if len(recent) < 4:
+            continue
+        earlier, later = recent.pop(0), recent[-1]
         moved = []
-        for ys, xs, away in quarters:
-            s, strength = shift(v[i][ys, xs], v[i + 3][ys, xs])
+        for q, (_, _, away) in enumerate(quarters):
+            s, strength = shift(earlier[q], later[q])
             if strength > 0.08:
                 moved.append((s, away))
         kind = None
@@ -193,19 +204,17 @@ def analyse(video, out):
     base = [ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', video]
     result = dict(file=video, probe=probe, estimates=True)
     with tempfile.TemporaryDirectory() as tmp:
-        gray = os.path.join(tmp, 'v.gray')
-        run(base + ['-an', '-vf', f'fps={FPS},scale={W}:{H},format=gray', '-f', 'rawvideo', gray])
-        frames = np.fromfile(gray, dtype=np.uint8).reshape(-1, H, W).astype(float)
+        gray, raw = os.path.join(tmp, 'v.gray'), os.path.join(tmp, 'a.f32')
+        outputs = ['-map', '0:v:0', '-vf', f'fps={FPS},scale={W}:{H},format=gray', '-f', 'rawvideo', gray,
+                   '-map', '0:v:0', '-vf', 'fps=2,scale=320:-2,tile=4x6:padding=4:color=yellow', os.path.join(out, 'sheet-%02d.jpg')]
+        if probe['has_audio']:
+            outputs += ['-map', '0:a:0', '-ac', '1', '-ar', str(RATE), '-f', 'f32le', raw]
+        run(base + outputs)                                 # one decode for all three
+        frames = np.fromfile(gray, dtype=np.uint8).reshape(-1, H, W).astype(np.int16)
         if len(frames) < FPS:
             raise VF.Fail('the video is too short to analyse')
         result['picture'] = picture(frames)
-        if probe['has_audio']:
-            raw = os.path.join(tmp, 'a.f32')
-            run(base + ['-vn', '-ac', '1', '-ar', str(RATE), '-f', 'f32le', raw])
-            result['sound'] = sound(np.fromfile(raw, dtype='<f4').astype(float))
-        else:
-            result['sound'] = None
-    run(base + ['-an', '-vf', 'fps=2,scale=320:-2,tile=4x6:padding=4:color=yellow', os.path.join(out, 'sheet-%02d.jpg')])
+        result['sound'] = sound(np.fromfile(raw, dtype='<f4')) if probe['has_audio'] else None
     result['sheets'] = sorted(n for n in os.listdir(out) if n.endswith('.jpg'))
     with open(os.path.join(out, 'analysis.json'), 'x', encoding='utf-8') as fh:
         json.dump(result, fh, indent=2, ensure_ascii=False)

@@ -33,7 +33,7 @@ from engine.brand import Brand                       # noqa: E402
 from engine.draw import EngineError                  # noqa: E402
 from engine import timeline as TL                  # noqa: E402
 from engine.timeline import Timeline, TimelineError  # noqa: E402
-from workspace import sha256_of as sha256            # noqa: E402
+from workspace import HEIGHTS, sha256_of as sha256   # noqa: E402
 
 read_json, write_json, build = A.read_json, A.write_json, A.build
 
@@ -89,8 +89,7 @@ def options(workspace, character, path, look=None):
     ws = SB.require_workspace(workspace)
     brand = Brand.load(ws, look)
     base_path = os.path.join(ws, 'config', 'characters', character, 'character.json')
-    if os.path.basename(character) != character or character in ('', '.', '..'):
-        raise EngineError(f'not a character name: {character!r}')
+    C.folder(ws, character)                                     # refuses a bad name
     base = {}                                                   # a character that does not exist yet
     if os.path.exists(base_path):
         C.load(ws, character)                                   # refuses a bad file
@@ -173,7 +172,7 @@ def timeline_changes(before, after):
             out.append(f'beat {beat}: transition {a.transition} to {b.transition} ({b.transition_seconds:g} s)')
         if (a.caption_in, a.caption_out) != (b.caption_in, b.caption_out) and a.frames == b.frames:
             out.append(f'beat {beat}: caption timing changed')
-        if a.speech != b.speech:
+        if a.speech != b.speech or a.moods != b.moods:
             out.append(f'beat {beat}: speech changed')
         if a.energy != b.energy:
             out.append(f'beat {beat}: energy {a.energy or "unset"} to {b.energy or "unset"}')
@@ -311,7 +310,8 @@ def draft_films(workspace, video, draft, sound):
         names = list(snd['films'])
         problems += [f'{tag}sound: {i}' for i in snd['issues']]
         for c in snd.get('clips', []):
-            path = os.path.join(ws, 'config', 'assets', 'audio', f'{os.path.basename(c["id"])}.wav')
+            from engine import audio                        # needs numpy, which a mixed sound already had
+            path = audio.clip_path(ws, os.path.basename(c['id']))
             if not os.path.isfile(path) or sha256(path) != c['sha256']:
                 problems.append(f'{tag}audio clip {c["id"]} has changed or gone since the sound was mixed')
     for name in A.SOURCE_FILES:
@@ -410,8 +410,8 @@ def variant(workspace, video, number, height):
     ws, vdir = SB.video_dir(workspace, video)
     source = os.path.join(vdir, 'final', f'release-v{number}')
     manifest = read_json(os.path.join(source, 'manifest.json'), f'release {number}')
-    if height not in (360, 480, 540, 720):
-        raise EngineError('--height must be 360, 480, 540 or 720; larger sizes need a render, not a copy')
+    if height not in HEIGHTS:
+        raise EngineError(f'--height must be one of {", ".join(map(str, HEIGHTS))}; larger sizes need a render, not a copy')
 
     def fill(out, n):
         files = []

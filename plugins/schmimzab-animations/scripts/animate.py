@@ -37,7 +37,7 @@ from engine import characters as C                  # noqa: E402
 from engine.brand import Brand                      # noqa: E402
 from engine.draw import EngineError                 # noqa: E402
 from engine.film import Film                        # noqa: E402
-from engine.timeline import (ENERGIES, MAX_WORDS_PER_SECOND, MIN_CAPTION_SECONDS,  # noqa: E402
+from engine.timeline import (ENERGIES, MAX_WORDS_PER_SECOND, MIN_CAPTION_SECONDS, SOUND_KEYS,  # noqa: E402
                              Timeline, TimelineError, dumps)
 
 TIME_RE = re.compile(r'^\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*s?\b')
@@ -61,6 +61,10 @@ def run_ffmpeg(ffmpeg, args, what):
     p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', *args], capture_output=True, text=True)
     if p.returncode:
         raise EngineError(f'ffmpeg could not {what}: {p.stderr[-600:]}')
+
+
+def encode_m4a(ffmpeg, wav, target, what):
+    run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', target], what)
 
 
 def read_json(path, what):
@@ -421,7 +425,7 @@ def brand_sound(ws):
     far placed clips sit over the music."""
     data = read_json(os.path.join(ws, 'config', 'brand.json'), 'config/brand.json')
     rules = data.get('sound') or {}
-    if not isinstance(rules, dict) or set(rules) - {'opening', 'closing', 'clips_over_music_db', 'speaker'}:
+    if not isinstance(rules, dict) or set(rules) - set(SOUND_KEYS):
         raise EngineError('brand.json "sound" takes "opening", "closing", "clips_over_music_db" and "speaker"')
     over = rules.get('clips_over_music_db')
     over = 3.0 if over is None else over
@@ -471,12 +475,11 @@ def add_line(S, ffmpeg, ws, timeline, line, level_db):
         x = spoken.placeholder(ffmpeg, line['text'], brand_sound(ws)['speaker'])
     start = scene.start + line['at']
     bus = S.silence(timeline)
-    i = int(round(start * S.SR))
-    if i >= len(bus):
-        raise EngineError('the spoken line starts after the film ends')
     own = audio.loud_db(x)
-    part = x[:len(bus) - i] * (10 ** ((level_db - own) / 20) if own is not None else 1.0)
-    bus[i:i + len(part)] += part
+    try:
+        audio.lay(bus, x, start, level_db - own if own is not None else 0.0)
+    except S.SoundError as e:
+        raise EngineError(f'the spoken line {e}')
     seconds = len(x) / S.SR
     issues = []
     over = start + seconds - (scene.start + scene.end_seconds)
@@ -525,11 +528,11 @@ def music_options(workspace, video, number):
         def option(name):
             bed, extra, _ = soundtrack(S, ws, timeline, settings, name)
             bed = bed + extra                       # each option is heard with the brand's clips
-            bed = bed * (10 ** (-3 / 20) / max(abs(bed).max(), 1e-9))
+            bed = S.peak_to(bed, -3)
             wav = os.path.join(out, f'music-{name}.wav')
             S.save(wav, bed)
             m4a = os.path.join(out, f'music-{name}.m4a')
-            run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', m4a], f'encode {name}')
+            encode_m4a(ffmpeg, wav, m4a, f'encode {name}')
             os.unlink(wav)
             about = S.STYLES[name]['about'] if name in S.STYLES else 'your own theme'
             return dict(music=name, about=about, file=f'music-{name}.m4a')
@@ -570,7 +573,6 @@ def add_sound(workspace, video, number, music=None):
         # as loud as the beeps are when someone is talking, or a fixed level in a film without them
         level = S.rms(voice, spans) if spans else -18.0
         speech, span, said, line_issues, clips = add_line(S, ffmpeg, ws, timeline, settings['line'], level)
-        bed = bed * S.duck(len(bed), [span])[:, None]
         voice = voice + speech
         spans = sorted(spans + [span])
         brand_audio['clips'] += [c for c in clips if c['id'] not in {u['id'] for u in brand_audio['clips']}]
@@ -581,7 +583,7 @@ def add_sound(workspace, video, number, music=None):
         wav = os.path.join(out, f'mix-{music}.wav')
         S.save(wav, total)
         encoded = os.path.join(out, 'mix.m4a')              # encoded once, copied onto every format
-        run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', encoded], 'encode the mix')
+        encode_m4a(ffmpeg, wav, encoded, 'encode the mix')
         films = []
         for fmt in report['formats']:
             picture = os.path.join(parent, f'{video}-{fmt}.mp4')
@@ -623,14 +625,14 @@ def voice_sample(workspace, character):
               for i, m in enumerate(speech.MOODS)]
     timeline = Timeline(dict(version=1, scenes=scenes))
     voice, _ = S.voices(timeline, pitches)
-    voice = voice * (10 ** (-3 / 20) / max(abs(voice).max(), 1e-9))
+    voice = S.peak_to(voice, -3)
     parent = os.path.join(ws, 'config', 'characters', character)
     n = SB.next_version(parent, 'voice-v', '.m4a')
     out = os.path.join(parent, f'voice-v{n}.m4a')
     with tempfile.TemporaryDirectory() as tmp:
         wav = os.path.join(tmp, 'voice.wav')
         S.save(wav, voice)
-        run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', out], 'encode the voice sample')
+        encode_m4a(ffmpeg, wav, out, 'encode the voice sample')
     return dict(file=os.path.relpath(out, ws), moods=list(speech.MOODS), pitch=pitches[character],
                 warnings=[w for w in alike if character in w])
 

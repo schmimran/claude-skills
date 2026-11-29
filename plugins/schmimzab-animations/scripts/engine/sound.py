@@ -146,7 +146,7 @@ def music(timeline, style, wanted=None):
     random = rng('music', style)
     # a video with an energy takes its tempo and a level that follows each scene; without one, the
     # style's own tempo and an even level, as before
-    paced = any(s.energy for s in timeline.scenes)
+    paced = timeline.paced
     beat = 60.0 / (PACE[timeline.energy]['tempo'] if timeline.energy else st['bpm'])
     level = energies(timeline, wanted)
     # the last chord starts a little before the end so it can ring out
@@ -382,6 +382,17 @@ def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5, extra=None):
     if spans:
         measured['voice_over_music_db'] = round(rms(voice, spans) - rms(bed_part, spans), 2)
     return total, measured
+
+
+def pcm(wave_reader):
+    """The frames of a 16-bit stereo WAV opened with `wave`, as floats."""
+    data = np.frombuffer(wave_reader.readframes(wave_reader.getnframes()), dtype='<i2')
+    return data.reshape(-1, 2).astype(float) / 32767
+
+
+def peak_to(x, level_db):
+    """x scaled so its loudest sample sits at `level_db` dBFS."""
+    return x * (10 ** (level_db / 20) / max(np.abs(x).max(), 1e-9))
 
 
 def save(path, stereo):

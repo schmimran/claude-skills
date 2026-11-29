@@ -20,7 +20,8 @@ A **workspace** is one folder holding everything the pipeline knows about one br
       topics/<slug>.md    research for a specific topic, with sources
     assets/
       logos/  fonts/  audio/  reference/
-    characters/<name>/    character.json (settings, including voice_pitch), reference stills
+    characters/<name>/    character.json (settings, including voice_pitch), versions/, notes.md, consent.json,
+                          sheet-v<N>.png, voice-v<N>.m4a
     sources/              sources.json, the log of what the owner supplied (below); the files are not kept
   videos/
     <YYYY-MM-DD>-<slug>/
@@ -101,7 +102,7 @@ A **one-off** override is not written to `brand.json`. It goes in the video's `s
 
 Phase `status` is one of `pending`, `in-progress`, `awaiting-approval`, `approved`, `skipped`. Change it with `workspace.py set-phase`, not by hand.
 
-An override entry is `{"decision": "orientation", "value": "portrait", "config_value": "landscape", "date": "2026-01-31"}`.
+An override entry is `{"field": "orientation", "value": "portrait", "scope": "one-off", "date": "2026-01-31", "reason": "asked for this video"}`.
 
 ## `sources/sources.json`
 
@@ -143,6 +144,12 @@ The log of everything the owner handed over. Written only by `workspace.py add-s
 | `inventory <dir> [--full]` | Lists what a folder holds, by kind, with a proposed destination for each; `--full` names every file | nothing |
 | `add-source <dir> <path-or-url>` | Logs an artifact by path or link; copies nothing. A repeat is reported as a duplicate | `sources.json` |
 | `source-read <dir> <id> "<note>"` | Marks a logged source as read | `sources.json` |
+| `set-outputs <dir> <video> --main SHAPE[:look] [--variant SPEC]...` | Records what the video is delivered as | `state.json` |
+| `add-clip <dir> <file> --id N --role R --rights T [--from S] [--to S]` | Copies or cuts an audio clip | `assets/audio/` |
+| `save-character <dir> <name> --file F [--note T] [--real-person --consent T]` | Saves character settings, keeping the earlier version | `characters/<name>/` |
+| `export-character <dir> <name> <folder>`, `import-character <dir> <folder>` | A character bundle out or in; never replaces | new files only |
+| `observe <dir> <key> --value JSON --source T` | Holds a finding | `brand.json` |
+| `confirm <dir> <key> --scope always\|ask\|video\|no [--video V] [--value JSON]` | Records the owner's answer | `brand.json` or `state.json` |
 
 `scripts/video_frames.py` reads videos: `probe <file>` reports length, size, orientation, frame rate and whether there is sound; `frames <file> --out <empty dir> [--count N]` pulls evenly spaced stills and a contact sheet; `still <file> --at S --out <new .png> [--crop X,Y,W,H]` pulls one full-resolution still or a crop of it. It needs `ffmpeg` and `ffprobe`, and exits with code 3 when they are missing.
 

@@ -42,13 +42,10 @@ Entry: a draft is approved.
 - Timing: `produce.py retime <workspace> <video> --scale 1.1`, or `--beat 4=1.5` / `--beat 4=-1`. The old timeline is kept in `source/history/`. `--scale` speeds up or slows down the movement in `scenes.py` too; `--beat` only adds or removes time, so run `check` and look.
 - "Faster" or "slower" is a `retime`. "More energy" or "calmer" is the timeline's `energy` (whole video or some beats) and needs a render. A vague request gets up to three options, starting with ones that differ only in sound (`source/sound.json`, then `sound` for each).
 - Confirm the music, and that every stand-in in `config/open-items.md` for this video is replaced or accepted.
-- After the last change: render, sound, review. Then `produce.py release <workspace> <video> --draft N --sound M` copies the films into `final/release-vR/` with a manifest. It refuses when issues are open or `source/` has changed since the draft. Use `--accept-issues` only after the owner has seen the list and said yes; use `--silent` only when the owner wants no sound.
 
-Gate: the owner approves the release candidate. A release is files on disk; the plugin publishes nothing.
+### Variants
 
-## Variants
-
-The versions were chosen with the outline (`state.json` `main` and `variants`). Phases 4 and 5 work on the main version only: `animate.py render` draws it by default. Once the main draft is approved, and before the release:
+The versions were chosen with the outline (`state.json` `main` and `variants`). Phases 4 and 5 work on the main version only: `animate.py render` draws it by default. Once the main draft is approved, which is here:
 
 | Variant | How |
 |---|---|
@@ -59,6 +56,10 @@ The versions were chosen with the outline (`state.json` `main` and `variants`). 
 `produce.py release <workspace> <video> --draft N --sound M --also D:S` includes further drafts. It refuses while a recorded variant is not covered. Show the variants together for approval. A change made after this applies to every version: render them all again.
 
 A variant asked for after a release: record it with `set-outputs`, render what it needs, and make a new release. `produce.py variant <workspace> <video> --release R --height 720` makes extra smaller copies of an existing release. Larger than 1080p is not available.
+
+- Release: after the last change, render, sound and review every draft the release needs. Then `produce.py release <workspace> <video> --draft N --sound M [--also D:S]...` copies the films into `final/release-vR/` with a manifest. It refuses when issues are open, a recorded variant is not covered, or `source/` has changed since a draft. Use `--accept-issues` only after the owner has seen the list and said yes; use `--silent` only when the owner wants no sound.
+
+Gate: the owner approves the release candidate. A release is files on disk; the plugin publishes nothing.
 
 ## Headless
 

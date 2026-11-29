@@ -93,9 +93,9 @@ Questions belong **in the outline**, not before it. Write the outline as if each
 |---|---|---|
 | 1 | What energy: calm, upbeat or punchy? | Upbeat, calmer while explaining |
 | 2 | Who appears? | The established host character |
-| 3 | Which formats? | Landscape for the site, portrait for social |
+| 3 | Main version, and which variants? | Landscape for the site; portrait for social |
 
-Include any Phase 1 flag still open. Ask only what this video needs and the config does not answer: the energy, who appears, which formats, sound or silent, the opening and end card, missing branding. Keep the list short. If the config answers a question, do not ask it.
+Include any Phase 1 flag still open. Ask only what this video needs and the config does not answer: the energy, who appears, sound or silent, the opening and end card, missing branding. Keep the list short. If the config answers a question, do not ask it, with one exception: **always ask the main version and variants**, proposing the brand's usual set. Follow any permanent entry in `brand.json` `learned`.
 
 ## What to leave out of an outline
 

@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue with moods, original or brand music, and at most one spoken line.
 
-**Status: in development (0.18.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
+**Status: in development (0.18.1).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
 
 ---
 
@@ -102,13 +102,13 @@ The config fills in as videos need it. Nothing is asked up front beyond the bran
 | A website | Name, colours and fonts from the live CSS, wording, the customer's process, handles | Exact |
 | Documents (PDF, text) | Stated colours and fonts, taglines, voice, people, process | Exact where the document states it |
 | Logos and images | The mark described; colours read from SVG, or judged by eye from other images | SVG exact, others approximate |
-| Existing videos | Orientation, size, length, whether there is sound; from pulled stills: opening, ending, captions, characters, look | Measurements exact, everything seen approximate |
+| Existing videos | Orientation, size, length; from stills: opening, ending, captions, characters, look; estimates of tempo, levels, pauses, camera and pacing | Measurements exact; everything seen or estimated is held until you confirm it |
 
-Approximate values are recorded as unconfirmed until you confirm them. What an old video shows becomes a default to ask about, never a fixed rule. Your files are read where they are: only a log and the extracted assets (logos, reference stills) go into the workspace, and the originals are never changed. Point it at a whole folder and it reads the latest cut of each video plus any logos and documents. Sound cannot be heard by the plugin, so music and voices in an existing video are left as questions for you.
+Approximate values are recorded as unconfirmed until you confirm them. What an old video shows becomes a default to ask about, never a fixed rule. Your files are read where they are: only a log and the extracted assets (logos, reference stills) go into the workspace, and the originals are never changed. Point it at a whole folder and it reads the latest cut of each video plus any logos and documents. Sound cannot be heard by the plugin: it is measured, and you say what the sounds are and which are the brand's.
 
 ### Decisions and their scope
 
-Recurring decisions (orientation, length, sound, music, opening card, end card) are stored in `brand.json` with a policy:
+Recurring decisions (orientation, variants, energy, sound, music, opening card, end card) are stored in `brand.json` with a policy:
 
 - **permanent**: used without asking.
 - **ask each run**: asked every time, with an optional default for headless runs.
@@ -123,7 +123,8 @@ When a run contradicts the config, the command does what was asked and then asks
 | Agent | Phase | Role |
 |---|---|---|
 | `schmimzab-researcher` | 0b, 1 | `MODE: brand` reads the brand's own site. `MODE: topic` writes a cited brief with claims to soften and flags for the owner. It writes only grounding files; the orchestrator checks its report before recording anything in the config. |
-| `schmimzab-artifact-reader` | 0b | Reads local documents, logos, images and videos, and tags every value exact or approximate. No web access. Writes only grounding files. |
+| `schmimzab-artifact-reader` | 0b | Reads local documents, logos, images and videos, and tags every value exact or approximate. No web access. Writes grounding files and holds sound and motion findings for your answer. |
+| `schmimzab-character-artist` | any | Draws one round of character options. Never saves. |
 
 ## Scripts
 
@@ -138,8 +139,12 @@ When a run contradicts the config, the command does what was asked and then asks
 | `inventory <dir> [--full]` | Lists a folder's material by kind with a proposed destination. Writes nothing. |
 | `add-source <dir> <path-or-url>` | Logs an artifact you supplied. Copies nothing. |
 | `source-read <dir> <id> "<note>"` | Marks a logged source as read. |
+| `set-outputs <dir> <video> --main SHAPE --variant ...` | Records the main version and variants. |
+| `add-clip <dir> <file> --id N --role R --rights "..."` | Copies or cuts an approved audio clip into the brand. |
+| `save-character`, `export-character`, `import-character` | Saves a character (keeping versions), or moves one as a bundle. |
+| `observe`, `confirm` | Holds a finding about the brand, then records your answer: always, ask each video, this video, or no. |
 
-`scripts/analyse.py` estimates how an existing video sounds and moves (tempo, level arc, full stops, picture changes, camera moves, caption timing) and makes half-second sheets; findings are held until you confirm each as always, ask each video, this video only, or no.
+`scripts/analyse.py <video> --out <dir>` (drawing environment and `ffmpeg`) estimates tempo, level arc, full stops, picture changes, camera moves and caption timing, and makes half-second sheets.
 
 `scripts/video_frames.py` reads existing videos:
 
@@ -160,15 +165,14 @@ When a run contradicts the config, the command does what was asked and then asks
 
 Scene files, character settings and colour roles are described in [references/engine-guide.md](references/engine-guide.md).
 
-Brand audio is added with `workspace.py add-clip` (copy or cut, with who may use it recorded) and used as the music or placed on beats; see the motion guide.
-
 `scripts/animate.py` makes the films. It needs the drawing environment and `ffmpeg` 5.1 or later:
 
 | Command | Does |
 |---|---|
 | `init <workspace> <video> [--energy low\|mid\|high]` | Writes `source/scenes.py` and `source/timeline.json` from a sketch version. Never overwrites. |
 | `check <workspace> <video>` | Layout faults and captions that are too short or too fast to read, without rendering. |
-| `render <workspace> <video>` | A new `renders/draft-v<N>/`: one film per format and one file per scene. `--only 4,7 --from 2` redraws some scenes and reuses the rest. |
+| `render <workspace> <video>` | A new `renders/draft-v<N>/` of the main version (`--all` adds the variant shapes). `--only 4,7 --from 2` redraws some scenes and reuses the rest. |
+| `voice <workspace> <character>` | A character's voice in each mood. |
 | `music <workspace> <video> [--draft N]` | The brand's theme clips and each music style, as audio alone. |
 | `sound <workspace> <video> --draft N --music NAME` | Mixes music, voices and effects onto copies of a draft's films, with a measurement report. |
 
@@ -180,6 +184,7 @@ The timeline format is in [references/motion-guide.md](references/motion-guide.m
 |---|---|
 | `stills <workspace> <video>` | Settled stills from the real scene code, in `animatic/`. |
 | `options <workspace> <character> --file f.json` | A labelled sheet of versions of one character. |
+| `sheet <workspace> <character>` | Every mood and pose of one character. |
 | `review <workspace> <video> --draft N [--sound M]` | Stills pulled from the film, checks and changes since the last draft. |
 | `retime <workspace> <video> --scale F / --beat N=S` | New timings; the old timeline is kept. |
 | `release <workspace> <video> --draft N (--sound M \| --silent) [--also D:S]` | Copies films to `final/` with a manifest and makes the recorded variants; refuses open issues. |
@@ -231,7 +236,7 @@ python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 ~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_analyse.py
 ```
 
-The second needs ffmpeg, the third the drawing environment, the fourth both (its timeline tests run without either) and the fifth both; each skips what it cannot run.
+The first needs only Python; the second ffmpeg; the third the drawing packages; the rest the drawing packages and ffmpeg (the timeline tests in the fourth run without either). Each skips what it cannot run.
 
 ## Limits
 

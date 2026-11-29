@@ -5,7 +5,7 @@ import os
 import skia
 
 from .draw import EngineError, contrast, rgb
-from .timeline import STYLE_KEYS, TimelineError, transition_style
+from .timeline import STYLE_KEYS, TRANSITIONS, TimelineError, transition_style
 
 # Neutral stand-ins for any role the workspace does not set. Using one is reported as a warning.
 DEFAULT_ROLES = {
@@ -36,7 +36,7 @@ class Brand:
         # how this brand's transitions look: {"wipe": {"angle": 30, "color": "accent", "band": 240}}
         self.transitions = {}
         given = data.get('transitions') or {}
-        if not isinstance(given, dict) or set(given) - {'slide', 'wipe', 'iris', 'dissolve'}:
+        if not isinstance(given, dict) or set(given) - set(TRANSITIONS[1:]):
             raise EngineError('brand.json "transitions" is an object keyed by slide, wipe, iris or dissolve')
         for kind, value in given.items():
             if not isinstance(value, dict) or set(value) - set(STYLE_KEYS):

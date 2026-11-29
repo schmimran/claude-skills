@@ -32,6 +32,9 @@ import wave
 
 SCHEMA = 1
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from engine.timeline import SOUND_KEYS, TRANSITIONS, TimelineError, transition_style  # noqa: E402  (stdlib)
 TEMPLATES = os.path.join(os.path.dirname(HERE), 'references', 'templates')
 UNFILLED = '<!-- schmimzab:unfilled -->'
 IGNORED = {'.DS_Store', 'Thumbs.db'}
@@ -375,18 +378,26 @@ def new_video(path, slug, title=None, date=None):
     return dict(video=f'videos/{name}', created=['state.json', 'brief.md', 'outline.md'], dirs=VIDEO_DIRS)
 
 
+def video_state(ws, video):
+    """(path, contents) of a video's state.json."""
+    if not video or not VIDEO_DIR_RE.match(video):
+        raise Refuse('video must be a folder name under videos/, e.g. 2026-01-31-what-is-it')
+    sp = os.path.join(ws, 'videos', video, 'state.json')
+    if not os.path.isfile(sp):
+        raise Refuse(f'no state.json for videos/{video}')
+    try:
+        return sp, read_json(sp)
+    except (ValueError, OSError) as e:
+        raise Refuse(f'videos/{video}/state.json is not usable: {e}')
+
+
 def set_phase(path, video, phase, st):
     path = require_workspace(path)
-    if not VIDEO_DIR_RE.match(video):
-        raise Refuse('video must be a folder name under videos/, e.g. 2026-01-31-what-is-it')
     if phase not in PHASES:
         raise Refuse(f'phase must be one of: {", ".join(PHASES)}')
     if st not in STATUSES:
         raise Refuse(f'status must be one of: {", ".join(STATUSES)}')
-    sp = os.path.join(path, 'videos', video, 'state.json')
-    if not os.path.isfile(sp):
-        raise Refuse(f'no state.json at videos/{video}')
-    data = read_json(sp)
+    sp, data = video_state(path, video)
     data.setdefault('phases', {}).setdefault(phase, {})
     data['phases'][phase].update(status=st, updated=today())
     data['updated'] = today()
@@ -513,11 +524,7 @@ def add_clip(path, src, cid, role, rights, start=None, end=None):
                  source=real, cut=None if start is None and end is None else [start, end],
                  rights=rights.strip(), added=today())
     data['clips'].append(entry)
-    temp = index + '.new'
-    with open(temp, 'w', encoding='utf-8') as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-        fh.write('\n')
-    os.replace(temp, index)
+    write_json(index, data, new=False)
     return entry
 
 
@@ -546,11 +553,7 @@ def parse_variant(spec, main):
 def set_outputs(path, video, main, variants):
     """Record what a video is delivered as: the main version and every variant (an empty list means none)."""
     path = require_workspace(path)
-    if not VIDEO_DIR_RE.match(video):
-        raise Refuse('video must be a folder name under videos/, e.g. 2026-01-31-what-is-it')
-    sp = os.path.join(path, 'videos', video, 'state.json')
-    if not os.path.isfile(sp):
-        raise Refuse(f'no state.json for videos/{video}')
+    sp, state = video_state(path, video)
     shape, _, look = main.partition(':')
     if shape not in SHAPES or (look and not SLUG_RE.match(look)):
         raise Refuse(f'--main is a shape ({", ".join(SHAPES)}), optionally followed by :look')
@@ -558,7 +561,6 @@ def set_outputs(path, video, main, variants):
     records = [parse_variant(v, chosen) for v in variants]
     if len({r['id'] for r in records}) != len(records):
         raise Refuse('two variants are the same')
-    state = read_json(sp)
     state.update(main=chosen, variants=records, updated=today())
     write_json(sp, state, new=False)
     return dict(video=f'videos/{video}', main=chosen, variants=records)
@@ -604,9 +606,7 @@ def save_character(path, name, file, note=None, consent=None, real_person=False)
                 earlier_version=kept and os.path.relpath(kept, ws), real_person=os.path.isfile(agreed))
 
 
-LEARNED_DEFAULTS = ('energy', 'orientation', 'variants', 'opening_card', 'end_card')
-LEARNED_SOUND = ('opening', 'closing', 'clips_over_music_db', 'speaker')
-TRANSITION_KINDS = ('slide', 'wipe', 'iris', 'dissolve')
+LEARNED_DEFAULTS = ('energy', 'orientation', 'variants', 'opening_card', 'end_card', 'sound', 'music')
 SCOPES = ('always', 'ask', 'video', 'no')
 
 
@@ -658,19 +658,27 @@ def confirm(path, key, scope, video=None, value=None):
             raise Refuse('--value must be JSON')
     v = pending['value']
     where = 'dropped'
+    head, _, rest = key.partition('.')
+    if scope == 'always' and head == 'transitions' and rest in TRANSITIONS[1:]:
+        try:                                        # refuse now what a render would refuse later
+            if not isinstance(v, dict) or not v or transition_style(v, rest, key).keys() != v.keys():
+                raise Refuse(f'{key} takes an object of angle, color, band and reverse')
+        except TimelineError as e:
+            raise Refuse(str(e))
+    if scope == 'always' and head == 'sound' and rest in SOUND_KEYS:
+        number = rest == 'clips_over_music_db'
+        if isinstance(v, bool) or not isinstance(v, (int, float) if number else str):
+            raise Refuse(f'{key} takes a {"number" if number else "name"}')
     if scope == 'video':
-        if not video or not VIDEO_DIR_RE.match(video):
+        if not video:
             raise Refuse('--video names the video this applies to; with none yet, leave the finding pending')
-        sp = os.path.join(ws, 'videos', video, 'state.json')
-        if not os.path.isfile(sp):
-            raise Refuse(f'no state.json for videos/{video}')
-        state = read_json(sp)
+        sp, state = video_state(ws, video)
         state.setdefault('overrides', []).append(dict(field=key, value=v, scope='one-off', date=today(),
                                                       reason=pending['source']))
+        state['updated'] = today()
         write_json(sp, state, new=False)
         where = f'videos/{video}/state.json overrides'
     elif scope in ('always', 'ask'):
-        head, _, rest = key.partition('.')
         policy = 'permanent' if scope == 'always' else 'ask-each-run'
         if key in LEARNED_DEFAULTS:
             entry = dict(value=v if scope == 'always' else None, policy=policy)
@@ -678,10 +686,10 @@ def confirm(path, key, scope, video=None, value=None):
                 entry['default'] = v
             brand.setdefault('video_defaults', {})[key] = entry
             where = f'brand.json video_defaults.{key}'
-        elif scope == 'always' and head == 'transitions' and rest in TRANSITION_KINDS:
+        elif scope == 'always' and head == 'transitions' and rest in TRANSITIONS[1:]:
             brand.setdefault('transitions', {})[rest] = v
             where = f'brand.json transitions.{rest}'
-        elif scope == 'always' and head == 'sound' and rest in LEARNED_SOUND:
+        elif scope == 'always' and head == 'sound' and rest in SOUND_KEYS:
             brand.setdefault('sound', {})[rest] = v
             where = f'brand.json sound.{rest}'
         else:

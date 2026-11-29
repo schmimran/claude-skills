@@ -11,8 +11,6 @@ import subprocess
 import tempfile
 import wave
 
-import numpy as np
-
 from . import sound as S
 
 VOICE_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 ()_.-]{0,60}$')
@@ -37,7 +35,7 @@ def placeholder(ffmpeg, text, voice=None):
             if p.returncode:
                 raise S.SoundError(f'the placeholder voice could not be made: {p.stderr[-300:]}')
         with wave.open(out) as w:
-            data = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2')
+            data = S.pcm(w)
     if not len(data):
         raise S.SoundError('the placeholder voice came out empty')
-    return data.reshape(-1, 2).astype(float) / 32767
+    return data

@@ -39,6 +39,7 @@ PACE = {'low': dict(transition=0.5, settle=1.3, gap=1.6, motion=0.7, syllable=1.
         'high': dict(transition=0.2, settle=0.75, gap=0.7, motion=1.4, syllable=0.9, tempo=128, level_db=0.0)}
 PAUSE_MUSIC = ('drop', 'stop', 'keep')
 STYLE_KEYS = ('angle', 'color', 'band', 'reverse')
+SOUND_KEYS = ('opening', 'closing', 'clips_over_music_db', 'speaker')      # brand.json "sound"
 MIN_CAPTION_SECONDS = 3.0
 CAPTION_FADE_IN, CAPTION_FADE_OUT = 0.3, 0.25
 MAX_WORDS_PER_SECOND = 3.0
@@ -197,6 +198,11 @@ class Timeline:
                                      self._camera(e.get('camera'), where), self._moods(e.get('speech'), where)))
         self.frames = frame
         self.seconds = frame / fps
+
+    @property
+    def paced(self):
+        """Whether any scene has an energy, which makes the music follow it."""
+        return any(s.energy for s in self.scenes)
 
     @staticmethod
     def _transition(value, index, where, usual):

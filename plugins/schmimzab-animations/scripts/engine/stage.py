@@ -50,9 +50,11 @@ class Stage:
         x, y, w, h = box
         return (x * self.zoom + self.shift[0], y * self.zoom + self.shift[1], w * self.zoom, h * self.zoom)
 
-    def check_box(self, box, what, seen=False):
+    def check_box(self, box, what, seen=False, croppable=True):
+        """Report `what` leaving the frame. `seen` boxes are already in frame coordinates; a close view may
+        crop croppable things."""
         x, y, w, h = box if seen else self.on_screen(box)
-        if self.zoom > 1.01 and not seen and not what.startswith(('text', 'label')):
+        if self.zoom > 1.01 and croppable:
             return                                  # a close view crops people and props on purpose
         if x < -1 or y < -1 or x + w > self.L.W + 1 or y + h > self.L.H + 1:
             self.issue(f'{what} leaves the frame')
@@ -90,7 +92,7 @@ class Stage:
         elif used < size * 0.75:
             self.issue(f'text shrunk to {used / size:.0%} to fit: "{s}"')
         box = T.draw(self.c, self.brand, s, x, y, weight, used, self.color(col), align, a, track * used / size)
-        self.check_box(box, f'text "{s}"')
+        self.check_box(box, f'text "{s}"', croppable=False)
         self.text_boxes.append((self.on_screen(box), s))
         return box
 
@@ -102,7 +104,7 @@ class Stage:
         h = used * 1.9
         D.rrect(self.c, cx - w / 2, cy - h / 2, w, h, h / 2, self.color(bar), a,
                 edge=None if edge is None else self.color(edge))
-        self.check_box((cx - w / 2, cy - h / 2, w, h), f'label "{s}"')
+        self.check_box((cx - w / 2, cy - h / 2, w, h), f'label "{s}"', croppable=False)
         self.text(s, cx, cy, used, col, 'label', a=a)
         return (cx - w / 2, cy - h / 2, w, h)
 
@@ -144,7 +146,7 @@ class Stage:
             self.held.append(placed)
         else:
             self._draw_caption(self.c, placed)
-        self.check_box(box, f'caption "{s}"', seen=True)
+        self.check_box(box, f'caption "{s}"', seen=True, croppable=False)
         self.caption_boxes.append(box)
         return box
 

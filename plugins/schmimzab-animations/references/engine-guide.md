@@ -121,7 +121,7 @@ BEATS = [
 ]
 ```
 
-A scene takes a stage `s` and draws one moment. For a sketch `s.t` is the beat's `t` (default 1); in a film it is the seconds into the scene (see [motion-guide.md](motion-guide.md)).
+A scene takes a stage `s` and draws one moment. For a sketch `s.t` is the beat's `t` (default 1); in a film it is the seconds into the scene's movement, which pauses and speed changes affect (see [motion-guide.md](motion-guide.md)).
 
 | Stage member | Does |
 |---|---|

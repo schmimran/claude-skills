@@ -156,7 +156,7 @@ Scene files, character settings and colour roles are described in [references/en
 | Command | Does |
 |---|---|
 | `init <workspace> <video>` | Writes `source/scenes.py` and `source/timeline.json` from a sketch version. Never overwrites. |
-| `check <workspace> <video>` | Layout faults and short captions, without rendering. |
+| `check <workspace> <video>` | Layout faults and captions that are too short or too fast to read, without rendering. |
 | `render <workspace> <video>` | A new `renders/draft-v<N>/`: one film per format and one file per scene. `--only 4,7 --from 2` redraws some scenes and reuses the rest. |
 | `music <workspace> <video> [--draft N]` | Each music style as audio alone. |
 | `sound <workspace> <video> --draft N --music NAME` | Mixes music, voices and effects onto copies of a draft's films, with a measurement report. |
@@ -171,7 +171,7 @@ The timeline format is in [references/motion-guide.md](references/motion-guide.m
 | `options <workspace> <character> --file f.json` | A labelled sheet of versions of one character. |
 | `review <workspace> <video> --draft N [--sound M]` | Stills pulled from the film, checks and changes since the last draft. |
 | `retime <workspace> <video> --scale F / --beat N=S` | New timings; the old timeline is kept. |
-| `release <workspace> <video> --draft N --sound M` | Copies films to `final/` with a manifest; refuses open issues. |
+| `release <workspace> <video> --draft N (--sound M \| --silent)` | Copies films to `final/` with a manifest; refuses open issues. |
 | `variant <workspace> <video> --release R --height 720` | Smaller copies of a release. |
 
 ## Prerequisites

@@ -1,4 +1,4 @@
-"""The one place a film's timing lives. Picture reads it now; sound will read the same file.
+"""The one place a film's timing lives. Picture and sound both read it.
 
 Standard library only, so anything can read it without the drawing packages.
 
@@ -178,6 +178,26 @@ class Timeline:
             if s.beat in beats_with_captions and s.caption_out - s.caption_in < MIN_CAPTION_SECONDS:
                 out.append((s.beat, round(s.caption_out - s.caption_in, 2)))
         return out
+
+
+def dumps(data):
+    """A timeline as file text, one scene to a line."""
+    scenes = ',\n    '.join(json.dumps(e, ensure_ascii=False) for e in data['scenes'])
+    return ('{\n  "version": 1,\n  "fps": %d,\n  "scenes": [\n    %s\n  ]\n}\n' % (data.get('fps', 30), scenes))
+
+
+def retime(data, scale=None, add=None):
+    """Change valid timeline data in place: scale every time in it, then add seconds to the beats in `add`."""
+    for e in data['scenes']:
+        if scale is not None:
+            e['seconds'] = round(e['seconds'] * scale, 3)
+            for key in ('in', 'out'):
+                if key in (e.get('caption') or {}):
+                    e['caption'][key] = round(e['caption'][key] * scale, 3)
+            for said in e.get('speech') or []:
+                said['at'], said['seconds'] = round(said['at'] * scale, 3), round(said['seconds'] * scale, 3)
+        if e['beat'] in (add or {}):
+            e['seconds'] = round(e['seconds'] + add[e['beat']], 3)
 
 
 def _known(obj, keys, where):

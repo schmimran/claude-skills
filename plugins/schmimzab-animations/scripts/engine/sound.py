@@ -3,6 +3,7 @@
 Needs numpy and scipy. Timing comes from the timeline (speech, transitions, scene starts) and from the
 cues the picture records when something appears, so sound has no timing of its own to drift.
 """
+import functools
 import hashlib
 import math
 import wave
@@ -74,7 +75,13 @@ def place(bus, x, at, gain=1.0, pan=0.0):
     bus[i:i + len(x), 1] += x * gain * math.sin(angle)
 
 
+def silence(timeline):
+    """An empty stereo bus the length of the film."""
+    return np.zeros((int(round(timeline.seconds * SR)), 2))
+
+
 # ------------------------------------------------------------------ instruments
+@functools.lru_cache(maxsize=256)           # the chord loop repeats; callers never change the result
 def keys(note, seconds, bright=1.0):
     t = clock(seconds)
     f = hz(note)
@@ -83,6 +90,7 @@ def keys(note, seconds, bright=1.0):
     return x * envelope(len(t), 0.008, 0.08)
 
 
+@functools.lru_cache(maxsize=256)           # the chord loop repeats; callers never change the result
 def bass(note, seconds):
     t = clock(seconds)
     f = hz(note)
@@ -90,6 +98,7 @@ def bass(note, seconds):
     return x * np.exp(-t * 2.2) * envelope(len(t), 0.01, 0.05)
 
 
+@functools.lru_cache(maxsize=256)           # the chord loop repeats; callers never change the result
 def pad(note, seconds):
     """A soft held tone under a chord, so quiet passages never drop to silence between notes."""
     t = clock(seconds)
@@ -98,6 +107,7 @@ def pad(note, seconds):
     return 0.5 * x * envelope(len(t), 0.5, 0.6)
 
 
+@functools.lru_cache(maxsize=256)           # the chord loop repeats; callers never change the result
 def kick():
     t = clock(0.22)
     return np.sin(2 * math.pi * (50 * t + 55 * (1 - np.exp(-t * 30)) / 30)) * np.exp(-t * 18)
@@ -128,8 +138,7 @@ def music(timeline, style, wanted=None):
     if style not in STYLES:
         raise SoundError(f'music must be one of: {", ".join(STYLES)}')
     st = STYLES[style]
-    n = int(round(timeline.seconds * SR))
-    bus = np.zeros((n, 2))
+    bus = silence(timeline)
     random = rng('music', style)
     beat = 60.0 / st['bpm']
     level = energies(timeline, wanted)
@@ -172,7 +181,7 @@ def music(timeline, style, wanted=None):
         place(bus, pad(note, timeline.seconds - last), last, 0.06, 0.35 - 0.35 * i)
     # phones cannot play the deepest part, and it would only take up headroom
     bus = signal.sosfilt(signal.butter(2, 55, 'high', fs=SR, output='sos'), bus, axis=0)
-    bus *= envelope(n, 0.4, 1.2)[:, None]
+    bus *= envelope(len(bus), 0.4, 1.2)[:, None]
     return bus
 
 
@@ -201,7 +210,7 @@ def syllable(note, seconds, random):
 
 def voices(timeline, pitches):
     """The stereo voice bus, and the (start, end) film times at which anyone is talking."""
-    bus = np.zeros((int(round(timeline.seconds * SR)), 2))
+    bus = silence(timeline)
     speakers = sorted({who for s in timeline.scenes for who in s.syllables})
     pans = {who: (0.0 if len(speakers) < 2 else -0.3 + 0.6 * i / (len(speakers) - 1)) for i, who in enumerate(speakers)}
     spans = []
@@ -250,7 +259,7 @@ def shimmer(random):
 def effects(timeline, cues):
     """Quiet effects: one for each wipe, slide or iris, and a pop for each thing that appears.
     cues maps a beat number to the scene times at which something appears."""
-    bus = np.zeros((int(round(timeline.seconds * SR)), 2))
+    bus = silence(timeline)
     count = 0
     for s in timeline.scenes:
         random = rng('effect', s.beat)
@@ -280,11 +289,9 @@ def duck(n, spans, depth=0.5, before=0.15, after=0.35):
     for a, b in spans:
         i0, i1 = int(max(0, a - before) * SR), int(a * SR)
         j0, j1 = int(b * SR), int((b + after) * SR)
-        shape = np.ones(n)
-        shape[i0:i1] = np.linspace(1, depth, max(0, i1 - i0))[:len(shape[i0:i1])]
-        shape[i1:j0] = depth
-        shape[j0:j1] = np.linspace(depth, 1, max(0, j1 - j0))[:len(shape[j0:j1])]
-        g = np.minimum(g, shape)
+        for lo, hi, start, end in ((i0, i1, 1, depth), (i1, j0, depth, depth), (j0, j1, depth, 1)):
+            part = g[lo:hi]                             # a view, so only the dip itself is touched
+            np.minimum(part, np.linspace(start, end, max(0, hi - lo))[:len(part)], out=part)
     return g
 
 

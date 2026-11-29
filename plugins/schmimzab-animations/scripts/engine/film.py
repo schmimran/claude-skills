@@ -10,12 +10,6 @@ from .stage import Stage
 SAMPLING = skia.SamplingOptions(skia.FilterMode.kLinear)
 
 
-def ease(p):
-    """Smooth start and stop, 0 to 1."""
-    p = max(0.0, min(1.0, p))
-    return p * p * (3 - 2 * p)
-
-
 def transition(c, kind, a, b, p, L, edge):
     """The frame p of the way (0 to 1) from picture a to picture b."""
     if kind == 'slide':
@@ -54,14 +48,22 @@ class Film:
 
     def scene(self, index, t):
         """The stage for one scene at t seconds into it, drawn without its captions."""
-        beat = self.timeline.scenes[index].beat
         sc = self.timeline.scenes[index]
-        stage = Stage(self.brand, self.fmt, t, hold_captions=True, motion=sc)
-        self.draws[beat](stage)
+        try:
+            stage = Stage(self.brand, self.fmt, t, hold_captions=True, motion=sc)
+            self.draws[sc.beat](stage)
+        except EngineError as e:
+            raise EngineError(f'beat {sc.beat} ({self.fmt}): {e}')
+        except Exception as e:
+            raise EngineError(f'beat {sc.beat} ({self.fmt}) failed at {t:.2f} s: {type(e).__name__}: {e}')
         stage.overlaps()
         for who in sorted(set(sc.syllables) - stage.drawn_names):
             stage.issue(f'the timeline has {who} talking, but the scene does not draw them')
         return stage
+
+    def settled(self, index):
+        """The stage at the end of a scene, where everything has arrived. Captions are not drawn yet."""
+        return self.scene(index, (self.timeline.scenes[index].frames - 1) / self.timeline.fps)
 
     def frame(self, index, n):
         """Frame n of scene `index`. Returns (image, issues as (beat, message), this scene's appear cues)."""
@@ -75,7 +77,7 @@ class Film:
         prev = self.timeline.scenes[index - 1]
         before_t = prev.frames / self.timeline.fps + t      # the earlier scene keeps playing underneath
         before = self.scene(index - 1, before_t)
-        p = ease((n + 1) / (sc.transition_frames + 1))
+        p = D.smooth((n + 1) / (sc.transition_frames + 1))
         out = skia.Surface(cur.L.W, cur.L.H)
         c = out.getCanvas()
         a, b = before.surface.makeImageSnapshot(), cur.surface.makeImageSnapshot()

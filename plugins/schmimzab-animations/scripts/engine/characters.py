@@ -104,7 +104,7 @@ def draw(c, spec, x, y, s=1.0, face=0, mood='neutral', arms='down', talk=0.0, bl
 def _blend_arms(blend, mirror):
     """The arm positions p of the way from one named pose to another. Layering follows the nearer pose."""
     a, b, p = blend
-    p = max(0.0, min(1.0, float(p)))
+    p = D.clamp(float(p))
     ends = [dict((side, t) for group in _arm_targets(name, mirror) for side, t in group) for name in (a, b)]
     back, front = [], []
     near = _arm_targets(b if p >= 0.5 else a, mirror)

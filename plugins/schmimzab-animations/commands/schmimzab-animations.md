@@ -1,7 +1,7 @@
 ---
 name: schmimzab-animations
 description: Animated 2D explainer videos for a brand — set up its workspace, ground truth, outline, storyboards, animation with sound, review rounds, release and variants.
-argument-hint: "[workspace path] [--video <slug>] [--phase 0|1|2|3] [--headless] [what the video is about, and any links or files that show the brand]"
+argument-hint: "[workspace path] [--video <slug>] [--phase 0-7] [--headless] [what the video is about, and any links or files that show the brand]"
 disable-model-invocation: true
 ---
 

@@ -178,8 +178,7 @@ class Stage:
         """0 before `at`, easing to 1 over `seconds`. A still is always settled, so it returns 1."""
         if self.motion is None:
             return 1.0
-        p = max(0.0, min(1.0, (self.t - at) / max(seconds, 1e-6)))
-        return p * p * (3 - 2 * p)
+        return D.smooth((self.t - at) / max(seconds, 1e-6))
 
     def move(self, start, end, at=0.0, seconds=0.4):
         """A value that eases from start to end. A still shows the end."""
@@ -232,7 +231,9 @@ class Stage:
 
     # ------------------------------------------------------------ images and the logo
     def image(self, path, cx, cy, w=None, h=None, a=255):
-        img = skia.Image.open(path)
+        img = self.brand.images.get(path)
+        if img is None:
+            img = self.brand.images[path] = skia.Image.open(path).makeRasterImage()
         iw, ih = img.width(), img.height()
         scale = min((w or 1e9) / iw, (h or 1e9) / ih)
         if scale >= 1e8 / max(iw, ih):

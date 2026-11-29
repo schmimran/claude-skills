@@ -12,12 +12,10 @@ Every run writes a new numbered folder or file and never overwrites an earlier o
 Exit code 2 is a refusal; 3 means the drawing packages or ffmpeg are missing. See references/production-guide.md.
 """
 import argparse
-import hashlib
 import json
 import math
 import os
 import shutil
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -31,63 +29,25 @@ from engine import characters as C                   # noqa: E402
 from engine import draw as D                         # noqa: E402
 from engine.brand import Brand                       # noqa: E402
 from engine.draw import EngineError                  # noqa: E402
+from engine import timeline as TL                # noqa: E402
 from engine.timeline import Timeline, TimelineError  # noqa: E402
+from workspace import sha256_of as sha256         # noqa: E402
 
 
-def ffmpeg_path():
-    found = shutil.which('ffmpeg')
-    if not found:
-        raise A.MissingTool('ffmpeg is not on PATH')
-    return found
-
-
-def read_json(path, what):
-    try:
-        with open(path, encoding='utf-8') as fh:
-            return json.load(fh)
-    except (OSError, ValueError) as e:
-        raise EngineError(f'cannot read {what}: {e}')
-
-
-def write_json(path, data):
-    with open(path, 'x', encoding='utf-8') as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-        fh.write('\n')
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, 'rb') as fh:
-        for block in iter(lambda: fh.read(1 << 20), b''):
-            h.update(block)
-    return h.hexdigest()
-
-
-def build(parent, prefix, fill):
-    """Make parent/<prefix>N through a .partial folder, so a failed run leaves nothing behind."""
-    n, out = A.new_folder(parent, prefix)
-    partial = out + '.partial'
-    try:
-        result = fill(partial, n)
-        os.rename(partial, out)
-    except BaseException:
-        shutil.rmtree(partial, ignore_errors=True)     # only the folder this run made
-        raise
-    return n, out, result
+read_json, write_json, build = A.read_json, A.write_json, A.build
 
 
 # ------------------------------------------------------------------ stills and options
 def stills(workspace, video, formats=('landscape', 'portrait'), look=None):
-    A.check_formats(formats)
-    ws, vdir = A.video_dir(workspace, video)
+    SB.check_formats(formats)
+    ws, vdir = SB.video_dir(workspace, video)
     brand = Brand.load(ws, look)
     drawn, issues, timeline = {}, [], None
     for fmt in formats:
         film = A.load(vdir, brand, fmt)
         timeline = film.timeline
         for i, sc in enumerate(timeline.scenes):
-            last = sc.frames - 1
-            stage = A.guarded(film, i, last, lambda: film.scene(i, last / timeline.fps))
+            stage = film.settled(i)
             stage.draw_captions(stage.c, 1.0)
             drawn[fmt, i] = stage.surface.makeImageSnapshot()
             issues += [dict(beat=sc.beat, format=fmt, issue=m) for m in stage.issues]
@@ -102,7 +62,7 @@ def stills(workspace, video, formats=('landscape', 'portrait'), look=None):
                 labels.append(f'{sc.beat}  {sc.start:g}-{sc.start + sc.end_seconds:g} s  {sc.transition}')
             SB.sheet(images, labels, fmt, os.path.join(folder, f'sheet-{fmt}.png'))
             sheets.append(f'sheet-{fmt}.png')
-        for name in ('scenes.py', 'timeline.json'):
+        for name in A.SOURCE_FILES:
             shutil.copyfile(os.path.join(vdir, 'source', name), os.path.join(folder, name))
         write_json(os.path.join(folder, 'report.json'), dict(version=n, look=look, formats=list(formats),
                    seconds=timeline.seconds, issues=issues, brand_warnings=brand.warnings))
@@ -185,12 +145,12 @@ def sound_report(vdir, folder, number):
 
 
 def review(workspace, video, draft, sound=None):
-    ffmpeg = ffmpeg_path()
+    ffmpeg = A.ffmpeg_path()
     ws, vdir, folder, report = A.draft(workspace, video, draft)
     timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
     snd = None
     if sound is not None:
-        sound_folder, snd = sound_report(vdir, folder, sound)
+        _, snd = sound_report(vdir, folder, sound)
     films = {fmt: os.path.join(vdir, folder, f'{video}-{fmt}.mp4') for fmt in report['formats']}
     previous, changes = None, []
     for n in range(draft - 1, 0, -1):
@@ -214,11 +174,11 @@ def review(workspace, video, draft, sound=None):
             tmp = os.path.join(out, f'frames-{fmt}')
             os.makedirs(tmp)
             pick = '+'.join(f'eq(n\\,{frame})' for frame, _ in moments)
-            p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', film, '-vf', f"select='{pick}'",
-                                '-fps_mode', 'passthrough', os.path.join(tmp, '%04d.png')], capture_output=True, text=True)
+            A.run_ffmpeg(ffmpeg, ['-i', film, '-vf', f"select='{pick}'", '-fps_mode', 'passthrough',
+                                  os.path.join(tmp, '%04d.png')], f'pull check frames from the {fmt} film')
             got = sorted(os.listdir(tmp))
-            if p.returncode or len(got) != len(moments):
-                raise EngineError(f'could not pull check frames from the {fmt} film: {p.stderr[-400:]}')
+            if len(got) != len(moments):
+                raise EngineError(f'could not pull every check frame from the {fmt} film')
             images = [skia.Image.open(os.path.join(tmp, g)) for g in got]
             SB.sheet(images, [label for _, label in moments], fmt, os.path.join(out, f'sheet-{fmt}.png'))
             del images
@@ -253,7 +213,7 @@ def review(workspace, video, draft, sound=None):
 
 # ------------------------------------------------------------------ retime
 def retime(workspace, video, scale=None, beats=None):
-    ws, vdir = A.video_dir(workspace, video)
+    ws, vdir = SB.video_dir(workspace, video)
     path = os.path.join(vdir, 'source', 'timeline.json')
     data = read_json(path, 'the timeline')
     before = Timeline(data)
@@ -265,16 +225,7 @@ def retime(workspace, video, scale=None, beats=None):
     unknown = sorted(set(beats) - {s.beat for s in before.scenes})
     if unknown:
         raise EngineError(f'no such beat: {", ".join(map(str, unknown))}')
-    for e in data['scenes']:
-        if scale is not None:
-            e['seconds'] = round(e['seconds'] * scale, 3)
-            for key in ('in', 'out'):
-                if key in (e.get('caption') or {}):
-                    e['caption'][key] = round(e['caption'][key] * scale, 3)
-            for said in e.get('speech') or []:
-                said['at'], said['seconds'] = round(said['at'] * scale, 3), round(said['seconds'] * scale, 3)
-        if e['beat'] in beats:
-            e['seconds'] = round(e['seconds'] + beats[e['beat']], 3)
+    TL.retime(data, scale, beats)
     after = Timeline(data)                   # refuses speech or captions that no longer fit, before writing
     history = os.path.join(vdir, 'source', 'history')
     n = SB.next_version(history, 'timeline-v', '.json')
@@ -282,9 +233,7 @@ def retime(workspace, video, scale=None, beats=None):
     shutil.copyfile(path, kept)
     temp = path + '.new'
     with open(temp, 'x', encoding='utf-8') as fh:
-        fh.write('{\n  "version": 1,\n  "fps": %d,\n  "scenes": [\n    ' % after.fps)
-        fh.write(',\n    '.join(json.dumps(e, ensure_ascii=False) for e in data['scenes']))
-        fh.write('\n  ]\n}\n')
+        fh.write(TL.dumps(data))
     os.replace(temp, path)
     return dict(kept=os.path.relpath(kept, ws), seconds=after.seconds, changes=timeline_changes(before, after),
                 note='Times inside scenes.py (appear, gesture, move) are not changed. Run animate.py check, then render.')
@@ -301,7 +250,7 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False):
         source, snd = sound_report(vdir, folder, sound)
         names = list(snd['films'])
         problems += [f'sound: {i}' for i in snd['issues']]
-    for name in ('scenes.py', 'timeline.json'):
+    for name in A.SOURCE_FILES:
         current = os.path.join(vdir, 'source', name)
         if not os.path.isfile(current) or sha256(current) != sha256(os.path.join(vdir, folder, name)):
             problems.append(f'source/{name} has changed since draft {draft}')
@@ -329,8 +278,8 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False):
 
 def variant(workspace, video, number, height):
     """Smaller copies of a release's films. height is the short edge: 720 gives 1280x720 or 720x1280."""
-    ffmpeg = ffmpeg_path()
-    ws, vdir = A.video_dir(workspace, video)
+    ffmpeg = A.ffmpeg_path()
+    ws, vdir = SB.video_dir(workspace, video)
     source = os.path.join(vdir, 'final', f'release-v{number}')
     manifest = read_json(os.path.join(source, 'manifest.json'), f'release {number}')
     if height not in (360, 480, 540, 720):
@@ -345,12 +294,9 @@ def variant(workspace, video, number, height):
                 raise EngineError(f'{name} no longer matches the release manifest')
             made = f'{name[:-4]}-{height}p.mp4'
             scale = f"scale='if(gt(iw,ih),-2,{height})':'if(gt(iw,ih),{height},-2)'"
-            p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', original, '-vf', scale,
-                                '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p',
-                                '-c:a', 'copy', '-movflags', '+faststart', os.path.join(out, made)],
-                               capture_output=True, text=True)
-            if p.returncode:
-                raise EngineError(f'ffmpeg could not resize {name}: {p.stderr[-400:]}')
+            A.run_ffmpeg(ffmpeg, ['-i', original, '-vf', scale, '-c:v', 'libx264', '-crf', '19', '-preset', 'medium',
+                                  '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart',
+                                  os.path.join(out, made)], f'resize {name}')
             files.append(dict(file=made, sha256=sha256(os.path.join(out, made))))
         write_json(os.path.join(out, 'manifest.json'), dict(variant=n, release=number, height=height, files=files))
         return files

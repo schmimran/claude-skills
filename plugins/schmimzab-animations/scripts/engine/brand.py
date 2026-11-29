@@ -22,6 +22,7 @@ class Brand:
         self.workspace = workspace
         self.look = look
         self.warnings = []
+        self.images = {}                # decoded once, because a film draws them every frame
         if look:
             looks = data.get('looks') or {}
             if look not in looks:

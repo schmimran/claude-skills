@@ -1,6 +1,6 @@
 """Who is talking when, syllable by syllable, and when eyes blink.
 
-Standard library only. Mouths read this now and voices will read the same schedule, so the two cannot drift.
+Standard library only. Mouths and voices read this one schedule, so the two cannot drift.
 Everything is derived from names and times, so the same timeline always gives the same performance.
 """
 import hashlib

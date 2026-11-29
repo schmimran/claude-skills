@@ -9,8 +9,8 @@ It needs the drawing environment (see [engine-guide.md](engine-guide.md), which 
 1. `animate.py init <workspace> <video>` copies the latest sketch version's scenes to `source/scenes.py` and writes `source/timeline.json` from each beat's `time` ("4-9 s"). `--sketch N` picks another version; use the one the owner approved. It never overwrites.
 2. `animate.py check <workspace> <video>` draws the end of every scene, where everything has arrived, and reports layout faults, captions that show for under 3 s and captions that read faster than 3 words a second.
 3. `animate.py render <workspace> <video>` writes `renders/draft-v<N>/`: one film per format, one file per scene under `segments/`, copies of the scenes and timeline, and `report.json`.
-4. **Check the film itself.** Pull stills with `video_frames.py frames`, and `still` at a transition or two. Frames show picture only; nobody has watched it play, so say so.
-5. **Present** the films with their length, what is rough, and what stays to be built.
+4. **Check the film itself** with `produce.py review` (see the production guide), which pulls stills from each film, including during transitions. `video_frames.py still` gets any other moment. Frames show picture only; nobody has watched it play, so say so.
+5. **Present** the films with their length, what is rough, and open items.
 6. **Sound**, once the picture is worth hearing it on: see "Sound" below.
 
 ## The timeline
@@ -80,7 +80,7 @@ renders beats 4 and 7, redraws any scene that transitions from them, and copies 
 
 Everything is synthesised: original music, wordless beep voices, quiet effects. No samples, so no rights questions.
 
-1. `animate.py music <workspace> <video>` (or with `--draft N` once there is one) writes each music style as audio alone (`calm`, `bright`, `steady`). Send all of them and let the owner choose. Headless: use the choice in `source/sound.json`, else stop here.
+1. `animate.py music <workspace> <video>` (or with `--draft N` once there is one) writes each music style as audio alone (`calm`, `bright`, `steady`). Send all of them and let the owner choose. What a headless run may do is in [production-guide.md](production-guide.md).
 2. `animate.py sound <workspace> <video> --draft N --music calm` mixes and writes copies of the draft's films with sound, in `renders/draft-vN/sound-vM/`. Picture is copied, never re-encoded.
 3. Read `report.json`: peak, loudness (LUFS), how far the voices sit over the music while talking (aim 10 to 16 dB), and any issue.
 

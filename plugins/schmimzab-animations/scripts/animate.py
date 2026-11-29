@@ -21,7 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
 
 sys.dont_write_bytecode = True
@@ -31,38 +31,72 @@ sys.path.insert(0, HERE)
 
 import storyboard as SB                             # noqa: E402  (exits 3 when the packages are missing)
 import skia                                         # noqa: E402
+import video_frames as VF                           # noqa: E402
 from engine import characters as C                  # noqa: E402
 from engine.brand import Brand                      # noqa: E402
 from engine.draw import EngineError                 # noqa: E402
 from engine.film import Film                        # noqa: E402
 from engine.timeline import (DEFAULT_TRANSITION, MAX_WORDS_PER_SECOND, MIN_CAPTION_SECONDS,  # noqa: E402
-                             Timeline, TimelineError)
+                             Timeline, TimelineError, dumps)
 
 TIME_RE = re.compile(r'^\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*s?\b')
 DRAFT = 'draft-v'
+SOURCE_FILES = ('scenes.py', 'timeline.json')       # copied beside whatever is made from them
 
 
 class MissingTool(Exception):
     pass
 
 
-def video_dir(workspace, video):
-    ws = SB.require_workspace(workspace)
-    if not SB.VIDEO_DIR_RE.match(video):
-        raise EngineError('video must be a folder name under videos/')
-    vdir = os.path.join(ws, 'videos', video)
-    if not os.path.isdir(vdir):
-        raise EngineError(f'no video folder videos/{video}')
-    return ws, vdir
+def ffmpeg_path():
+    try:
+        return VF.tool('ffmpeg')
+    except VF.Fail:
+        raise MissingTool('ffmpeg is not on PATH')
 
 
-def check_formats(formats):
-    if not formats or any(f not in SB.FORMATS for f in formats):
-        raise EngineError(f'formats must be from: {", ".join(SB.FORMATS)}')
+def run_ffmpeg(ffmpeg, args, what):
+    """One ffmpeg run that never overwrites; `what` completes "ffmpeg could not ..."."""
+    p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', *args], capture_output=True, text=True)
+    if p.returncode:
+        raise EngineError(f'ffmpeg could not {what}: {p.stderr[-600:]}')
+
+
+def read_json(path, what):
+    try:
+        with open(path, encoding='utf-8') as fh:
+            return json.load(fh)
+    except (OSError, ValueError) as e:
+        raise EngineError(f'cannot read {what}: {e}')
+
+
+def write_json(path, data):
+    with open(path, 'x', encoding='utf-8') as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
+        fh.write('\n')
+
+
+def build(parent, prefix, fill):
+    """Make parent/<prefix>N through a .partial folder, so a failed run leaves nothing behind.
+    fill(folder, N) writes into it. Returns (N, final folder, what fill returned)."""
+    n = SB.next_version(parent, prefix)
+    out = os.path.join(parent, f'{prefix}{n}')
+    partial = out + '.partial'
+    try:
+        os.makedirs(partial)
+    except FileExistsError:
+        raise EngineError(f'{partial} is left from an interrupted run; remove it first')
+    try:
+        result = fill(partial, n)
+        os.rename(partial, out)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)     # only the folder this run made
+        raise
+    return n, out, result
 
 
 def init(workspace, video, sketch=None):
-    ws, vdir = video_dir(workspace, video)
+    ws, vdir = SB.video_dir(workspace, video)
     board = os.path.join(vdir, 'storyboard')
     if sketch is None:
         sketch = SB.next_version(board, 'sketch-v') - 1
@@ -70,7 +104,7 @@ def init(workspace, video, sketch=None):
     if not os.path.isfile(scenes):
         raise EngineError(f'no sketch version {sketch} with a scene file; draw a storyboard first')
     source = os.path.join(vdir, 'source')
-    targets = [os.path.join(source, n) for n in ('scenes.py', 'timeline.json')]
+    targets = [os.path.join(source, n) for n in SOURCE_FILES]
     existing = [os.path.relpath(p, ws) for p in targets if os.path.exists(p)]
     if existing:
         raise EngineError(f'already there, not overwritten: {", ".join(existing)}')
@@ -93,9 +127,7 @@ def init(workspace, video, sketch=None):
     os.makedirs(source, exist_ok=True)
     shutil.copyfile(scenes, targets[0])
     with open(targets[1], 'x', encoding='utf-8') as fh:
-        fh.write('{\n  "version": 1,\n  "fps": 30,\n  "scenes": [\n    ')
-        fh.write(',\n    '.join(json.dumps(e) for e in entries))
-        fh.write('\n  ]\n}\n')
+        fh.write(dumps(data))
     return dict(from_sketch=sketch, files=[os.path.relpath(p, ws) for p in targets],
                 beats=len(entries), seconds=timeline.seconds)
 
@@ -110,37 +142,21 @@ def load(vdir, brand, fmt, folder='source'):
     return Film(brand, fmt, timeline, SB.load_beats(scenes))
 
 
-def guarded(film, index, n, draw):
-    """Run draw(), naming the beat, format and time when the scene file fails."""
-    sc = film.timeline.scenes[index]
-    try:
-        return draw()
-    except EngineError as e:
-        raise EngineError(f'beat {sc.beat} ({film.fmt}): {e}')
-    except Exception as e:
-        raise EngineError(f'beat {sc.beat} ({film.fmt}) failed at {n / film.timeline.fps:.2f} s: {type(e).__name__}: {e}')
-
-
-def sample_frame(film, index, n):
-    return guarded(film, index, n, lambda: film.frame(index, n))
-
-
 def check(workspace, video, formats=('landscape', 'portrait'), look=None):
     """Draw the end of every scene, to catch broken scenes and layout faults before a render."""
-    check_formats(formats)
-    ws, vdir = video_dir(workspace, video)
+    SB.check_formats(formats)
+    ws, vdir = SB.video_dir(workspace, video)
     brand = Brand.load(ws, look)
     issues, captioned, timeline = [], {}, None
     for fmt in formats:
         film = load(vdir, brand, fmt)
         timeline = film.timeline
         for i, sc in enumerate(timeline.scenes):
-            last = sc.frames - 1                        # the end, where everything has arrived
-            stage = guarded(film, i, last, lambda: film.scene(i, last / timeline.fps))
+            stage = film.settled(i)
             if stage.captions:
                 captioned[sc.beat] = stage.captions
             issues += [dict(beat=sc.beat, format=fmt, issue=m) for m in stage.issues]
-            sample_frame(film, i, 0)
+            film.frame(i, 0)
     for beat, secs in timeline.short_captions(captioned):
         issues.append(dict(beat=beat, format='all',
                            issue=f'caption shows for {secs:g} s, under {MIN_CAPTION_SECONDS:g} s'))
@@ -172,11 +188,9 @@ def render_segment(job):
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=log)
         try:
             for n in range(sc.frames):
-                img, found, appearing = sample_frame(film, index, n)
+                img, found, appearing = film.frame(index, n)
                 cues.update(appearing)
-                for beat, message in found:
-                    if beat == sc.beat:
-                        issues[message] = True
+                issues.update((message, True) for _, message in found)
                 proc.stdin.write(img.toarray(colorType=skia.kBGRA_8888_ColorType).tobytes())
             proc.stdin.close()
         except BrokenPipeError:
@@ -199,10 +213,8 @@ def concat(ffmpeg, files, out):
             fh.write(f"file '{escaped}'\n")
         listing = fh.name
     try:
-        p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listing,
-                            '-c', 'copy', '-movflags', '+faststart', out], capture_output=True, text=True)
-        if p.returncode:
-            raise EngineError(f'ffmpeg could not join the segments: {p.stderr[-600:]}')
+        run_ffmpeg(ffmpeg, ['-f', 'concat', '-safe', '0', '-i', listing, '-c', 'copy', '-movflags', '+faststart', out],
+                   'join the segments')
     finally:
         os.unlink(listing)
 
@@ -219,11 +231,7 @@ def with_followers(timeline, beats):
 def reusable(parent, number, formats, look, timeline, only):
     """The earlier draft to copy untouched segments from, after checking it still matches."""
     prev = os.path.join(parent, f'{DRAFT}{number}')
-    try:
-        with open(os.path.join(prev, 'report.json'), encoding='utf-8') as fh:
-            report = json.load(fh)
-    except (OSError, ValueError):
-        raise EngineError(f'draft {number} has no readable report to reuse')
+    report = read_json(os.path.join(prev, 'report.json'), f'the report of draft {number}, to reuse it')
     if report.get('look') != look:
         raise EngineError(f'draft {number} was rendered with a different look')
     keys = report.get('segment_keys') or []
@@ -237,9 +245,7 @@ def reusable(parent, number, formats, look, timeline, only):
                 raise EngineError(f'beat {sc.beat} has changed timing since draft {number}; add it to --only')
             if not os.path.isfile(os.path.join(prev, 'segments', fmt, segment_name(i, sc.beat))):
                 raise EngineError(f'draft {number} is missing the {fmt} segment for beat {sc.beat}')
-    for fmt in formats:
-        for sc in timeline.scenes:
-            if sc.beat not in only and segment_record(report, fmt, sc.beat) is None:
+            if segment_record(report, fmt, sc.beat) is None:
                 raise EngineError(f'draft {number} has no record of the {fmt} segment for beat {sc.beat}; render it all')
     return prev, report
 
@@ -252,15 +258,13 @@ def segment_record(report, fmt, beat):
 
 
 def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=None, only=None, source_draft=None):
-    check_formats(formats)
+    SB.check_formats(formats)
     if (only is None) != (source_draft is None):
         raise EngineError('--only and --from go together')
-    ffmpeg = shutil.which('ffmpeg')
-    if not ffmpeg:
-        raise MissingTool('ffmpeg is not on PATH')
+    ffmpeg = ffmpeg_path()
     began = time.time()
     summary = check(workspace, video, formats, look)    # a broken scene stops here, before any file is written
-    ws, vdir = video_dir(workspace, video)
+    ws, vdir = SB.video_dir(workspace, video)
     timeline = Timeline.load(os.path.join(vdir, 'source', 'timeline.json'))
     parent = os.path.join(vdir, 'renders')
     prev, added = None, []
@@ -272,15 +276,10 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
         only = with_followers(timeline, asked)
         added = sorted(only - asked)
         prev, earlier = reusable(parent, source_draft, formats, look, timeline, only)
-    n = SB.next_version(parent, DRAFT)
-    out = os.path.join(parent, f'{DRAFT}{n}')
-    partial = out + '.partial'
-    try:
-        os.makedirs(partial)
-    except FileExistsError:
-        raise EngineError(f'{os.path.relpath(partial, ws)} is left from an interrupted render; remove it first')
-    try:
-        for name in ('scenes.py', 'timeline.json'):
+    jobs = jobs or min(4, os.cpu_count() or 1)
+
+    def fill(partial, n):
+        for name in SOURCE_FILES:
             shutil.copyfile(os.path.join(vdir, 'source', name), os.path.join(partial, name))
         # workers read the draft's own copies, so an edit made during a render cannot mix versions
         folder = os.path.relpath(partial, vdir)
@@ -295,7 +294,6 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
                     kept.append(segment_record(earlier, fmt, sc.beat))
                 else:
                     todo.append((vdir, folder, ws, look, fmt, i, target, ffmpeg))
-        jobs = jobs or min(4, os.cpu_count() or 1)
         if jobs > 1 and len(todo) > 1:
             with ProcessPoolExecutor(max_workers=jobs, mp_context=get_context('spawn')) as pool:
                 done = list(pool.map(render_segment, todo))
@@ -317,17 +315,14 @@ def render(workspace, video, formats=('landscape', 'portrait'), look=None, jobs=
                       segments=records,
                       jobs=jobs, wall_seconds=round(time.time() - began, 1),
                       brand_warnings=summary['brand_warnings'], issues=issues)
-        with open(os.path.join(partial, 'report.json'), 'x', encoding='utf-8') as fh:
-            json.dump(report, fh, indent=2, ensure_ascii=False)
-            fh.write('\n')
-        os.rename(partial, out)
-    except BaseException:
-        shutil.rmtree(partial, ignore_errors=True)     # only the folder this run made
-        raise
+        write_json(os.path.join(partial, 'report.json'), report)
+        return report, len(done), len(reused)
+
+    _, out, (report, rendered, copied) = build(parent, DRAFT, fill)
     rel = os.path.relpath(out, ws)
-    return dict(folder=rel, films=[os.path.join(rel, f) for f in films], seconds=timeline.seconds,
-                wall_seconds=report['wall_seconds'], rendered=len(done), reused=len(reused), also_rendered=added,
-                sound=False, brand_warnings=report['brand_warnings'], issues=issues)
+    return dict(folder=rel, films=[os.path.join(rel, f) for f in report['films']], seconds=timeline.seconds,
+                wall_seconds=report['wall_seconds'], rendered=rendered, reused=copied, also_rendered=added,
+                sound=False, brand_warnings=report['brand_warnings'], issues=report['issues'])
 
 
 def sound_tools():
@@ -367,82 +362,57 @@ def loudness(ffmpeg, path):
 
 
 def draft(workspace, video, number):
-    ws, vdir = video_dir(workspace, video)
+    ws, vdir = SB.video_dir(workspace, video)
     folder = os.path.join('renders', f'{DRAFT}{number}')
-    try:
-        with open(os.path.join(vdir, folder, 'report.json'), encoding='utf-8') as fh:
-            report = json.load(fh)
-    except (OSError, ValueError):
+    path = os.path.join(vdir, folder, 'report.json')
+    if not os.path.isfile(path):
         raise EngineError(f'there is no finished draft {number}')
+    report = read_json(path, f'the report of draft {number}')
     return ws, vdir, folder, report
-
-
-def new_folder(parent, prefix):
-    n = SB.next_version(parent, prefix)
-    out = os.path.join(parent, f'{prefix}{n}')
-    try:
-        os.makedirs(out + '.partial')
-    except FileExistsError:
-        raise EngineError(f'{out}.partial is left from an interrupted run; remove it first')
-    return n, out
 
 
 def music_options(workspace, video, number):
     """Each music style alone, as audio, so one can be chosen before it goes on picture."""
-    ffmpeg = shutil.which('ffmpeg')
-    if not ffmpeg:
-        raise MissingTool('ffmpeg is not on PATH')
+    ffmpeg = ffmpeg_path()
     S = sound_tools()
     if number is None:                      # before any draft, e.g. at the animation storyboard
-        ws, vdir = video_dir(workspace, video)
+        ws, vdir = SB.video_dir(workspace, video)
         folder, parent = 'source', os.path.join(vdir, 'audio')
     else:
         ws, vdir, folder, _ = draft(workspace, video, number)
         parent = os.path.join(vdir, folder)
     settings = sound_settings(vdir)
-    try:
-        timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
-    except TimelineError as e:
-        raise EngineError(str(e))
-    _, out = new_folder(parent, 'music-options-v')
-    partial = out + '.partial'
-    try:
-        options = []
-        for name, style in S.STYLES.items():
+    timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
+
+    def fill(out, n):
+        def option(name):
             bed = S.music(timeline, name, settings['energy'])
             bed = bed * (10 ** (-3 / 20) / max(abs(bed).max(), 1e-9))
-            wav = os.path.join(partial, f'music-{name}.wav')
+            wav = os.path.join(out, f'music-{name}.wav')
             S.save(wav, bed)
-            m4a = os.path.join(partial, f'music-{name}.m4a')
-            p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '192k', m4a],
-                               capture_output=True, text=True)
-            if p.returncode:
-                raise EngineError(f'ffmpeg could not encode {name}: {p.stderr[-400:]}')
+            m4a = os.path.join(out, f'music-{name}.m4a')
+            run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', m4a], f'encode {name}')
             os.unlink(wav)
-            options.append(dict(music=name, about=style['about'], file=f'music-{name}.m4a'))
-        os.rename(partial, out)
-    except BaseException:
-        shutil.rmtree(partial, ignore_errors=True)
-        raise
+            return dict(music=name, about=S.STYLES[name]['about'], file=f'music-{name}.m4a')
+
+        with ThreadPoolExecutor() as pool:      # each style is independent
+            return list(pool.map(option, S.STYLES))
+
+    _, out, options = build(parent, 'music-options-v', fill)
     rel = os.path.relpath(out, ws)
     return dict(folder=rel, options=[dict(o, file=os.path.join(rel, o['file'])) for o in options])
 
 
 def add_sound(workspace, video, number, music=None):
     """Mix sound for a finished draft and put it on a copy of each film. Picture is not re-encoded."""
-    ffmpeg = shutil.which('ffmpeg')
-    if not ffmpeg:
-        raise MissingTool('ffmpeg is not on PATH')
+    ffmpeg = ffmpeg_path()
     S = sound_tools()
     ws, vdir, folder, report = draft(workspace, video, number)
     settings = sound_settings(vdir)
     music = music or settings['music']
     if music not in S.STYLES:
         raise EngineError(f'choose the music with --music or in source/sound.json: {", ".join(S.STYLES)}')
-    try:
-        timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
-    except TimelineError as e:
-        raise EngineError(str(e))
+    timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
     # cues recorded as each segment was drawn, so effects match the picture even where segments were reused
     cues = {}
     for sc in timeline.scenes:
@@ -454,26 +424,25 @@ def add_sound(workspace, video, number, music=None):
     pitches = {who: S.voice_pitch(who, C.load(ws, who)['voice_pitch']) for who in speakers}
     bed = S.music(timeline, music, settings['energy'])
     voice, spans = S.voices(timeline, pitches)
-    fx, effect_count = S.effects(timeline, cues if settings['effects'] else {})
+    fx, effect_count = S.effects(timeline, cues)
     if not settings['effects']:
         fx, effect_count = fx * 0, 0
     total, measured = S.mix(bed, voice, fx, spans)
     parent = os.path.join(vdir, folder)
-    n, out = new_folder(parent, 'sound-v')
-    partial = out + '.partial'
-    try:
-        wav = os.path.join(partial, f'mix-{music}.wav')
+
+    def fill(out, n):
+        wav = os.path.join(out, f'mix-{music}.wav')
         S.save(wav, total)
+        encoded = os.path.join(out, 'mix.m4a')              # encoded once, copied onto every format
+        run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', encoded], 'encode the mix')
         films = []
         for fmt in report['formats']:
             picture = os.path.join(parent, f'{video}-{fmt}.mp4')
             name = f'{video}-{fmt}-{music}.mp4'
-            p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', '-i', picture, '-i', wav,
-                                '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-                                '-movflags', '+faststart', os.path.join(partial, name)], capture_output=True, text=True)
-            if p.returncode:
-                raise EngineError(f'ffmpeg could not add sound to the {fmt} film: {p.stderr[-400:]}')
+            run_ffmpeg(ffmpeg, ['-i', picture, '-i', encoded, '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy',
+                                '-movflags', '+faststart', os.path.join(out, name)], f'add sound to the {fmt} film')
             films.append(name)
+        os.unlink(encoded)
         measured['loudness_lufs'] = loudness(ffmpeg, wav)
         issues = []
         if spans and not 10 <= measured['voice_over_music_db'] <= 16:
@@ -485,15 +454,12 @@ def add_sound(workspace, video, number, music=None):
         result = dict(version=n, draft=number, music=music, energy=S.energies(timeline, settings['energy']),
                       voices=pitches, effects=effect_count, seconds=timeline.seconds, measured=measured,
                       films=films, issues=issues, heard=False)
-        with open(os.path.join(partial, 'report.json'), 'x', encoding='utf-8') as fh:
-            json.dump(result, fh, indent=2, ensure_ascii=False)
-            fh.write('\n')
-        os.rename(partial, out)
-    except BaseException:
-        shutil.rmtree(partial, ignore_errors=True)
-        raise
+        write_json(os.path.join(out, 'report.json'), result)
+        return result
+
+    _, out, result = build(parent, 'sound-v', fill)
     rel = os.path.relpath(out, ws)
-    return dict(result, folder=rel, films=[os.path.join(rel, f) for f in films])
+    return dict(result, folder=rel, films=[os.path.join(rel, f) for f in result['films']])
 
 
 def main(argv=None):

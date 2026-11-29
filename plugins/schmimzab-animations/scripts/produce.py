@@ -214,6 +214,9 @@ def review(workspace, video, draft, sound=None):
             lines.append(f'- music {snd["music"]}; peak {m["peak_dbfs"]} dBFS; loudness {m["loudness_lufs"]} LUFS; '
                          f'voices over music {m["voice_over_music_db"]} dB')
             lines += [f'- {i}' for i in snd['issues']]
+            lines += [f'- clip {p["clip"]} on beat {p["beat"]} at {p["at"]:g} s, {p["gain_db"]:+g} dB'
+                      + (', cut short by the end of the film' if p['cut_short'] else '') for p in snd.get('placed', [])]
+            lines += [f'- theme level on beat {c["beat"]} changed {c["gain_db"]:+g} dB' for c in snd.get('balanced', [])]
         else:
             lines.append('- no sound in this review')
         lines += ['', '## Not checked', '- Nobody making this has watched it play or heard it.',
@@ -269,6 +272,10 @@ def release(workspace, video, draft, sound=None, silent=False, accept=False):
         source, snd = sound_report(vdir, folder, sound)
         names = list(snd['films'])
         problems += [f'sound: {i}' for i in snd['issues']]
+        for c in snd.get('clips', []):
+            path = os.path.join(ws, 'config', 'assets', 'audio', f'{os.path.basename(c["id"])}.wav')
+            if not os.path.isfile(path) or sha256(path) != c['sha256']:
+                problems.append(f'audio clip {c["id"]} has changed or gone since the sound was mixed')
     for name in A.SOURCE_FILES:
         current = os.path.join(vdir, 'source', name)
         if not os.path.isfile(current) or sha256(current) != sha256(os.path.join(vdir, folder, name)):

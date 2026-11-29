@@ -333,14 +333,15 @@ def sound_tools():
 
 
 def sound_settings(vdir):
-    """source/sound.json, all optional: {"music": "calm", "energy": {"3": "low"}, "effects": true}."""
+    """source/sound.json, all optional: {"music": "calm" or a theme clip, "energy": {"3": "low"},
+    "effects": true, "place": [{"clip": "chime", "beat": 1, "at": 0, "gain_db": 0}], "brand_clips": true}."""
     path = os.path.join(vdir, 'source', 'sound.json')
     if not os.path.exists(path):
-        return dict(music=None, energy={}, effects=True)
+        return dict(music=None, energy={}, effects=True, place=[], brand_clips=True)
     try:
         with open(path, encoding='utf-8') as fh:
             data = json.load(fh)
-        unknown = sorted(set(data) - {'music', 'energy', 'effects'})
+        unknown = sorted(set(data) - {'music', 'energy', 'effects', 'place', 'brand_clips'})
         energy = {int(k): v for k, v in (data.get('energy') or {}).items()}
     except (OSError, ValueError, AttributeError, TypeError) as e:
         raise EngineError(f'source/sound.json is not usable: {e}')
@@ -348,9 +349,66 @@ def sound_settings(vdir):
         raise EngineError('source/sound.json "music" must be the name of a style')
     if unknown:
         raise EngineError(f'source/sound.json has unknown settings: {", ".join(unknown)}')
-    if not isinstance(data.get('effects', True), bool):
-        raise EngineError('source/sound.json "effects" must be true or false')
-    return dict(music=data.get('music'), energy=energy, effects=data.get('effects', True))
+    for key in ('effects', 'brand_clips'):
+        if not isinstance(data.get(key, True), bool):
+            raise EngineError(f'source/sound.json "{key}" must be true or false')
+    return dict(music=data.get('music'), energy=energy, effects=data.get('effects', True),
+                place=placements(data.get('place', []), 'source/sound.json "place"'),
+                brand_clips=data.get('brand_clips', True))
+
+
+def number(value, lo, hi):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and lo <= value <= hi
+
+
+def placements(value, where):
+    if not isinstance(value, list):
+        raise EngineError(f'{where} must be a list')
+    out = []
+    for p in value:
+        if (not isinstance(p, dict) or set(p) - {'clip', 'beat', 'at', 'gain_db'} or not isinstance(p.get('clip'), str)
+                or not isinstance(p.get('beat'), int) or not number(p.get('at', 0), 0, 600)
+                or not number(p.get('gain_db', 0), -30, 30)):
+            raise EngineError(f'{where}: each entry is {{"clip", "beat", "at" (seconds), "gain_db" (-30 to 30)}}')
+        out.append(dict(clip=p['clip'], beat=p['beat'], at=float(p.get('at', 0)), gain_db=float(p.get('gain_db', 0))))
+    return out
+
+
+def brand_sound(ws):
+    """The brand's standing sound rules from brand.json "sound": which clip opens and closes a video, and how
+    far placed clips sit over the music."""
+    data = read_json(os.path.join(ws, 'config', 'brand.json'), 'config/brand.json')
+    rules = data.get('sound') or {}
+    if not isinstance(rules, dict) or set(rules) - {'opening', 'closing', 'clips_over_music_db'}:
+        raise EngineError('brand.json "sound" takes "opening", "closing" and "clips_over_music_db"')
+    over = rules.get('clips_over_music_db')
+    over = 3.0 if over is None else over
+    if not number(over, -20, 20) or any(not isinstance(rules.get(k), (str, type(None))) for k in ('opening', 'closing')):
+        raise EngineError('brand.json "sound" has a value of the wrong kind')
+    return dict(opening=rules.get('opening'), closing=rules.get('closing'), over=float(over))
+
+
+def soundtrack(S, ws, timeline, settings, music):
+    """The music (a built-in style or a theme clip) and the brand's clips on their beats."""
+    from engine import audio
+    found = audio.clips(ws)
+    themes = [c for c, e in found.items() if e.get('role') == 'theme']
+    if music in S.STYLES:
+        bed, changes = S.music(timeline, music, settings['energy']), []
+    elif music in themes:
+        bed, changes = audio.bed(timeline, audio.read(ws, found, music), settings['energy'])
+    else:
+        raise EngineError(f'choose the music with --music or in source/sound.json: {", ".join(list(S.STYLES) + themes)}')
+    rules = brand_sound(ws)
+    wanted = list(settings['place'])
+    if settings['brand_clips']:
+        for key, scene in (('opening', timeline.scenes[0]), ('closing', timeline.scenes[-1])):
+            if rules[key] and not any(p['clip'] == rules[key] and p['beat'] == scene.beat for p in wanted):
+                wanted.append(dict(clip=rules[key], beat=scene.beat, at=0.0, gain_db=0.0))
+    extra, placed = audio.place(timeline, ws, found, wanted, bed, rules['over'])
+    used = sorted({p['clip'] for p in placed} | ({music} if music in themes else set()))
+    return bed, extra, dict(balanced=changes, placed=placed,
+                            clips=[dict(id=c, sha256=found[c]['sha256']) for c in used])
 
 
 def loudness(ffmpeg, path):
@@ -383,19 +441,24 @@ def music_options(workspace, video, number):
     settings = sound_settings(vdir)
     timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
 
+    from engine import audio
+    themes = [c for c, e in audio.clips(ws).items() if e.get('role') == 'theme']
+
     def fill(out, n):
         def option(name):
-            bed = S.music(timeline, name, settings['energy'])
+            bed, extra, _ = soundtrack(S, ws, timeline, settings, name)
+            bed = bed + extra                       # each option is heard with the brand's clips
             bed = bed * (10 ** (-3 / 20) / max(abs(bed).max(), 1e-9))
             wav = os.path.join(out, f'music-{name}.wav')
             S.save(wav, bed)
             m4a = os.path.join(out, f'music-{name}.m4a')
             run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', m4a], f'encode {name}')
             os.unlink(wav)
-            return dict(music=name, about=S.STYLES[name]['about'], file=f'music-{name}.m4a')
+            about = S.STYLES[name]['about'] if name in S.STYLES else 'your own theme'
+            return dict(music=name, about=about, file=f'music-{name}.m4a')
 
         with ThreadPoolExecutor() as pool:      # each style is independent
-            return list(pool.map(option, S.STYLES))
+            return list(pool.map(option, themes + list(S.STYLES)))
 
     _, out, options = build(parent, 'music-options-v', fill)
     rel = os.path.relpath(out, ws)
@@ -409,8 +472,6 @@ def add_sound(workspace, video, number, music=None):
     ws, vdir, folder, report = draft(workspace, video, number)
     settings = sound_settings(vdir)
     music = music or settings['music']
-    if music not in S.STYLES:
-        raise EngineError(f'choose the music with --music or in source/sound.json: {", ".join(S.STYLES)}')
     timeline = Timeline.load(os.path.join(vdir, folder, 'timeline.json'))
     # cues recorded as each segment was drawn, so effects match the picture even where segments were reused
     # one mix serves every format, so it takes the arrivals of all of them
@@ -422,12 +483,12 @@ def add_sound(workspace, video, number, music=None):
         cues[sc.beat] = sorted({at for record in records for at in record['cues']})
     speakers = sorted({who for s in timeline.scenes for who in s.syllables})
     pitches = {who: S.voice_pitch(who, C.load(ws, who)['voice_pitch']) for who in speakers}
-    bed = S.music(timeline, music, settings['energy'])
+    bed, extra, brand_audio = soundtrack(S, ws, timeline, settings, music)
     voice, spans = S.voices(timeline, pitches)
     fx, effect_count = S.effects(timeline, cues)
     if not settings['effects']:
         fx, effect_count = fx * 0, 0
-    total, measured = S.mix(bed, voice, fx, spans)
+    total, measured = S.mix(bed, voice, fx, spans, extra=extra)
     parent = os.path.join(vdir, folder)
 
     def fill(out, n):
@@ -453,7 +514,7 @@ def add_sound(workspace, video, number, music=None):
             issues.append(f'loudness is {measured["loudness_lufs"]} LUFS, outside -22 to -12')
         result = dict(version=n, draft=number, music=music, energy=S.energies(timeline, settings['energy']),
                       voices=pitches, effects=effect_count, seconds=timeline.seconds, measured=measured,
-                      films=films, issues=issues, heard=False)
+                      films=films, issues=issues, heard=False, **brand_audio)
         write_json(os.path.join(out, 'report.json'), result)
         return result
 

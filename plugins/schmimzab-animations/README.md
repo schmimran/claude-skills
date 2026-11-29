@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue, original music.
 
-**Status: in development (0.10.1).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
+**Status: in development (0.11.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 7 are new and lightly tested, the command has not been run end to end as an installed plugin, and character art and movement are deliberately simple.
 
 ---
 
@@ -151,6 +151,8 @@ When a run contradicts the config, the command does what was asked and then asks
 
 Scene files, character settings and colour roles are described in [references/engine-guide.md](references/engine-guide.md).
 
+Brand audio is added with `workspace.py add-clip` (copy or cut, with who may use it recorded) and used as the music or placed on beats; see the motion guide.
+
 `scripts/animate.py` makes the films. It needs the drawing environment and `ffmpeg` 5.1 or later:
 
 | Command | Does |
@@ -158,7 +160,7 @@ Scene files, character settings and colour roles are described in [references/en
 | `init <workspace> <video> [--energy low\|mid\|high]` | Writes `source/scenes.py` and `source/timeline.json` from a sketch version. Never overwrites. |
 | `check <workspace> <video>` | Layout faults and captions that are too short or too fast to read, without rendering. |
 | `render <workspace> <video>` | A new `renders/draft-v<N>/`: one film per format and one file per scene. `--only 4,7 --from 2` redraws some scenes and reuses the rest. |
-| `music <workspace> <video> [--draft N]` | Each music style as audio alone. |
+| `music <workspace> <video> [--draft N]` | The brand's theme clips and each music style, as audio alone. |
 | `sound <workspace> <video> --draft N --music NAME` | Mixes music, voices and effects onto copies of a draft's films, with a measurement report. |
 
 The timeline format is in [references/motion-guide.md](references/motion-guide.md).
@@ -210,6 +212,10 @@ python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 
 ```bash
 ~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_produce.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_audio.py
 ```
 
 The second needs ffmpeg, the third the drawing environment, the fourth both (its timeline tests run without either) and the fifth both; each skips what it cannot run.

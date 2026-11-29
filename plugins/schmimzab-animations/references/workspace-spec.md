@@ -32,6 +32,8 @@ A **workspace** is one folder holding everything the pipeline knows about one br
 
 From Phase 4, `source/` holds `scenes.py`, `timeline.json` and optionally `sound.json`, and each `renders/draft-v<N>/` holds the films, `segments/`, copies of the scenes and timeline, `report.json`, and any `music-options-v<M>/`, `sound-v<M>/` and `review-v<M>/` folders. `source/history/` keeps earlier timelines; `animatic/stills-v<N>/`, `audio/music-options-v<N>/`, `final/release-v<N>/` and `variants/set-v<N>/` hold the other outputs. Formats are in [motion-guide.md](motion-guide.md) and [production-guide.md](production-guide.md).
 
+`assets/audio/` holds approved brand clips as `<id>.wav` with `clips.json` (id, role, seconds, hash, source, cut, rights, date added), written only by `workspace.py add-clip`; see the motion guide. `brand.json` `sound` holds the standing rules: `opening`, `closing`, `clips_over_music_db`.
+
 ## The unfilled marker
 
 Every scaffolded markdown file starts with the line `<!-- schmimzab:unfilled -->`. `workspace.py status` lists a file as **unfilled** while that line is present. Remove the line when the file holds real content. Do not remove it from a file that is still a blank template.

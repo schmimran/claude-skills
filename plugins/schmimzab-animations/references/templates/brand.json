@@ -14,6 +14,7 @@
     "body": "",
     "label": ""
   },
+  "sound": {"opening": null, "closing": null, "clips_over_music_db": 3},
   "video_defaults": {
     "orientation": {"value": null, "policy": "ask-each-run"},
     "energy": {"value": null, "policy": "ask-each-run"},

@@ -82,7 +82,7 @@ Seen in frames (approximate):
 - **Look:** drawing style, outlines, background, palette and its temperature.
 - **Pacing:** roughly how often the picture changes, judged from the spread of stills.
 
-The reader cannot hear. Report that a video has sound and nothing more about it. Music, voices and any audio lead-in are questions for the owner, noted in `open-items.md`.
+The reader cannot hear. Report that a video has sound and nothing more about it. Which sounds are the brand's (theme, opening or closing chime), and who may use them, are questions for the owner; approved ones are added with `workspace.py add-clip`, cut from the video if the owner wants that.
 
 If `video_frames.py` exits with code 3, ffmpeg is not installed: the video stays logged and is reported as unread.
 
@@ -96,7 +96,8 @@ Run `workspace.py inventory <folder> --full`, then choose. Read a representative
 | Logos, brand books, tokens, documents | All of them |
 | Reference pictures | Those a character or look is based on |
 | Lessons documents | Distil what applies into `config/learnings.md`; never paste whole |
-| Audio, fonts, source code | Not read. Note what is there; copy a lead-in, chosen music or a font into `config/assets/` only if the owner agrees |
+| Audio | Not heard. Note what is there and ask which are the brand's theme, chimes or sign-off sounds, and who may use them. Add each one the owner approves with `workspace.py add-clip` |
+| Fonts, source code | Not read. Note what is there; copy a font into `config/assets/` only if the owner agrees |
 
 Say which files were chosen and why a video's latest cut was judged so when there is no `final/` folder.
 

@@ -218,8 +218,8 @@ plugins/
       storyboard.py               # render (one still per beat + sheets, new version each run) | characters (sheet) (Skia)
       produce.py                  # stills | options | review | retime | release | variant (Skia + ffmpeg)
       animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
-      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound (numpy/scipy) — brand data comes from the workspace
-      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read — never overwrites; status and inventory never write (stdlib)
+      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound and audio (numpy/scipy) — brand data comes from the workspace
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip — never overwrites; status and inventory never write (stdlib)
       video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
     tests/
       check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
@@ -227,6 +227,7 @@ plugins/
       check_engine.py             # Tests the engine and storyboard.py on a made-up brand; skips without skia-python
       check_produce.py            # Light tests for produce.py; skips without the drawing packages or ffmpeg
       check_motion.py             # Tests the timeline, film frames, sound and animate.py; render tests skip without skia-python or ffmpeg
+      check_audio.py              # Tests adding brand clips, theme beds, placement and levels; skips without numpy/scipy or ffmpeg
     README.md                     # Plugin-specific documentation
 ```
 
@@ -423,6 +424,10 @@ python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
 
 ```bash
 ~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_produce.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_audio.py
 ```
 
 Exception: `dead-air` ships Python scripts with fixture tests. Run them after any change to its `scripts/` or `tests/fixtures/`:

@@ -16,7 +16,7 @@ Entry: the sketch is approved.
    - `produce.py options <workspace> <character> --file options.json`, where the file is a list like `[{"label": "A  glasses", "settings": {"glasses": true}}, ...]` (2 to 6). Write it in the video folder. When one is chosen, copy its settings into `character.json`.
    - Palettes and looks: `storyboard.py render ... --look <name>` for each.
 4. `animate.py check`, then `produce.py stills <workspace> <video>`: settled stills drawn by the real scene code. Look at every sheet.
-5. **Music**, unless `brand.json` fixes it: `animate.py music <workspace> <video>` writes each style as audio.
+5. **Music**, unless `brand.json` fixes it: `animate.py music <workspace> <video>` writes the brand's theme clips and each style as audio. Place any other brand clips the outline calls for in `source/sound.json`.
 6. Present the stills and the music options together. Gate: the owner approves the stills and names the music. Record the music in `source/sound.json`.
 
 ## Phase 5: first full draft and review rounds

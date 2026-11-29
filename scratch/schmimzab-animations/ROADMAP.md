@@ -91,7 +91,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 | Slice | Version | Content |
 |---|---|---|
 | [x] 1 | 0.10.0 | Energy, pauses, speed |
-| [ ] 2 | 0.11.0 | Brand audio and levels (spike first: cutting a theme on bar lines) |
+| [x] 2 | 0.11.0 | Brand audio and levels (cut times are owner-given; bar-line finding not built) |
 | [ ] 3 | 0.12.0 | Variants at intake |
 | [ ] 4 | 0.13.0 | Transitions and camera |
 | [ ] 5 | 0.14.0 | Babble moods and spoken line (spike first: is mood audible) |
@@ -100,6 +100,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 | [ ] 8 | 0.17.0 | Sound analysis and confirmation (spike first: tempo, key, sections) |
 | [ ] 9 | 0.18.0 | Motion and pacing analysis |
 
+- 0.10.1: after the first samples dragged, energy also drives tempo (96/120/128), level and babble; a throwaway prototype of the owner's reference pacing was judged "definitely better". The proof is an execution test after the build.
 - 0.10.0: existing timelines render bit-identically; scene files move with energy only where they leave `seconds` off and space arrivals by `s.gap`.
 
 ## Slices

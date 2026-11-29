@@ -196,9 +196,19 @@ def music(timeline, style, wanted=None):
         curve = np.ones(len(bus))
         for s, e in zip(timeline.scenes, level):
             curve[int(s.start * SR):int((s.start + s.end_seconds) * SR)] = 10 ** (PACE[e]['level_db'] / 20)
-        ramp = int(0.15 * SR)                                       # a short glide between sections
-        total = np.concatenate(([0.0], np.cumsum(np.pad(curve, (ramp // 2, ramp - ramp // 2), mode='edge'))))
-        bus *= ((total[ramp:] - total[:-ramp]) / ramp)[:len(bus), None]
+        bus *= glide(curve)[:, None]
+    return pauses(timeline, bus)
+
+
+def glide(curve, seconds=0.15):
+    """A gain curve with its steps smoothed into short ramps."""
+    ramp = int(seconds * SR)
+    total = np.concatenate(([0.0], np.cumsum(np.pad(curve, (ramp // 2, ramp - ramp // 2), mode='edge'))))
+    return ((total[ramp:] - total[:-ramp]) / ramp)[:len(curve)]
+
+
+def pauses(timeline, bus):
+    """Lower or stop the music during the timeline's pauses."""
     for mode, depth in PAUSE_DEPTH.items():
         spans = [(s.start + s.pause[0], s.start + s.pause[0] + s.pause[1])
                  for s in timeline.scenes if s.pause and s.pause[2] == mode]
@@ -331,7 +341,7 @@ def rms(x, spans=None):
     return db(np.sqrt(np.mean(x ** 2))) if len(x) else None
 
 
-def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5):
+def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5, extra=None):
     """Duck the music under speech, set it `margin` dB below the voices while they talk, and keep peaks
     under `ceiling` dBFS. Returns the stereo mix and what was measured."""
     ducked = bed * duck(len(bed), spans)[:, None]
@@ -343,6 +353,8 @@ def mix(bed, voice, fx, spans, margin=13.0, ceiling=-1.5):
             music_gain = 10 ** ((v - margin - m) / 20)
     bed_part = ducked * music_gain
     total = bed_part + voice + fx
+    if extra is not None:
+        total = total + extra * music_gain           # placed clips keep their level against the music
     peak = np.max(np.abs(total))
     gain = 10 ** (ceiling / 20) / peak if peak > 0 else 1.0
     total = total * gain

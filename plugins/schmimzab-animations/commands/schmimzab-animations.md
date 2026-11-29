@@ -182,6 +182,10 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 7. **Iterate and gate.** A change to a beat or caption updates `outline.md` too. When the owner approves, run `set-phase ... 3-sketch-storyboard approved`. Headless: leave it `awaiting-approval`.
 
+## The brand's audio
+
+At any phase, when the owner supplies a theme, chime, sting, effect or recorded line, or approves cutting one from an earlier video: ask who may use it (one question, once), add it with `workspace.py add-clip` as the motion guide describes, and offer to make it a standing rule (opening, closing). In Phase 1 or 2, if the brand has sound in its earlier material and no clips yet, ask whether to bring any in. Headless: add nothing; note it in `open-items.md`.
+
 ## Phases 4 to 7 — animation, polish, release, variants
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/production-guide.md`, `${CLAUDE_PLUGIN_ROOT}/references/motion-guide.md` and `${CLAUDE_PLUGIN_ROOT}/references/lessons-learned.md` first, and follow the production guide's section for the phase. Below, `animate.py` and `produce.py` mean `<PY> -B <SZA_ROOT>/scripts/animate.py` and `.../produce.py`, with the drawing Python checked as in Phase 3. `ffmpeg` is needed; ask before installing it (headless: stop).

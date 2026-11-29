@@ -7,6 +7,8 @@
     workspace.py set-phase <dir> <video-dir-name> <phase> <status>
     workspace.py add-source <dir> <path-or-url>                 log an artifact the owner supplied (never copied)
     workspace.py source-read <dir> <id> "<note>"            mark a logged source as read
+    workspace.py add-clip <dir> <file> --id NAME --role theme|chime|sting|effect|line --rights "<who may use it, per whom>"
+                          [--from S] [--to S]              copy or cut an approved audio clip into the brand (needs ffmpeg)
     workspace.py inventory <dir> [--full]                  list a folder's material by kind (--full: every file)
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
@@ -18,7 +20,9 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import wave
 
 SCHEMA = 1
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -439,6 +443,66 @@ def add_source(path, src):
     return entry
 
 
+CLIP_ROLES = ('theme', 'chime', 'sting', 'effect', 'line')
+RESERVED_CLIPS = ('calm', 'bright', 'steady')               # the built-in music styles
+
+
+def add_clip(path, src, cid, role, rights, start=None, end=None):
+    """Copy an approved clip, or a cut of one, into the brand's audio. The source is not changed."""
+    ws = require_workspace(path)
+    if not SLUG_RE.match(cid) or cid in RESERVED_CLIPS:
+        raise Refuse(f'the clip name must be lowercase words with hyphens, and not {", ".join(RESERVED_CLIPS)}')
+    if role not in CLIP_ROLES:
+        raise Refuse(f'role must be one of: {", ".join(CLIP_ROLES)}')
+    if not rights.strip():
+        raise Refuse('--rights must say who may use this audio and who confirmed it')
+    real = os.path.realpath(os.path.expanduser(src))
+    if not os.path.isfile(real):
+        raise Refuse(f'{src} is not a file')
+    for value in (start, end):
+        if value is not None and not 0 <= value < 86400:
+            raise Refuse('--from and --to are seconds from the start of the file')
+    if end is not None and end <= (start or 0):
+        raise Refuse('--to must be after --from')
+    folder = os.path.join(ws, 'config', 'assets', 'audio')
+    index = os.path.join(folder, 'clips.json')
+    try:
+        data = read_json(index) if os.path.exists(index) else dict(schema=SCHEMA, clips=[])
+        used = [c['id'] for c in data['clips']]
+    except (ValueError, OSError, KeyError, TypeError) as e:
+        raise Refuse(f'config/assets/audio/clips.json is not usable: {e}')
+    target = os.path.join(folder, f'{cid}.wav')
+    if cid in used or os.path.exists(target):
+        raise Refuse(f'there is already a clip named {cid}; choose another name')
+    import video_frames                                     # stdlib; finds the ffmpeg binary
+    try:
+        ffmpeg = video_frames.tool('ffmpeg')
+    except video_frames.Fail:
+        raise Refuse('ffmpeg is not installed; audio clips cannot be added')
+    os.makedirs(folder, exist_ok=True)
+    cut = (['-ss', str(start)] if start is not None else []) + (['-to', str(end)] if end is not None else [])
+    p = subprocess.run([ffmpeg, '-nostdin', '-n', '-loglevel', 'error', *cut, '-i', real, '-vn', '-ac', '2',
+                        '-ar', '48000', '-c:a', 'pcm_s16le', target], capture_output=True, text=True)
+    seconds = 0.0
+    if p.returncode == 0:
+        with wave.open(target) as w:
+            seconds = w.getnframes() / w.getframerate()
+    if seconds < 0.05:
+        if os.path.exists(target):
+            os.unlink(target)                               # only the file this call made
+        raise Refuse(f'no audio could be taken from {src}: {p.stderr[-300:] or "the cut is empty"}')
+    entry = dict(id=cid, role=role, file=f'{cid}.wav', seconds=round(seconds, 3), sha256=sha256_of(target),
+                 source=real, cut=None if start is None and end is None else [start, end],
+                 rights=rights.strip(), added=today())
+    data['clips'].append(entry)
+    temp = index + '.new'
+    with open(temp, 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
+        fh.write('\n')
+    os.replace(temp, index)
+    return entry
+
+
 def source_read(path, sid, note):
     ws = require_workspace(path)
     log = load_sources(ws)
@@ -461,6 +525,9 @@ def main(argv=None):
     p = sub.add_parser('inventory'); p.add_argument('dir'); p.add_argument('--full', action='store_true')
     p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
     p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
+    p = sub.add_parser('add-clip'); p.add_argument('dir'); p.add_argument('file'); p.add_argument('--id', required=True)
+    p.add_argument('--role', required=True); p.add_argument('--rights', required=True)
+    p.add_argument('--from', dest='start', type=float); p.add_argument('--to', dest='end', type=float)
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'status':
@@ -473,6 +540,8 @@ def main(argv=None):
             out = set_phase(a.dir, a.video, a.phase, a.status)
         elif a.cmd == 'add-source':
             out = add_source(a.dir, a.source)
+        elif a.cmd == 'add-clip':
+            out = add_clip(a.dir, a.file, a.id, a.role, a.rights, a.start, a.end)
         elif a.cmd == 'source-read':
             out = source_read(a.dir, a.id, a.note)
         else:

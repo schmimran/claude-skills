@@ -16,7 +16,7 @@ uv venv --python 3.12 ~/.schmimzab/venv
 VIRTUAL_ENV=~/.schmimzab/venv uv pip install --only-binary :all: -r <plugin root>/scripts/requirements.txt
 ```
 
-Sound packages (`numpy`, `scipy`) are installed with the rest and used by later phases.
+Sound packages (`numpy`, `scipy`) are installed with the rest and used for sound.
 
 ## Colour roles and logo
 
@@ -54,6 +54,7 @@ One folder per character: `config/characters/<name>/character.json`. Every key i
   "pants": "#2E3445",
   "shoes": "#1E1E24",
   "lanyard": null,
+  "voice_pitch": null,
   "badge": {"color": "#333333", "polygons": [[[0, 100], [40, 0], [100, 0]]]},
   "notes": "what makes this character read as itself"
 }
@@ -101,7 +102,7 @@ BEATS = [
 ]
 ```
 
-A scene takes a stage `s` and draws one settled moment (`s.t` is set from the beat's `t`, for later animation).
+A scene takes a stage `s` and draws one moment. For a sketch `s.t` is the beat's `t` (default 1); in a film it is the seconds into the scene (see [motion-guide.md](motion-guide.md)).
 
 | Stage member | Does |
 |---|---|

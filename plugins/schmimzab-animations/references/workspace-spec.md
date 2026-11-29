@@ -20,7 +20,7 @@ A **workspace** is one folder holding everything the pipeline knows about one br
       topics/<slug>.md    research for a specific topic, with sources
     assets/
       logos/  fonts/  audio/  reference/
-    characters/<name>/    character sheet, reference stills, rig code
+    characters/<name>/    character.json (settings, including voice_pitch), reference stills
     sources/              sources.json, the log of what the owner supplied (below); the files are not kept
   videos/
     <YYYY-MM-DD>-<slug>/
@@ -29,6 +29,8 @@ A **workspace** is one folder holding everything the pipeline knows about one br
       outline.md          structure, themes, beat table, open questions
       storyboard/  animatic/  source/  audio/  renders/  final/  variants/
 ```
+
+From Phase 4, `source/` holds `scenes.py`, `timeline.json` and optionally `sound.json`, and each `renders/draft-v<N>/` holds the films, `segments/`, copies of the scenes and timeline, `report.json`, and any `music-options-v<M>/`, `sound-v<M>/` and `review-v<M>/` folders. `source/history/` keeps earlier timelines; `animatic/stills-v<N>/`, `audio/music-options-v<N>/`, `final/release-v<N>/` and `variants/set-v<N>/` hold the other outputs. Formats are in [motion-guide.md](motion-guide.md) and [production-guide.md](production-guide.md).
 
 ## The unfilled marker
 

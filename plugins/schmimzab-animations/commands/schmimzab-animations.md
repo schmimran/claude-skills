@@ -30,7 +30,7 @@ export PYTHONDONTWRITEBYTECODE=1
 sza_candidates() {
   [ -n "${SCHMIMZAB_ANIMATIONS_ROOT:-}" ] && echo "$SCHMIMZAB_ANIMATIONS_ROOT"
   [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && echo "$CLAUDE_PLUGIN_ROOT"
-  python3 -B -c 'import json,os
+  python3 -I -c 'import json,os
 p=os.path.expanduser("~/.claude/plugins/installed_plugins.json")
 d=json.load(open(p)).get("plugins",{}) if os.path.isfile(p) else {}
 for k,v in d.items():
@@ -46,7 +46,7 @@ if [ -z "$SZA_ROOT" ]; then
   echo "Tried: SCHMIMZAB_ANIMATIONS_ROOT=${SCHMIMZAB_ANIMATIONS_ROOT:-<unset>}, CLAUDE_PLUGIN_ROOT=${CLAUDE_PLUGIN_ROOT:-<unset>}, ~/.claude/plugins/installed_plugins.json"
 else
   echo "SZA_ROOT=$SZA_ROOT"
-  python3 -B -c 'import json,sys; print("version", json.load(open(sys.argv[1]))["version"])' "$SZA_ROOT/.claude-plugin/plugin.json"
+  python3 -I -c 'import json,sys; print("version", json.load(open(sys.argv[1]))["version"])' "$SZA_ROOT/.claude-plugin/plugin.json"
 fi
 ```
 
@@ -174,7 +174,7 @@ The intake takes what the artifacts readily give and stops. It does not research
 
 2. **Check the drawing environment** as "Setup" in the engine guide describes. Below, `<PY>` is that Python and `storyboard.py` means `<PY> -B <SZA_ROOT>/scripts/storyboard.py`. Ask before installing anything or downloading a font. Headless: stop if the environment is missing.
 
-3. **Look and characters.** Fill `brand.json` `roles` and `logo` where empty. Write any missing `config/characters/<name>/character.json` from its reference still, run `storyboard.py characters <workspace>`, and look at the sheet beside the reference stills. Show invented characters or a new look as labelled options before drawing beats.
+3. **Look and characters.** Fill `brand.json` `roles` and `logo` where empty. Write any missing `config/characters/<name>/character.json` from its reference still, run `storyboard.py characters <workspace>`, and look at the sheet beside the reference stills. Show invented characters or a new look as labelled options before drawing beats. A character is made or revised by the steps in `${CLAUDE_PLUGIN_ROOT}/references/character-guide.md`, with the `schmimzab-character-artist` agent drawing each round; the owner can also run `/schmimzab-character` on its own.
 
 4. **Write the scene file** `videos/<video>/storyboard/sketch.py`, one function per outline beat, captions word for word.
 

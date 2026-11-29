@@ -6,6 +6,7 @@
     animate.py render <workspace> <video> [--formats ... | --all] [--look NAME] [--jobs N]
                       [--only 3,4 --from N]                            re-render some beats, reuse the rest of draft N
     animate.py music <workspace> <video> [--draft N]                   each music style alone, to choose from
+    animate.py voice <workspace> <character>                           a character's voice in each mood
     animate.py sound <workspace> <video> --draft N [--music NAME]      mix and add to copies of draft N's films
 
 Every run writes a new numbered folder and never overwrites an earlier one.
@@ -608,6 +609,32 @@ def add_sound(workspace, video, number, music=None):
     return dict(result, folder=rel, films=[os.path.join(rel, f) for f in result['films']])
 
 
+def voice_sample(workspace, character):
+    """A character's babble in each mood, one after another, to hear the voice."""
+    ffmpeg = ffmpeg_path()
+    S = sound_tools()
+    from engine import speech
+    ws = SB.require_workspace(workspace)
+    others = {n: C.load(ws, n)['voice_pitch'] for n in C.names(ws)}
+    if character not in others:
+        raise EngineError(f'no character {character!r}')
+    pitches, alike = S.voice_pitches(others)
+    scenes = [dict(beat=i + 1, seconds=2.2, speech=[dict(who=character, at=0.2, seconds=1.6, mood=m)])
+              for i, m in enumerate(speech.MOODS)]
+    timeline = Timeline(dict(version=1, scenes=scenes))
+    voice, _ = S.voices(timeline, pitches)
+    voice = voice * (10 ** (-3 / 20) / max(abs(voice).max(), 1e-9))
+    parent = os.path.join(ws, 'config', 'characters', character)
+    n = SB.next_version(parent, 'voice-v', '.m4a')
+    out = os.path.join(parent, f'voice-v{n}.m4a')
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, 'voice.wav')
+        S.save(wav, voice)
+        run_ffmpeg(ffmpeg, ['-i', wav, '-c:a', 'aac', '-b:a', '192k', out], 'encode the voice sample')
+    return dict(file=os.path.relpath(out, ws), moods=list(speech.MOODS), pitch=pitches[character],
+                warnings=[w for w in alike if character in w])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -621,10 +648,13 @@ def main(argv=None):
         q = sub.add_parser(name); q.add_argument('workspace'); q.add_argument('video')
         q.add_argument('--draft', type=int, required=name == 'sound')
     q.add_argument('--music')
+    v = sub.add_parser('voice'); v.add_argument('workspace'); v.add_argument('character')
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'init':
             out = init(a.workspace, a.video, a.sketch, a.energy)
+        elif a.cmd == 'voice':
+            out = voice_sample(a.workspace, a.character)
         elif a.cmd == 'music':
             out = music_options(a.workspace, a.video, a.draft)
         elif a.cmd == 'sound':

@@ -2,7 +2,7 @@
 
 A Claude Code plugin that makes **animated 2D explainer videos** for websites and social media: cut-out cartoon style, captions that carry the story, wordless beep dialogue with moods, original or brand music, and at most one spoken line.
 
-**Status: in development (0.15.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
+**Status: in development (0.16.0).** Every phase is built, from an empty folder to released films and size variants. Phases 4 to 6 and everything since 0.9 are lightly tested, and character art and movement are deliberately simple.
 
 ---
 
@@ -22,6 +22,12 @@ One `/schmimzab-animations` command acts as the producer for one brand. It keeps
 | 6 | Polish | built | Retiming with the old timeline kept, sound-only options, the variants chosen at intake, and one release with a manifest that refuses open issues or a missing variant. |
 
 Which versions a video needs (the main shape and look, plus variants: other shapes, looks, smaller sizes, silent) is asked with the outline, with the brand's usual set as the proposal. Storyboards and drafts show the main version; the rest are built before release.
+
+---
+
+## Characters
+
+`/schmimzab-character` makes or revises one character on its own: from photos of a real person (with their consent), a reference picture or a description. The owner picks from drawn options; the approved settings, a sheet of every mood and pose and a voice sample are saved in the workspace, earlier versions kept. Photos are never copied.
 
 ---
 

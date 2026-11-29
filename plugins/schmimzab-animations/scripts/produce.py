@@ -3,6 +3,7 @@
 
     produce.py stills  <workspace> <video> [--formats ...] [--look NAME]   settled stills from the real scene code
     produce.py options <workspace> <character> --file options.json         labelled versions of one character
+    produce.py sheet   <workspace> <character>                             every mood and pose, for approval
     produce.py review  <workspace> <video> --draft N [--sound M]           stills pulled from the film, checks, changes
     produce.py retime  <workspace> <video> [--scale F] [--beat N=SECONDS]  change timing; the old timeline is kept
     produce.py release <workspace> <video> --draft N (--sound M | --silent) [--also DRAFT:SOUND]... [--accept-issues]
@@ -88,8 +89,12 @@ def options(workspace, character, path, look=None):
     ws = SB.require_workspace(workspace)
     brand = Brand.load(ws, look)
     base_path = os.path.join(ws, 'config', 'characters', character, 'character.json')
-    C.load(ws, character)                                       # refuses a bad name or file
-    base = read_json(base_path, 'the character')
+    if os.path.basename(character) != character or character in ('', '.', '..'):
+        raise EngineError(f'not a character name: {character!r}')
+    base = {}                                                   # a character that does not exist yet
+    if os.path.exists(base_path):
+        C.load(ws, character)                                   # refuses a bad file
+        base = read_json(base_path, 'the character')
     wanted = read_json(path, 'the options file')
     if not isinstance(wanted, list) or not 2 <= len(wanted) <= 6:
         raise EngineError('the options file must be a list of 2 to 6 options')
@@ -126,6 +131,30 @@ def options(workspace, character, path, look=None):
     surface.makeImageSnapshot().save(out, skia.kPNG)
     return dict(sheet=os.path.relpath(out, ws), settings=os.path.relpath(out[:-4] + '.json', ws),
                 options=[l for l, _, _ in specs])
+
+
+def sheet(workspace, character, look=None):
+    """One character in every mood and a spread of poses, for approval."""
+    ws = SB.require_workspace(workspace)
+    brand = Brand.load(ws, look)
+    spec = C.load(ws, character)
+    cells = ([(m, dict(mood=m)) for m in C.MOODS] + [(a, dict(arms=a)) for a in C.ARMS]
+             + [('turned', dict(turn=0.8, gaze=1)), ('leaning', dict(lean=6, mood='happy')), ('talking', dict(talk=0.8))])
+    cols, cw, rh = 6, 400, 500
+    rows = (len(cells) + cols - 1) // cols
+    surface = skia.Surface(cols * cw, rows * rh)
+    c = surface.getCanvas()
+    c.clear(D.color(brand.roles['wall']))
+    f = skia.Font(skia.Typeface.MakeFromName('Helvetica', skia.FontStyle.Bold()), 24)
+    for i, (label, pose) in enumerate(cells):
+        x, y = (i % cols) * cw, (i // cols) * rh
+        C.draw(c, spec, x + cw / 2, y + rh - 30, 0.65, **pose)
+        c.drawString(label, x + 16, y + 32, f, D.fill(brand.roles['ink']))
+    parent = os.path.join(ws, 'config', 'characters', character)
+    n = SB.next_version(parent, 'sheet-v', '.png')
+    out = os.path.join(parent, f'sheet-v{n}.png')
+    surface.makeImageSnapshot().save(out, skia.kPNG)
+    return dict(sheet=os.path.relpath(out, ws))
 
 
 # ------------------------------------------------------------------ review
@@ -428,6 +457,7 @@ def main(argv=None):
 
     p = command('stills'); p.add_argument('--formats'); p.add_argument('--look')
     p = command('options', 'character'); p.add_argument('--file', required=True); p.add_argument('--look')
+    p = command('sheet', 'character'); p.add_argument('--look')
     p = command('review'); p.add_argument('--draft', type=int, required=True); p.add_argument('--sound', type=int)
     p = command('retime'); p.add_argument('--scale', type=float); p.add_argument('--beat', action='append')
     p = command('release'); p.add_argument('--draft', type=int, required=True); p.add_argument('--sound', type=int)
@@ -441,6 +471,8 @@ def main(argv=None):
             out = stills(a.workspace, a.video, formats, a.look)
         elif a.cmd == 'options':
             out = options(a.workspace, a.character, a.file, a.look)
+        elif a.cmd == 'sheet':
+            out = sheet(a.workspace, a.character, a.look)
         elif a.cmd == 'review':
             out = review(a.workspace, a.video, a.draft, a.sound)
         elif a.cmd == 'retime':

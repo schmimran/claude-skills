@@ -10,6 +10,7 @@
     workspace.py add-clip <dir> <file> --id NAME --role theme|chime|sting|effect|line --rights "<who may use it, per whom>"
                           [--from S] [--to S]              copy or cut an approved audio clip into the brand (needs ffmpeg)
     workspace.py set-outputs <dir> <video-dir-name> --main SHAPE[:look] [--variant "format=portrait,silent"]...
+    workspace.py save-character <dir> <name> --file settings.json [--note TEXT] [--real-person --consent TEXT]
     workspace.py inventory <dir> [--full]                  list a folder's material by kind (--full: every file)
 
 Nothing here overwrites an existing file. `inventory` and `status` never write.
@@ -554,6 +555,46 @@ def set_outputs(path, video, main, variants):
     return dict(video=f'videos/{video}', main=chosen, variants=records)
 
 
+def save_character(path, name, file, note=None, consent=None, real_person=False):
+    """Make `file` the character's settings, keeping the earlier version. A real person needs consent."""
+    ws = require_workspace(path)
+    if not SLUG_RE.match(name):
+        raise Refuse('a character name is lowercase words with hyphens')
+    try:
+        spec = read_json(os.path.expanduser(file))
+    except (ValueError, OSError) as e:
+        raise Refuse(f'cannot read the settings file: {e}')
+    if not isinstance(spec, dict) or not spec:
+        raise Refuse('the settings file must hold one JSON object of character settings')
+    folder = os.path.join(ws, 'config', 'characters', name)
+    current = os.path.join(folder, 'character.json')
+    agreed = os.path.join(folder, 'consent.json')
+    if real_person and not os.path.isfile(agreed) and not (consent or '').strip():
+        raise Refuse('a character made from a real person needs --consent: who agreed, who says so, for what use')
+    os.makedirs(folder, exist_ok=True)
+    kept = None
+    if os.path.isfile(current):
+        versions = os.path.join(folder, 'versions')
+        os.makedirs(versions, exist_ok=True)
+        used = [int(e[1:]) for e in os.listdir(versions) if re.match(r'^v\d+$', e)]
+        kept = os.path.join(versions, f'v{max(used or [0]) + 1}')
+        os.makedirs(kept)
+        with open(current, 'rb') as fh:
+            earlier = fh.read()
+        with open(os.path.join(kept, 'character.json'), 'xb') as fh:
+            fh.write(earlier)
+    write_json(current, spec, new=False)
+    if (consent or '').strip():
+        record = read_json(agreed) if os.path.isfile(agreed) else []
+        record.append(dict(recorded=today(), consent=consent.strip()))
+        write_json(agreed, record, new=False)
+    if (note or '').strip():
+        with open(os.path.join(folder, 'notes.md'), 'a', encoding='utf-8') as fh:
+            fh.write(f'- {today()}: {note.strip()}\n')
+    return dict(character=name, saved=os.path.relpath(current, ws),
+                earlier_version=kept and os.path.relpath(kept, ws), real_person=os.path.isfile(agreed))
+
+
 def source_read(path, sid, note):
     ws = require_workspace(path)
     log = load_sources(ws)
@@ -575,6 +616,8 @@ def main(argv=None):
     p = sub.add_parser('set-phase'); p.add_argument('dir'); p.add_argument('video'); p.add_argument('phase'); p.add_argument('status')
     p = sub.add_parser('set-outputs'); p.add_argument('dir'); p.add_argument('video'); p.add_argument('--main', required=True)
     p.add_argument('--variant', action='append', default=[])
+    p = sub.add_parser('save-character'); p.add_argument('dir'); p.add_argument('name'); p.add_argument('--file', required=True)
+    p.add_argument('--note'); p.add_argument('--consent'); p.add_argument('--real-person', action='store_true')
     p = sub.add_parser('inventory'); p.add_argument('dir'); p.add_argument('--full', action='store_true')
     p = sub.add_parser('add-source'); p.add_argument('dir'); p.add_argument('source')
     p = sub.add_parser('source-read'); p.add_argument('dir'); p.add_argument('id'); p.add_argument('note')
@@ -593,6 +636,8 @@ def main(argv=None):
             out = set_phase(a.dir, a.video, a.phase, a.status)
         elif a.cmd == 'set-outputs':
             out = set_outputs(a.dir, a.video, a.main, a.variant)
+        elif a.cmd == 'save-character':
+            out = save_character(a.dir, a.name, a.file, a.note, a.consent, a.real_person)
         elif a.cmd == 'add-source':
             out = add_source(a.dir, a.source)
         elif a.cmd == 'add-clip':

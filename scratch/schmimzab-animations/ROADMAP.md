@@ -96,7 +96,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 | [x] 4 | 0.13.0 | Transitions, camera and colour drain |
 | [x] 5 | 0.14.0 | Babble moods and spoken line (whether mood is audible is unjudged: owner to listen) |
 | [x] 7 | 0.15.0 | Likeness parts, faces, head and gestures (built first; likeness unjudged by the owner) |
-| [ ] 6 | 0.16.0 | Character command |
+| [x] 6 | 0.16.0 | Character command (never run as a command yet) |
 | [ ] 8 | 0.17.0 | Sound analysis and confirmation (spike first: tempo, key, sections) |
 | [ ] 9 | 0.18.0 | Motion and pacing analysis |
 
@@ -180,7 +180,7 @@ Assumed unless the owner corrects: the video's energy wins over a brand's usual 
 - [x] One end-to-end run of the command with `--plugin-dir`, from a fresh workspace (owner, 2026-11-28): reasonably good up to polish; the problems are the second-round notes
 - [x] Owner's verdict on movement: the engine needs camera moves, expressions and richer gestures (second round)
 - [x] `/simplify`, code review (ten findings, all fixed in 0.9.1) and security review (no findings) before the pull request, 2026-11-28
-- [ ] Optional hardening noted by the security review, below its reporting bar: quote or file-pass URLs and summaries the agents put in shell commands; run the command's setup snippet with `python3 -I`
+- [ ] Optional hardening noted by the security review, below its reporting bar: quote or file-pass URLs and summaries the agents put in shell commands; run the command's setup snippet with `python3 -I` (done in 0.16.0)
 
 ### After the current build: video intake and characters from photos
 Deferred by the owner (2026-11-28) until the slices above are finished. Proposals only; plan with the owner first.

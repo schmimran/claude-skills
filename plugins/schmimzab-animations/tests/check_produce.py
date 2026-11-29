@@ -142,6 +142,24 @@ with tempfile.TemporaryDirectory() as tmp:
     check('variant: refuses an altered release', rc == 2 and 'manifest' in err
           and not [n for n in os.listdir(os.path.join(vdir, 'variants')) if n.endswith('.partial')], err)
 
+    # ---- characters
+    spec = os.path.join(tmp, 'spec.json')
+    json.dump({'head': 'round', 'glasses': 'round'}, open(spec, 'w'))
+    rc, out, err = run('produce.py', 'options', ws, 'newcomer', '--file',
+                       (lambda p: (json.dump([{'label': 'A', 'settings': {'head': 'long'}}, {'label': 'B', 'settings': {}}], open(p, 'w')), p)[1])(os.path.join(tmp, 'o.json')))
+    check('character: options for one that does not exist yet', rc == 0, err)
+    rc, _, err = run('workspace.py', 'save-character', ws, 'newcomer', '--file', spec, '--real-person')
+    check('character: a real person needs consent', rc == 2 and 'consent' in err
+          and not os.path.exists(os.path.join(ws, 'config', 'characters', 'newcomer', 'character.json')), err)
+    rc, out, err = run('workspace.py', 'save-character', ws, 'newcomer', '--file', spec, '--real-person', '--consent', 'test subject agreed', '--note', 'first')
+    check('character: saved with consent', rc == 0 and out['real_person'] and out['earlier_version'] is None, err)
+    rc, out, err = run('workspace.py', 'save-character', ws, 'newcomer', '--file', spec)
+    check('character: saving again keeps the earlier version', rc == 0 and out['earlier_version'].endswith(os.path.join('versions', 'v1')), err)
+    rc, out, err = run('produce.py', 'sheet', ws, 'newcomer')
+    check('character: approval sheet', rc == 0 and os.path.isfile(os.path.join(ws, out['sheet'])), err)
+    rc, out, err = run('animate.py', 'voice', ws, 'newcomer')
+    check('character: voice sample', rc == 0 and os.path.isfile(os.path.join(ws, out['file'])) and 'excited' in out['moods'], err)
+
     # ---- variants recorded at intake
     rc, out, err = run('workspace.py', 'set-outputs', ws, video, '--main', 'square', '--variant', 'height=360', '--variant', 'silent')
     check('outputs: main and variants are recorded',

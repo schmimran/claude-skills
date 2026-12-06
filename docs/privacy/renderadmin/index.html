@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy - Schmim's Render Admin</title>
+<style>
+  body { font: 16px/1.55 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.7rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  .meta { color: #666; font-size: .9rem; margin-top: 0; }
+  a { color: #0b5cd5; }
+  @media (prefers-color-scheme: dark) { body { background: #111; color: #e8e8e8; } .meta { color: #999; } a { color: #6ea8ff; } }
+</style>
+</head>
+<body>
+<h1>Privacy Policy</h1>
+<p class="meta">Schmim's Render Admin (iOS) &middot; Effective 6 December 2026</p>
+
+<p>Schmim's Render Admin is a mobile client for <a href="https://render.com">Render</a>. It shows your Render services, deploys, logs and metrics on your phone. This page says what the app does with your data. It describes how the app is built today.</p>
+
+<h2>The short version</h2>
+<ul>
+  <li>There is no Schmim server. The app talks to Render and to nothing else.</li>
+  <li>We do not collect, receive, sell or share your data. There is no analytics, advertising or crash-reporting code in the app.</li>
+  <li>Your Render API key stays in the iOS Keychain on your device.</li>
+  <li>The app only reads from Render. It does not change your services.</li>
+</ul>
+
+<h2>Your Render API key</h2>
+<ul>
+  <li>You paste the key into the app. It is checked with Render, then stored in the iOS Keychain.</li>
+  <li>By default the key stays on this device only. If you turn on "Sync API key with iCloud Keychain" in Settings, it is stored in iCloud Keychain, which Apple end-to-end encrypts, and is available on your other Apple devices.</li>
+  <li>The app only saves a key if your device has a passcode and you have just passed Face ID, Touch ID or your passcode.</li>
+  <li>After a key is saved, the app asks for Face ID, Touch ID or your passcode every time you open it or come back to it. This cannot be turned off.</li>
+  <li>The key is never written to preferences, logs or files. Settings shows only its last four characters.</li>
+  <li>"Remove key and sign out" in Settings deletes the key (and the iCloud Keychain copy, if any). Deleting the app also removes a device-only key.</li>
+</ul>
+
+<h2>Render data</h2>
+<ul>
+  <li>Your services, deploys, events, logs, metrics and environment variables are fetched directly from Render's API (api.render.com) using your key. Live log tail uses a secure WebSocket to the same service.</li>
+  <li>This data is held in memory while you use the app. The app does not save it to the device.</li>
+  <li>Environment variable values are masked. Showing or copying one needs Face ID, Touch ID or your passcode. A copied value is marked local-only and expires from the clipboard after 60 seconds.</li>
+  <li>If you share logs as JSON or CSV, the app writes a temporary protected file, hands it to the iOS share sheet, and deletes it when you finish. Where it goes after that is your choice.</li>
+  <li>The account name and email shown in Settings (&ldquo;Signed in as&rdquo;) come from Render, are kept in memory only, and are never stored.</li>
+</ul>
+
+<h2>Settings the app stores</h2>
+<p>The app stores your preferences: which tabs and dashboard widgets you chose, favorites, items you hid, and your last workspace, all as IDs and choices. They are kept on your device and, if iCloud is available, synced through your own iCloud account (iCloud key-value storage) so your layout follows you between devices. You can turn this sync off in Settings. These preferences never contain your key or Render data.</p>
+
+<h2>Demo mode</h2>
+<p>Entering the demo key on the key entry screen opens a demo workspace made of built-in, made-up sample data. Demo mode makes no request to Render, saves no key, and uses separate temporary preferences. The only thing remembered is that demo mode is on.</p>
+
+<h2>Privacy screen</h2>
+<p>When the app is not active, it covers its window so the app switcher does not show your Render data.</p>
+
+<h2>Links and third parties</h2>
+<p>The app opens the Render dashboard, GitHub commit pages, and this policy in an in-app browser or Safari. Those sites have their own privacy policies, and the app does not see what you do there. Render handles your account and data under <a href="https://render.com/privacy">its own policy</a>. The app uses open-source libraries (listed under Settings &rsaquo; Acknowledgements) that run inside the app and do not send data anywhere.</p>
+
+<h2>Children</h2>
+<p>The app is a developer tool and is not directed at children.</p>
+
+<h2>Changes</h2>
+<p>If the app starts to handle data differently, this page will be updated before that version is released, and the date above will change.</p>
+
+<h2>Contact</h2>
+<p>Questions about privacy: <a href="mailto:support@schmim.com">support@schmim.com</a>.</p>
+</body>
+</html>

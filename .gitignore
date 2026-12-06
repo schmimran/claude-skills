@@ -7,3 +7,6 @@ node_modules/
 # dead-air fixture tests: rendered output and locally installed fonts
 plugins/dead-air/tests/out/
 plugins/dead-air/tests/.fonts/
+
+# schmimzab-animations build scratch: prior-run material names clients and people; never commit it
+scratch/*/handoff/

@@ -193,6 +193,47 @@ plugins/
       check_page_downloads.py     # Real-Chromium run of the review page's download JavaScript with a stubbed `downloads` capability (cap / declined / no capability); run by check_fixtures.py (Playwright)
       fixtures/                   # Two approved Oct 31 posts, the Nov 5 Update companion, their calls, and an offline design-system snapshot (tests only)
     README.md                     # Plugin-specific documentation
+  schmimzab-animations/           # Plugin: animated 2D explainer videos — per-brand workspace set up from existing artifacts, ground truth, outline, storyboards, animation with sound, review, release and variants
+    .claude-plugin/
+      plugin.json                 # Plugin manifest
+    commands/
+      schmimzab-character.md      # Character command — rounds of drawn options from photos, a picture or a description, saved on approval
+      schmimzab-animations.md     # Orchestrator — Phase 0 assess, 0b set up a brand from its existing site/videos/documents, 1 ground truth, 2 outline, 3 sketch storyboard, 4 stills + music options, 5 drafts + review rounds, 6 polish, variants + release
+    agents/
+      schmimzab-character-artist.md # Draws one round of character options; never saves
+      schmimzab-researcher.md     # Phases 0b + 1: MODE brand (site CSS colours/fonts, wording, process) | MODE topic (cited brief, claims to soften, owner flags)
+      schmimzab-artifact-reader.md # Phase 0b: reads local documents, logos, images and videos (via video_frames.py); tags every value exact or approximate; no web
+    references/
+      workspace-spec.md           # Brand workspace layout, brand.json and state.json fields, decision policy, naming, workspace.py commands
+      pipeline-protocol.md        # Phase contract and gates, question rules, override scope (permanent / one-off / ask-each-run), headless rules
+      ground-truth-guide.md       # Order of sources, provenance, logos, people, topic-brief shape, where findings are written
+      artifact-intake-guide.md    # The one ask, the sources log, exact vs approximate, how to read each artifact kind, what an existing video does and does not establish
+      outline-guide.md            # Themes → structure → beat table; captions; reading time; open questions live inside the outline
+      engine-guide.md             # Drawing environment, colour roles, character settings, scene files, what the checks catch
+      storyboard-guide.md         # Phase 3: from approved outline to a sketch the owner approves
+      production-guide.md         # Phases 4-6: stills, options, review rounds, retime, release, variants, headless limits
+      character-guide.md          # Making a character: consent, privacy, rounds, saving, voice
+      motion-guide.md             # Films: timeline format, transitions, movement, rendering, partial re-render, sound
+      lessons-learned.md          # Brand-neutral rules from earlier videos: method, story, timing, characters, colour, layout, sound, delivery
+      templates/                  # Files workspace.py scaffolds: config README, style guide, brand.json, grounding stubs, learnings, open items, brief, outline
+    scripts/
+      requirements.txt            # Pinned drawing/sound packages (venv outside the repo; SCHMIMZAB_ANIMATIONS_PYTHON)
+      storyboard.py               # render (one still per beat + sheets, new version each run) | characters (sheet) (Skia)
+      produce.py                  # stills | options | sheet | review | retime | release | variant (Skia + ffmpeg)
+      animate.py                  # init (source/ from a sketch) | check | render (draft-vN: per-scene segments joined per format; --only/--from) | music (style options) | sound (mix onto a draft) (Skia + numpy/scipy + ffmpeg)
+      engine/                     # draw, layout, brand, text, stage, characters, timeline and speech (stdlib), film, sound, audio and line (numpy/scipy; line uses the Mac `say` for a placeholder voice) — brand data comes from the workspace
+      workspace.py                # status | init | new-video | set-phase | inventory | add-source | source-read | add-clip | set-outputs | save-character | export-character | import-character | observe | confirm — never overwrites; status and inventory never write (stdlib)
+      analyse.py                  # sound and motion estimates from an existing video + half-second sheets (numpy/scipy + ffmpeg)
+      video_frames.py             # probe | frames | still — measures a video; pulls evenly spaced stills + a contact sheet, or one still / crop (stdlib + ffmpeg/ffprobe binaries; exit 3 when missing)
+    tests/
+      check_workspace.py          # Tests workspace.py in a temp dir: scaffold, refusals, slug safety, phase state, sources log, prior-run inventory (stdlib)
+      check_video_frames.py       # Tests video_frames.py on clips it makes with ffmpeg; skips when ffmpeg is absent
+      check_engine.py             # Tests the engine and storyboard.py on a made-up brand; skips without skia-python
+      check_produce.py            # Light tests for produce.py; skips without the drawing packages or ffmpeg
+      check_motion.py             # Tests the timeline, film frames, sound and animate.py; render tests skip without skia-python or ffmpeg
+      check_audio.py              # Tests adding brand clips, theme beds, placement and levels; skips without numpy/scipy or ffmpeg
+      check_analyse.py            # Tests video analysis on a made-up clip, and observe/confirm; skips without numpy/scipy or ffmpeg
+    README.md                     # Plugin-specific documentation
 ```
 
 Each plugin lives under `plugins/<name>/` and is independently installable. Plugins use the **commands + agents** pattern: commands are user-invocable orchestrators, agents are specialized workers launched by commands.
@@ -314,7 +355,7 @@ Agents declare tool access with the `tools:` field. Common tool sets:
 
 - **Naming**: Directory names are lowercase with hyphens (e.g., `feature-creator`)
 - **Issue interaction**: Plans are posted as comments, never by modifying the issue body
-- **Branching**: One branch per change, based on the integration branch — `feature/<number>-<slug>` for features, `fix/<number>-<slug>` for bug fixes — plus a single release branch (`release/<YYYY-MM-DD>`) after all branches are implemented. In *this* repo the integration branch is `stage`. In a *target* repo it is resolved from an explicit flag or that repo's committed `.claude/repo-profile.md` — **never** by parsing prose out of a CLAUDE.md. An earlier version of feature-creator scraped this very sentence with a regex; it broke on every repo that did not happen to contain the phrase. Do not reintroduce prose-derived branch names.
+- **Branching**: One branch per change, based on the integration branch — `feature/<number>-<slug>` for features, `fix/<number>-<slug>` for bug fixes — plus a single release branch (`release/<YYYY-MM-DD>`) after all branches are implemented. In *this* repo the integration branch is `integration`: cut every feature and fix branch from it and merge back into it by PR, then promote to `stage` in bulk with an `integration` → `stage` PR. Never PR a feature branch straight into `stage`. In a *target* repo it is resolved from an explicit flag or that repo's committed `.claude/repo-profile.md` — **never** by parsing prose out of a CLAUDE.md. An earlier version of feature-creator scraped this very sentence with a regex; it broke on every repo that did not happen to contain the phrase. Do not reintroduce prose-derived branch names.
 - **Commits**: Conventional commit format, referencing the issue number. `feat: add widget (#42)` for features, `fix: prevent crash on logout (#21)` for bugs.
 - **Comment markers**: Used by downstream agents to locate content. Always include the correct marker — extraction will fail otherwise.
 
@@ -352,6 +393,7 @@ claude --plugin-dir /path/to/claude-skills/plugins/feature-creator
 | bug-sweeper | Files issues with `bug`, `bug - ready for claude`, and one of the severity labels (`bug - high|medium|low`) — all defined in feature-creator's set; bug-sweeper does not introduce its own labels |
 | security-scanner | Security state machine (its own, shared with no other plugin): `security`, `security - ready for claude`, `security - suppressed`, `security - human review` |
 | dead-air | None — it reads and writes Airtable, not GitHub Issues. Its base, table and field IDs and its artifact URLs live in the private project doc `dead-air/settings/config.md` and must never be committed to this public repo. |
+| schmimzab-animations | None — it reads and writes a brand workspace folder on disk, not GitHub Issues. Brand, client and personal content lives in that workspace and must never be committed to this public repo. |
 
 Where label names are shared across plugins (notably `feature - ready for claude` and the entire `bug - *` set), the colors and descriptions in feature-creator's README are canonical — use those when creating labels.
 
@@ -366,6 +408,36 @@ When adding a new plugin that files issues, give it its own `<type> - ready for 
 ## Build & Test Commands
 
 No build commands. Most plugins are pure markdown.
+
+Exception: `schmimzab-animations` ships Python scripts with tests. Run them after any change to its `scripts/` or `references/templates/`. They work in a temp dir. The first two use only the stdlib (the second needs ffmpeg/ffprobe); the rest need the Python from `scripts/requirements.txt` (the fourth and fifth also ffmpeg/ffprobe). Tests skip what they cannot run:
+
+```bash
+python3 -B plugins/schmimzab-animations/tests/check_workspace.py
+```
+
+```bash
+python3 -B plugins/schmimzab-animations/tests/check_video_frames.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_engine.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_motion.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_produce.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_audio.py
+```
+
+```bash
+~/.schmimzab/venv/bin/python -B plugins/schmimzab-animations/tests/check_analyse.py
+```
 
 Exception: `dead-air` ships Python scripts with fixture tests. Run them after any change to its `scripts/` or `tests/fixtures/`:
 

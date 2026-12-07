@@ -15,9 +15,9 @@
 </head>
 <body>
 <h1>Privacy Policy</h1>
-<p class="meta">Schmim's Render Admin (iOS) &middot; Effective 6 December 2026</p>
+<p class="meta">Schmim's Render Admin (iOS and Android) &middot; Effective 7 December 2026</p>
 
-<p>Schmim's Render Admin is a mobile client for <a href="https://render.com">Render</a>. It shows your Render services, deploys, logs and metrics on your phone. This page says what the app does with your data. It describes how the app is built today.</p>
+<p>Schmim's Render Admin is a mobile client for <a href="https://render.com">Render</a>. It shows your Render services, deploys, logs and metrics on your phone. This page says what the app does with your data. It describes how the app is built today. The sections below describe the iOS app; <a href="#android">Android</a> says where the Android app differs.</p>
 
 <h2>The short version</h2>
 <ul>
@@ -57,6 +57,17 @@
 
 <h2>Links and third parties</h2>
 <p>The app opens the Render dashboard, GitHub commit pages, and this policy in an in-app browser or Safari. Those sites have their own privacy policies, and the app does not see what you do there. Render handles your account and data under <a href="https://render.com/privacy">its own policy</a>. The app uses open-source libraries (listed under Settings &rsaquo; Acknowledgements) that run inside the app and do not send data anywhere.</p>
+
+<h2 id="android">Android</h2>
+<p>The Android app handles data the same way, with these Android counterparts:</p>
+<ul>
+  <li>The key is encrypted with a key held in the Android Keystore and stored in app storage that is excluded from backups. Saving it, and opening the app, needs your fingerprint, face or screen lock.</li>
+  <li>By default the key stays on this device only. If you turn on "Back up API key to your Google Account" in Settings, a copy is kept with Google Play services Block Store and backed up to your Google Account, end-to-end encrypted with your screen lock, so it can be restored when you set up a new Android device or reinstall the app. A restored key is checked with Render and needs your fingerprint, face or screen lock before it is used. The option is only offered when end-to-end encryption is available. "Remove key and sign out" deletes this copy too.</li>
+  <li>Preferences (the same IDs and choices as on iOS) are included in Android's backup of your device to your Google Account, only where that backup is end-to-end encrypted, and in device-to-device transfers. You can turn the Google Account backup of settings off in Settings. They never contain your key or Render data.</li>
+  <li>A copied environment variable value is marked sensitive and cleared from the clipboard after 60 seconds while the app is open. Android has no local-only clipboard option, so a clipboard sync offered by your keyboard or device maker is outside the app's control.</li>
+  <li>Shared log files go to the Android share sheet and are deleted when it closes. Links open in a Custom Tab in your browser.</li>
+  <li>Google Play services (Block Store) is the one library that is not open source; it is listed under Settings &rsaquo; Acknowledgements.</li>
+</ul>
 
 <h2>Children</h2>
 <p>The app is a developer tool and is not directed at children.</p>

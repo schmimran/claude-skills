@@ -15,7 +15,7 @@
 </head>
 <body>
 <h1>Privacy Policy</h1>
-<p class="meta">Schmim's Render Admin (iOS and Android) &middot; Effective 7 December 2026</p>
+<p class="meta">Schmim's Render Admin (iOS and Android) &middot; Effective 8 December 2026</p>
 
 <p>Schmim's Render Admin is a mobile client for <a href="https://render.com">Render</a>. It shows your Render services, deploys, logs and metrics on your phone. This page says what the app does with your data. It describes how the app is built today. The sections below describe the iOS app; <a href="#android">Android</a> says where the Android app differs.</p>
 
@@ -41,7 +41,8 @@
 <ul>
   <li>Your services, deploys, events, logs, metrics and environment variables are fetched directly from Render's API (api.render.com) using your key. Live log tail uses a secure WebSocket to the same service.</li>
   <li>This data is held in memory while you use the app. The app does not save it to the device.</li>
-  <li>Environment variable values are masked. Showing or copying one needs Face ID, Touch ID or your passcode. A copied value is marked local-only and expires from the clipboard after 60 seconds.</li>
+  <li>Environment variable values are masked. Showing or copying one needs Face ID, Touch ID or your passcode; one check covers 60 seconds. A shown value is masked again after 30 seconds, and at once when you leave the screen or the app goes to the background.</li>
+  <li>A copied value is marked local-only, so iOS does not send it to your other devices through Universal Clipboard, and it expires from the clipboard after 60 seconds. Copying a variable's name copies only the name.</li>
   <li>If you share logs as JSON or CSV, the app writes a temporary protected file, hands it to the iOS share sheet, and deletes it when you finish. Where it goes after that is your choice.</li>
   <li>The account name and email shown in Settings (&ldquo;Signed in as&rdquo;) come from Render, are kept in memory only, and are never stored.</li>
 </ul>
@@ -53,7 +54,8 @@
 <p>Entering the demo key on the key entry screen opens a demo workspace made of built-in, made-up sample data. Demo mode makes no request to Render, saves no key, and uses separate temporary preferences. The only thing remembered is that demo mode is on.</p>
 
 <h2>Privacy screen</h2>
-<p>When the app is not active, it covers its window so the app switcher does not show your Render data.</p>
+<p>When the app is not active, it covers its window so the app switcher does not show your Render data. On the environment variable and log screens this cover is solid and appears at once.</p>
+<p>iOS does not let apps block screenshots or screen recordings. A screenshot or recording taken while a value or log line is on screen will contain it, so take care when sharing them. On Android, these screens block screenshots and recording.</p>
 
 <h2>Links and third parties</h2>
 <p>The app opens the Render dashboard, GitHub commit pages, and this policy in an in-app browser or Safari. Those sites have their own privacy policies, and the app does not see what you do there. Render handles your account and data under <a href="https://render.com/privacy">its own policy</a>. The app uses open-source libraries (listed under Settings &rsaquo; Acknowledgements) that run inside the app and do not send data anywhere.</p>

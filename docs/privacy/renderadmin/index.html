@@ -24,7 +24,7 @@
   <li>There is no Schmim server. The app talks to Render and to nothing else.</li>
   <li>We do not collect, receive, sell or share your data. There is no analytics, advertising or crash-reporting code in the app.</li>
   <li>Your Render API key stays in the iOS Keychain on your device.</li>
-  <li>The app only reads from Render. It does not change your services.</li>
+  <li>The app only reads from Render unless you turn on control mode in Settings. Then it can send the actions you confirm (redeploy, restart) to Render, and to nothing else.</li>
 </ul>
 
 <h2>Your Render API key</h2>
@@ -45,6 +45,14 @@
   <li>A copied value is marked local-only, so iOS does not send it to your other devices through Universal Clipboard, and it expires from the clipboard after 60 seconds. Copying a variable's name copies only the name.</li>
   <li>If you share logs as JSON or CSV, the app writes a temporary protected file, hands it to the iOS share sheet, and deletes it when you finish. Where it goes after that is your choice.</li>
   <li>The account name and email shown in Settings (&ldquo;Signed in as&rdquo;) come from Render, are kept in memory only, and are never stored.</li>
+</ul>
+
+<h2>Control mode and actions</h2>
+<ul>
+  <li>Control mode is off until you turn it on in Settings. While it is on, a service's Actions button can send a redeploy or restart request to Render's API (api.render.com) with your key, only after you confirm it. Requests are sent once and never repeated automatically.</li>
+  <li>After a request the app reads the service's deploys or events from Render to show the result, as it does for any other screen.</li>
+  <li>The control mode setting and the list under Settings &rsaquo; Actions from this device (action, service name and ID, time, result and error text) stay on this device. They are not synced to iCloud or included in backups, never contain your key or environment variable values, and are deleted when you remove your key or tap Clear. Nothing new is sent anywhere else.</li>
+  <li>In demo mode actions are simulated; nothing is sent to Render.</li>
 </ul>
 
 <h2>Settings the app stores</h2>
@@ -68,6 +76,7 @@
   <li>Preferences (the same IDs and choices as on iOS) are included in Android's backup of your device to your Google Account, only where that backup is end-to-end encrypted, and in device-to-device transfers. You can turn the Google Account backup of settings off in Settings. They never contain your key or Render data.</li>
   <li>A copied environment variable value is marked sensitive and cleared from the clipboard after 60 seconds while the app is open. Android has no local-only clipboard option, so a clipboard sync offered by your keyboard or device maker is outside the app's control.</li>
   <li>Shared log files go to the Android share sheet and are deleted when it closes. Links open in a Custom Tab in your browser.</li>
+  <li>Control mode and the action list are kept in app storage excluded from Android backups, Auto Backup and Block Store.</li>
   <li>Google Play services (Block Store) is the one library that is not open source; it is listed under Settings &rsaquo; Acknowledgements.</li>
 </ul>
 

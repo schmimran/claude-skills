@@ -24,7 +24,7 @@
   <li>There is no Schmim server. The app talks to Render and to nothing else.</li>
   <li>We do not collect, receive, sell or share your data. There is no analytics, advertising or crash-reporting code in the app.</li>
   <li>Your Render API key stays in the iOS Keychain on your device.</li>
-  <li>The app only reads from Render unless you turn on control mode in Settings. Then it can send the actions you confirm (redeploy, restart) to Render, and to nothing else.</li>
+  <li>The app only reads from Render unless you turn on control mode in Settings. Then it can send the actions and edits you confirm (redeploy, restart, and changes to a service&rsquo;s environment variables, build and start commands, cron schedule or auto-deploy setting) to Render, and to nothing else.</li>
 </ul>
 
 <h2>Your Render API key</h2>
@@ -47,12 +47,14 @@
   <li>The account name and email shown in Settings (&ldquo;Signed in as&rdquo;) come from Render, are kept in memory only, and are never stored.</li>
 </ul>
 
-<h2>Control mode and actions</h2>
+<h2>Control mode, actions and edits</h2>
 <ul>
   <li>Control mode is off until you turn it on in Settings. While it is on, a service's Actions button can send a redeploy or restart request to Render's API (api.render.com) with your key, only after you confirm it. Requests are sent once and never repeated automatically.</li>
   <li>After a request the app reads the service's deploys or events from Render to show the result, as it does for any other screen.</li>
   <li>The control mode setting and the list under Settings &rsaquo; Actions from this device (action, service name and ID, time, result and error text) stay on this device. They are not synced to iCloud or included in backups, never contain your key or environment variable values, and are deleted when you remove your key or tap Clear. Nothing new is sent anywhere else.</li>
-  <li>In demo mode actions are simulated; nothing is sent to Render.</li>
+  <li>When you save an edit, what you typed (for example a new environment variable value) is sent once to Render&rsquo;s API with your key. It is held only by the open editor and is never stored, logged, backed up or copied to the clipboard by the app. The editors block screenshots and screen recording like the Environment screen.</li>
+  <li>The list under Actions from this device records an edit&rsquo;s kind, the service, the time, the result and, for a variable, its name; never a value, command or schedule text.</li>
+  <li>In demo mode actions and edits are simulated; nothing is sent to Render.</li>
 </ul>
 
 <h2>Settings the app stores</h2>

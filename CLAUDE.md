@@ -24,13 +24,17 @@ have suggested and nobody has rejected. Diagnose, present options, and wait for 
 ahead". If Imran redirects the conversation, treat that as a no. This covers configuration and
 data as well as code.
 
+**When you find a real bug while doing something else, confirm it in the code first.** If it is
+unrelated to the task, open a GitHub issue and carry on. If it is related to the task or affects
+future work, raise it with Imran.
+
 ## Docs ship with the code
 
 - Correct every doc and comment that describes what you changed, in the same pull request.
   Search for the names and values you changed; one updated doc is rarely all of them.
 - If you find a doc or comment that contradicts the code, correct it in the same branch. This
   needs no approval, and guidance to keep changes "surgical" does not apply to it. If the code
-  looks like the mistake, leave it and tell Imran.
+  looks like the mistake, leave it and treat it as a bug found along the way.
 - Write the current rule, not its history, in one place. Keep this file under 200 lines;
   detail about one plugin goes in that plugin's README or `references/`.
 

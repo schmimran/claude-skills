@@ -141,7 +141,7 @@ agents apply type-specific behavior:
 | Branch prefix | `feature/<N>-<slug>` | `fix/<N>-<slug>` |
 | Commit type | `feat:` | `fix:` |
 
-Supporting reference docs live under `references/` — see [CLAUDE.md](../../CLAUDE.md#directory-structure) for the full list and purpose of each.
+Supporting reference docs live under `references/` — the opening lines of each say what it is for.
 
 ## Pipeline
 

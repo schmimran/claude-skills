@@ -142,7 +142,8 @@ descriptions in feature-creator's README are canonical.
 
 ## Branches
 
-Changes move one way: `integration` → `stage` → `main`. The GitHub default branch is `main`.
+Changes move one way: `integration` → `stage` → `main`. The GitHub default branch is `stage`,
+so new plugin installs come from `stage`. The website is published from `main`.
 
 - Cut every feature and fix branch from `integration` and merge it back by pull request. Never
   open a feature pull request straight into `stage`.

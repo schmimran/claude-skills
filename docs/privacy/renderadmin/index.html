@@ -24,7 +24,7 @@
   <li>There is no Schmim server. The app talks to Render and to nothing else.</li>
   <li>We do not collect, receive, sell or share your data. There is no analytics, advertising or crash-reporting code in the app.</li>
   <li>Your Render API key stays in the iOS Keychain on your device.</li>
-  <li>The app only reads from Render unless you turn on control mode in Settings. Then it can send the actions and edits you confirm (redeploy, restart, and changes to a service&rsquo;s environment variables, build and start commands, cron schedule or auto-deploy setting) to Render, and to nothing else.</li>
+  <li>The app only reads from Render unless you turn on control mode in Settings. Then it can send the actions and edits you confirm (redeploy, restart, and changes to a service&rsquo;s environment variables, an environment group&rsquo;s variables, build and start commands, cron schedule or auto-deploy setting) to Render, and to nothing else.</li>
 </ul>
 
 <h2>Your Render API key</h2>
@@ -39,7 +39,7 @@
 
 <h2>Render data</h2>
 <ul>
-  <li>Your services, deploys, events, logs, metrics and environment variables are fetched directly from Render's API (api.render.com) using your key. Live log tail uses a secure WebSocket to the same service.</li>
+  <li>Your services, deploys, events, logs, metrics and environment variables are fetched directly from Render's API (api.render.com) using your key. Live log tail uses a secure WebSocket to the same service. Terminal colour codes in log lines are removed on the device before display.</li>
   <li>This data is held in memory while you use the app. The app does not save it to the device.</li>
   <li>Environment variable values are masked. Showing or copying one needs Face ID, Touch ID or your passcode; one check covers 60 seconds. A shown value is masked again after 30 seconds, and at once when you leave the screen or the app goes to the background.</li>
   <li>A copied value is marked local-only, so iOS does not send it to your other devices through Universal Clipboard, and it expires from the clipboard after 60 seconds. Copying a variable's name copies only the name.</li>
@@ -53,7 +53,8 @@
   <li>After a request the app reads the service's deploys or events from Render to show the result, as it does for any other screen.</li>
   <li>The control mode setting and the list under Settings &rsaquo; Actions from this device (action, service name and ID, time, result and error text) stay on this device. They are not synced to iCloud or included in backups, never contain your key or environment variable values, and are deleted when you remove your key or tap Clear. Nothing new is sent anywhere else.</li>
   <li>When you save an edit, what you typed (for example a new environment variable value) is sent once to Render&rsquo;s API with your key. It is held only by the open editor and is never stored, logged, backed up or copied to the clipboard by the app. The editors block screenshots and screen recording like the Environment screen.</li>
-  <li>The list under Actions from this device records an edit&rsquo;s kind, the service, the time, the result and, for a variable, its name; never a value, command or schedule text.</li>
+  <li>Editing an existing environment variable opens it with its current value, which needs the same Face ID, Touch ID or passcode check as showing it. That value is fetched from Render, kept only in memory by the open editor, masked by default, and cleared when the editor closes.</li>
+  <li>The list under Actions from this device records an edit&rsquo;s kind, the service or environment group, the time, the result and, for a variable, its name; never a value, command or schedule text.</li>
   <li>In demo mode actions and edits are simulated; nothing is sent to Render.</li>
 </ul>
 

@@ -15,16 +15,16 @@
 </head>
 <body>
 <h1>Privacy Policy</h1>
-<p class="meta">Schmim's Render Admin (iOS) &middot; Effective 6 December 2026</p>
+<p class="meta">Schmim's Render Admin (iOS and Android) &middot; Effective 8 December 2026</p>
 
-<p>Schmim's Render Admin is a mobile client for <a href="https://render.com">Render</a>. It shows your Render services, deploys, logs and metrics on your phone. This page says what the app does with your data. It describes how the app is built today.</p>
+<p>Schmim's Render Admin is a mobile client for <a href="https://render.com">Render</a>. It shows your Render services, deploys, logs and metrics on your phone. This page says what the app does with your data. It describes how the app is built today. The sections below describe the iOS app; <a href="#android">Android</a> says where the Android app differs.</p>
 
 <h2>The short version</h2>
 <ul>
   <li>There is no Schmim server. The app talks to Render and to nothing else.</li>
   <li>We do not collect, receive, sell or share your data. There is no analytics, advertising or crash-reporting code in the app.</li>
   <li>Your Render API key stays in the iOS Keychain on your device.</li>
-  <li>The app only reads from Render. It does not change your services.</li>
+  <li>The app only reads from Render unless you turn on control mode in Settings. Then it can send the actions and edits you confirm (redeploy, restart, and changes to a service&rsquo;s environment variables, build and start commands, cron schedule or auto-deploy setting) to Render, and to nothing else.</li>
 </ul>
 
 <h2>Your Render API key</h2>
@@ -41,9 +41,20 @@
 <ul>
   <li>Your services, deploys, events, logs, metrics and environment variables are fetched directly from Render's API (api.render.com) using your key. Live log tail uses a secure WebSocket to the same service.</li>
   <li>This data is held in memory while you use the app. The app does not save it to the device.</li>
-  <li>Environment variable values are masked. Showing or copying one needs Face ID, Touch ID or your passcode. A copied value is marked local-only and expires from the clipboard after 60 seconds.</li>
+  <li>Environment variable values are masked. Showing or copying one needs Face ID, Touch ID or your passcode; one check covers 60 seconds. A shown value is masked again after 30 seconds, and at once when you leave the screen or the app goes to the background.</li>
+  <li>A copied value is marked local-only, so iOS does not send it to your other devices through Universal Clipboard, and it expires from the clipboard after 60 seconds. Copying a variable's name copies only the name.</li>
   <li>If you share logs as JSON or CSV, the app writes a temporary protected file, hands it to the iOS share sheet, and deletes it when you finish. Where it goes after that is your choice.</li>
   <li>The account name and email shown in Settings (&ldquo;Signed in as&rdquo;) come from Render, are kept in memory only, and are never stored.</li>
+</ul>
+
+<h2>Control mode, actions and edits</h2>
+<ul>
+  <li>Control mode is off until you turn it on in Settings. While it is on, a service's Actions button can send a redeploy or restart request to Render's API (api.render.com) with your key, only after you confirm it. Requests are sent once and never repeated automatically.</li>
+  <li>After a request the app reads the service's deploys or events from Render to show the result, as it does for any other screen.</li>
+  <li>The control mode setting and the list under Settings &rsaquo; Actions from this device (action, service name and ID, time, result and error text) stay on this device. They are not synced to iCloud or included in backups, never contain your key or environment variable values, and are deleted when you remove your key or tap Clear. Nothing new is sent anywhere else.</li>
+  <li>When you save an edit, what you typed (for example a new environment variable value) is sent once to Render&rsquo;s API with your key. It is held only by the open editor and is never stored, logged, backed up or copied to the clipboard by the app. The editors block screenshots and screen recording like the Environment screen.</li>
+  <li>The list under Actions from this device records an edit&rsquo;s kind, the service, the time, the result and, for a variable, its name; never a value, command or schedule text.</li>
+  <li>In demo mode actions and edits are simulated; nothing is sent to Render.</li>
 </ul>
 
 <h2>Settings the app stores</h2>
@@ -53,10 +64,23 @@
 <p>Entering the demo key on the key entry screen opens a demo workspace made of built-in, made-up sample data. Demo mode makes no request to Render, saves no key, and uses separate temporary preferences. The only thing remembered is that demo mode is on.</p>
 
 <h2>Privacy screen</h2>
-<p>When the app is not active, it covers its window so the app switcher does not show your Render data.</p>
+<p>When the app is not active, it covers its window so the app switcher does not show your Render data. On the environment variable and log screens this cover is solid and appears at once.</p>
+<p>iOS does not let apps block screenshots or screen recordings. A screenshot or recording taken while a value or log line is on screen will contain it, so take care when sharing them. On Android, these screens block screenshots and recording.</p>
 
 <h2>Links and third parties</h2>
 <p>The app opens the Render dashboard, GitHub commit pages, and this policy in an in-app browser or Safari. Those sites have their own privacy policies, and the app does not see what you do there. Render handles your account and data under <a href="https://render.com/privacy">its own policy</a>. The app uses open-source libraries (listed under Settings &rsaquo; Acknowledgements) that run inside the app and do not send data anywhere.</p>
+
+<h2 id="android">Android</h2>
+<p>The Android app handles data the same way, with these Android counterparts:</p>
+<ul>
+  <li>The key is encrypted with a key held in the Android Keystore and stored in app storage that is excluded from backups. Saving it, and opening the app, needs your fingerprint, face or screen lock.</li>
+  <li>By default the key stays on this device only. If you turn on "Back up API key to your Google Account" in Settings, a copy is kept with Google Play services Block Store and backed up to your Google Account, end-to-end encrypted with your screen lock, so it can be restored when you set up a new Android device or reinstall the app. A restored key is checked with Render and needs your fingerprint, face or screen lock before it is used. The option is only offered when end-to-end encryption is available. "Remove key and sign out" deletes this copy too.</li>
+  <li>Preferences (the same IDs and choices as on iOS) are included in Android's backup of your device to your Google Account, only where that backup is end-to-end encrypted, and in device-to-device transfers. You can turn the Google Account backup of settings off in Settings. They never contain your key or Render data.</li>
+  <li>A copied environment variable value is marked sensitive and cleared from the clipboard after 60 seconds while the app is open. Android has no local-only clipboard option, so a clipboard sync offered by your keyboard or device maker is outside the app's control.</li>
+  <li>Shared log files go to the Android share sheet and are deleted when it closes. Links open in a Custom Tab in your browser.</li>
+  <li>Control mode and the action list are kept in app storage excluded from Android backups, Auto Backup and Block Store.</li>
+  <li>Google Play services (Block Store) is the one library that is not open source; it is listed under Settings &rsaquo; Acknowledgements.</li>
+</ul>
 
 <h2>Children</h2>
 <p>The app is a developer tool and is not directed at children.</p>
